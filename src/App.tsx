@@ -1,3 +1,4 @@
+import { billSchedules } from './timeOfUse'
 import { Navigate, useNavigationType, useNavigate } from 'react-router'
 import { paths, type Stage } from '../shared/routes'
 import ConfirmHome from './ConfirmHome'
@@ -377,13 +378,14 @@ export default function App({ stage }: { stage: Stage }) {
   const needsAccount =
     !signedIn && pdfCount + Number(files.length > pdfCount) > 1
   const routine = timing ? { device, hours, timing } : undefined
-  const rates =
-    plan.rates ??
-    (home?.peakPrice !== undefined &&
-    home.offPrice !== undefined &&
-    /^4\s*[-–]\s*9\s*pm$/i.test(home.peakWindow)
-      ? { peak: home.peakPrice, regular: home.offPrice }
-      : undefined)
+  const chargingBill = home ?? profile?.data.report?.bills.at(-1)
+  const schedules = billSchedules(chargingBill)
+  const rates = plan.rates ?? schedules[0]
+  const solar = profile?.data.solar
+  const matchingSolar =
+    solar && chargingBill && matchesHome(chargingBill, solar.home)
+      ? solar
+      : undefined
   const current: Partial<Preferences> = {
     solar: stage === 'solar' ? solarDraft : undefined,
     home: stage === 'solar' ? solarLocation : solarHome,
@@ -866,10 +868,19 @@ export default function App({ stage }: { stage: Stage }) {
               plan={plan}
               update={updatePlan}
               rates={rates}
+              schedules={schedules}
+              bill={chargingBill}
+              solar={matchingSolar}
+              save={() => setAccount('home')}
             />
           )}
           {stage === 'report' && home && (
             <EnergyReport
+              key={home.month}
+              onEV={(rates) => {
+                updatePlan({ ...plan, rates })
+                go('ev')
+              }}
               home={home}
               edit={(prices = false) => {
                 setBillMode(prices ? 'prices' : 'edit')

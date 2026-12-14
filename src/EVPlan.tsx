@@ -1,4 +1,9 @@
-import { chargingRates } from '../shared/contracts/profile'
+import type { Home } from '../shared/contracts/bill'
+import {
+  chargingRates,
+  type ChargingRates,
+  type SavedSolar,
+} from '../shared/contracts/profile'
 import PagedPicker from './PagedPicker'
 import { useRef, useState } from 'react'
 import {
@@ -26,11 +31,19 @@ type Plan = typeof defaults
 export default function EVPlan({
   plan,
   rates = sampleRates,
+  schedules,
+  solar,
+  bill,
+  save,
   onSolar,
   update,
 }: {
   onSolar: () => void
-  rates?: typeof sampleRates
+  rates?: ChargingRates
+  schedules: ChargingRates[]
+  solar?: SavedSolar
+  bill?: Home
+  save: () => void
   plan: Plan
   update: (next: Plan) => void
 }) {
@@ -70,14 +83,34 @@ export default function EVPlan({
     Number(details.battery) > 0 && Number(details.battery) <= 300
   )
   const invalidSchedule = !!error && !invalidRange && !invalidBattery
-  const alternate = previous ?? 21
-  const alternative = estimateCharging({ ...plan, start: alternate }, rates)
-  const comparison =
-    typeof alternative === 'string' ? 0 : alternative.selected.monthly
+  const morning =
+    typeof result !== 'string' &&
+    result.morning.monthly <= result.night.monthly &&
+    (!!solar || rates.day !== undefined)
+  const recommended = morning ? 8 : 21
+  const alternate = previous ?? recommended
+  const comparison = typeof result === 'string' ? 0 : estimateAt(alternate)
+  function estimateAt(hour: number) {
+    const other = estimateCharging({ ...plan, start: hour }, rates)
+    return typeof other === 'string' ? 0 : other.selected.monthly
+  }
   const difference =
     typeof result === 'string'
       ? 0
       : Math.round(result.selected.monthly) - Math.round(comparison)
+  const selectedRate = schedules.findIndex(
+    (s) =>
+      s.label === rates.label &&
+      s.day === rates.day &&
+      s.peak === rates.peak &&
+      s.regular === rates.regular,
+  )
+  const monthly = plan.monthly !== undefined
+  const monthIndex = bill ? Number(bill.month.slice(-2)) - 1 : 0
+  const production = solar?.production.monthlyProduction[monthIndex]
+  const monthLabel = new Date(2000, monthIndex, 1).toLocaleString('en-US', {
+    month: 'long',
+  })
   function ready(hour: number) {
     if (typeof result === 'string') return ''
     const end = hour * 60 + Math.round(result.duration * 60)
@@ -210,11 +243,32 @@ export default function EVPlan({
           ))}
         </fieldset>
         <div className="evFields">
+          <label>
+            Count charges by
+            <select
+              value={monthly ? 'month' : 'week'}
+              onChange={(e) =>
+                set(
+                  e.target.value === 'month'
+                    ? {
+                        weekly: undefined,
+                        monthly: Math.min(4, plan.weekly ?? 1),
+                      }
+                    : { weekly: plan.monthly ?? 1, monthly: undefined },
+                )
+              }
+            >
+              <option value="week">Week</option>
+              <option value="month">Month</option>
+            </select>
+          </label>
           <PagedPicker
-            label="Charges per week"
-            value={plan.weekly}
-            options={Array.from({ length: 7 }, (_, i) => i + 1)}
-            select={(weekly) => set({ weekly })}
+            label={monthly ? 'Charges per month' : 'Charges per week'}
+            value={plan.monthly ?? plan.weekly ?? 1}
+            options={Array.from({ length: monthly ? 4 : 7 }, (_, i) => i + 1)}
+            select={(value) =>
+              set(monthly ? { monthly: value } : { weekly: value })
+            }
             errorId={invalidSchedule ? 'ev-error' : undefined}
           />
           <PagedPicker
@@ -271,8 +325,34 @@ export default function EVPlan({
             </button>
           ))}
         </div>
+        {schedules.length > 0 && (
+          <label className="billSchedule">
+            Prices from {bill?.month} · {bill?.rate}
+            <select
+              value={selectedRate}
+              onChange={(e) =>
+                set({ rates: schedules[Number(e.target.value)] })
+              }
+            >
+              {selectedRate === -1 && (
+                <option value="-1">Saved or custom prices</option>
+              )}
+              {schedules.map((s, i) => (
+                <option value={i} key={i}>
+                  {s.label ?? 'Bill prices'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <details>
           <summary>Electricity rates</summary>
+          {rates.day !== undefined && (
+            <p>
+              Applying two custom prices replaces the seasonal schedule. Use the
+              bill menu to restore it.
+            </p>
+          )}
           <form
             key={rates.peak + '-' + rates.regular}
             onSubmit={(e) => {
@@ -370,9 +450,9 @@ export default function EVPlan({
             />
           </label>
           <small>
-            Estimates use 52 weeks per year, constant power, and grid
-            electricity only. Actual charging can slow near full. Excludes fixed
-            fees, taxes and solar credits. If your bill already includes
+            Weekly plans use 52 weeks per year. Costs assume constant power and
+            grid electricity only. Actual charging can slow near full. Excludes
+            fixed fees, taxes and solar credits. If your bill already includes
             charging, don’t add this cost twice.
           </small>
         </details>
@@ -401,7 +481,7 @@ export default function EVPlan({
                 <span>
                   {rates === sampleRates
                     ? 'Sample rates · 4–9 pm peak'
-                    : 'Your rates · 4–9 pm peak'}
+                    : (rates.label ?? 'Your rates') + ' · 4–9 pm peak'}
                 </span>
               </div>
               <output aria-live="polite" aria-atomic="true">
@@ -439,50 +519,67 @@ export default function EVPlan({
               </svg>
               <div className="evLegend">
                 <div>
-                  <b>Peak · {rates.peak}¢/kWh</b>
+                  <b>Peak · {Number(rates.peak.toFixed(2))}¢/kWh</b>
                   <span>{result.selected.peakEnergy.toFixed(1)} kWh</span>
                 </div>
+                {rates.day !== undefined && (
+                  <div>
+                    <b>8 am–4 pm · {Number(rates.day.toFixed(2))}¢/kWh</b>
+                    <span>{result.selected.daylightEnergy.toFixed(1)} kWh</span>
+                  </div>
+                )}
                 <div>
-                  <b>Off-peak · {rates.regular}¢/kWh</b>
+                  <b>
+                    {rates.day !== undefined ? '9 pm–8 am' : 'Off-peak'} ·{' '}
+                    {Number(rates.regular.toFixed(2))}¢/kWh
+                  </b>
                   <span>
-                    {(result.grid - result.selected.peakEnergy).toFixed(1)} kWh
+                    {(rates.day !== undefined
+                      ? result.selected.nightEnergy
+                      : result.grid - result.selected.peakEnergy
+                    ).toFixed(1)}{' '}
+                    kWh
                   </span>
                 </div>
               </div>
-              <small>Per charge · Peak hours run from 4 to 9 pm.</small>
+              <small>
+                Grid energy only ·{' '}
+                {money(result.selected.monthly / result.sessions)} per charge.
+                Before credits, taxes and fees.
+              </small>
             </div>
             <div className="evAdvice" role="status">
-              {difference > 0 ? (
+              {previous !== null ? (
                 <>
-                  <h2>Save {money(difference)} a month</h2>
-                  <p>Start at 9 pm to lower your charging cost.</p>
+                  <h2>Start time changed to {clock(plan.start * 60)}</h2>
+                  <p>Set the timer in your car or charger too.</p>
                 </>
-              ) : previous !== null ? (
+              ) : difference > 0 ? (
                 <>
-                  <h2>Plan updated to 9 pm</h2>
+                  <h2>Save about {money(difference)} a month</h2>
                   <p>
-                    {difference < 0
-                      ? money(-difference) +
-                        ' less per month than starting at ' +
-                        clock(previous * 60) +
-                        '. '
-                      : ''}
-                    Set the timer in your car or charger separately.
+                    Start at {clock(recommended * 60)} instead of{' '}
+                    {clock(plan.start * 60)} at these prices.
                   </p>
                 </>
               ) : (
                 <>
                   <h2>Your start time works</h2>
-                  <p>
-                    {plan.start === 21
-                      ? 'Your charge starts at 9 pm.'
-                      : difference < 0
-                        ? 'Starting at 9 pm would cost ' +
-                          money(-difference) +
-                          ' more per month.'
-                        : 'Starting at 9 pm would cost the same.'}
-                  </p>
+                  <p>Compare other hours below.</p>
                 </>
+              )}
+              {solar && (
+                <p>
+                  {rates.label === 'Winter'
+                    ? 'Winter daylight is shorter. '
+                    : ''}
+                  {result.duration <= 8
+                    ? 'Start by ' +
+                      clock(Math.floor(16 * 60 - result.duration * 60)) +
+                      ' to finish by 4 pm. '
+                    : 'Split long charges to avoid 4–9 pm. '}
+                  Use spare solar power when it’s available.
+                </p>
               )}
             </div>
             {(difference > 0 || previous !== null) && (
@@ -495,16 +592,12 @@ export default function EVPlan({
               >
                 {previous !== null
                   ? 'Undo · Back to ' + clock(previous * 60)
-                  : 'Try a 9 pm start'}
+                  : 'Try starting at ' + clock(recommended * 60)}
                 <span aria-hidden="true">→</span>
               </button>
             )}
             <table>
-              <caption>
-                {plan.start === alternate
-                  ? 'Your schedule'
-                  : 'Compare start times'}
-              </caption>
+              <caption>Compare start times</caption>
               <thead>
                 <tr>
                   <th scope="col">Start</th>
@@ -513,26 +606,44 @@ export default function EVPlan({
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <th scope="row">
-                    {clock(plan.start * 60)} <span>Selected</span>
-                  </th>
-                  <td>{ready(plan.start)}</td>
-                  <td>{money(result.selected.monthly)}</td>
-                </tr>
-                {plan.start !== alternate && (
-                  <tr>
-                    <th scope="row">{clock(alternate * 60)}</th>
-                    <td>{ready(alternate)}</td>
-                    <td>{money(comparison)}</td>
+                {[...new Set([plan.start, 8, 18, 21])].map((hour) => (
+                  <tr key={hour}>
+                    <th scope="row">
+                      {clock(hour * 60)}{' '}
+                      {plan.start === hour && <span>Selected</span>}
+                    </th>
+                    <td>{ready(hour)}</td>
+                    <td>{money(estimateAt(hour))}</td>
                   </tr>
-                )}
+                ))}
               </tbody>
             </table>
             <small>
-              Each charge draws {result.grid.toFixed(1)} kWh from the grid and
-              stores {result.stored.toFixed(1)} kWh in the battery.
+              Each charge uses {result.grid.toFixed(1)} kWh to store{' '}
+              {result.stored.toFixed(1)} kWh in the battery.
             </small>
+            {production !== undefined && (
+              <div className="solarComparison">
+                <h2>How much could solar cover?</h2>
+                <p>
+                  Your saved PVWatts estimate for {monthLabel} is{' '}
+                  {Math.round(production).toLocaleString('en-US')} kWh. Your car
+                  needs {result.monthlyGrid.toFixed(1)} kWh a month.
+                  {production > 0 &&
+                    ' That’s about ' +
+                      Math.round((result.monthlyGrid / production) * 100) +
+                      '% of that estimated output.'}
+                </p>
+                <small>
+                  Only surplus power while plugged in can replace grid
+                  purchases. Using it can reduce export credits. Monthly totals
+                  can’t tell us your exact savings.
+                </small>
+              </div>
+            )}
+            <button className="primary" onClick={save}>
+              Save EV plan
+            </button>
             <button className="secondary" onClick={onSolar}>
               Could rooftop solar cover my charging?
             </button>

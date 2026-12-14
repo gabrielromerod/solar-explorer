@@ -1,4 +1,5 @@
 :root {
+  --winter: #14658a;
   --orange: #ff791b;
   --action: #aa3900;
   --ink: #202124;
@@ -109,6 +110,7 @@
   :root {
     color-scheme: dark;
     --ink: #fafafa;
+    --winter: #86d6ff;
     --accent: #ffab69;
     --muted: #e0e0e0;
     --rule: #767676;

@@ -656,6 +656,14 @@
     "verifiedYears": []
   },
   {
+    "make": "Honda",
+    "model": "Prologue",
+    "years": [2025],
+    "version": "Touring FWD",
+    "usableKwh": 85,
+    "verifiedYears": []
+  },
+  {
     "make": "Hyundai",
     "model": "Ioniq Electric",
     "years": [2019],

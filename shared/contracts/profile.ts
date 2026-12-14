@@ -29,9 +29,12 @@ export const routineSchema = z.strictObject({
   timing: z.string().trim().min(1).max(32),
 })
 export const chargingRates = z.strictObject({
+  label: z.enum(['Winter', 'Summer weekday', 'Summer weekend']).optional(),
+  day: z.number().nonnegative().optional(),
   peak: z.number().nonnegative(),
   regular: z.number().nonnegative(),
 })
+export type ChargingRates = z.infer<typeof chargingRates>
 const chargingPlan = z
   .strictObject({
     make: z.string().min(1).max(80),
@@ -45,13 +48,17 @@ const chargingPlan = z
       .nullable(),
     rates: chargingRates.optional(),
     level: z.enum(['Level 1', 'Level 2']),
-    weekly: z.int().min(1).max(7),
+    weekly: z.int().min(1).max(7).optional(),
+    monthly: z.int().min(1).max(4).optional(),
     start: z.int().min(0).max(23),
     from: z.int().min(0).max(99),
     to: z.int().min(1).max(100),
     efficiency: z.int().min(60).max(100),
   })
-  .refine((p) => p.from < p.to)
+  .refine(
+    (p) =>
+      p.from < p.to && (p.weekly === undefined) !== (p.monthly === undefined),
+  )
 export type ChargingPlan = z.infer<typeof chargingPlan>
 export const savedReport = z.strictObject({
   bills: z

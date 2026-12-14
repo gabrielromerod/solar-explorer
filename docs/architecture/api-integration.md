@@ -32,3 +32,9 @@ Configure [MongoDB and Resend](../../README.md#mongodb) in the server environmen
 - Use a single local reverse proxy that overwrites forwarded client IP headers, terminates HTTPS and forwards all paths to the Express loopback port. A multi-process deployment would need shared rate limits and shared persistent storage.
 
 A saved solar estimate includes the home, PVWatts inputs, optional panel count and wattage, annual production and twelve monthly estimates. Saving another estimate replaces only that estimate. Opening it reads the saved values without calling PVWatts again. Roof imagery and comparison inputs are excluded.
+
+## Charging with a bill
+
+A plan stores one frequency, weekly or monthly, and a snapshot of its prices in cents per kWh. Weekly estimates use 52 weeks divided by 12. Monthly estimates use the entered count directly. For [SCE TOU-D 4–9 pm](https://www.sce.com/save-money/rates-financing/residential-rate-plans/time-of-use-plans), the planner combines delivery and generation from the same season and period. When both seasons appear, it starts with the season at the end of the statement. Each comparison repeats the selected day type. Energy estimates exclude fees, taxes and solar credits.
+
+PVWatts output for the calendar month of the statement end is shown for matching homes. It cannot measure simultaneous surplus or the value of avoided imports. The 2025 Prologue Touring FWD uses [Honda’s published 85 kWh pack rating](https://hondanews.com/en-US/honda-automobiles/releases/release-28556cec8c60d45354dbdd1404019b30-2025-honda-prologue-specifications-features) as an estimate of available capacity.

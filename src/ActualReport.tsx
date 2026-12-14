@@ -1,3 +1,5 @@
+import RateGuide from './RateGuide'
+import { billSchedules } from './timeOfUse'
 import type { Home } from '../shared/contracts/bill'
 import { advice, pricePairs, type Routine } from './insights'
 import { useState } from 'react'
@@ -27,10 +29,12 @@ function Bar({
   )
 }
 export default function ActualReport({
+  onEV,
   home,
   routine,
   edit,
 }: {
+  onEV: (rates: ReturnType<typeof billSchedules>[number]) => void
   home: Home
   routine?: Routine
   edit: (prices?: boolean) => void
@@ -49,6 +53,8 @@ export default function ActualReport({
     peak !== undefined && kwh > 0 && peak <= kwh
       ? Math.round((100 * peak) / kwh)
       : undefined
+  const schedules = billSchedules(home)
+  const seasonal = schedules[0]?.label
   const pairs = pricePairs(home)
   const [priceIndex, setPriceIndex] = useState(0)
   const pair = pairs[priceIndex] ?? pairs[0]
@@ -66,8 +72,22 @@ export default function ActualReport({
           <span>{home.period || home.month}</span>
         </div>
         <div>
-          <h2>What you can do</h2>
-          <p>{advice(home, routine)}</p>
+          <h2>{seasonal ? 'Start with your schedule' : 'What you can do'}</h2>
+          <p>
+            {seasonal &&
+            schedules.every((r) => r.peak > Math.max(r.day ?? 0, r.regular)) &&
+            !routine ? (
+              <>
+                Run laundry or the dishwasher before 4 pm.{' '}
+                {home.exports
+                  ? 'Charge your EV when you have extra solar power. '
+                  : ''}
+                Avoid 4–9 pm. After 9 pm costs less than peak hours.
+              </>
+            ) : (
+              advice(home, routine)
+            )}
+          </p>
           {routine && (
             <small>
               Your {routine.device} · {routine.hours}{' '}
@@ -121,80 +141,102 @@ export default function ActualReport({
           {home.generation !== undefined && (
             <p>Your panels generated {home.generation} kWh.</p>
           )}
-        </div>
-        <div>
-          <h2>
-            {pairs.length ? 'What does 10 kWh cost?' : 'Your electricity plan'}
-          </h2>
-          {pair ? (
-            <>
-              {pairs.length > 1 && (
-                <select
-                  aria-label="Compare prices by season and time"
-                  value={priceIndex}
-                  onChange={(e) => setPriceIndex(Number(e.target.value))}
-                >
-                  {pairs.map((p, i) => (
-                    <option key={i} value={i}>
-                      {p.season} · {p.period} vs. off-peak
-                    </option>
-                  ))}
-                </select>
-              )}
-              <div className="pricePair">
-                <Bar
-                  label={pair.period + ' · ' + pair.season}
-                  value={10 * pair.high}
-                  max={10 * Math.max(pair.high, pair.low)}
-                />
-                <Bar
-                  label="Off-peak"
-                  value={10 * pair.low}
-                  max={10 * Math.max(pair.high, pair.low)}
-                />
-                <b>
-                  {pair.high > pair.low
-                    ? money((pair.high - pair.low) * 10) + ' less off-peak'
-                    : pair.high === pair.low
-                      ? 'Same price for both'
-                      : pair.period + ' costs less'}
-                </b>
-              </div>
-              <small>
-                Same amount of power, different hours. Before fees and credits.
-              </small>
-              {peak !== undefined &&
-                peak > 0 &&
-                pairs.length === 1 &&
-                pair.high > pair.low &&
-                home.peakPrice !== undefined && (
-                  <details>
-                    <summary>Estimate savings</summary>
-                    <label>
-                      Move {shift}% of peak use to off-peak hours
-                      <input
-                        type="range"
-                        value={shift}
-                        step="5"
-                        onChange={(e) => setShift(Number(e.target.value))}
-                      />
-                    </label>
-                    About {money((peak * shift * (pair.high - pair.low)) / 100)}{' '}
-                    less on this bill.
-                  </details>
-                )}
-            </>
-          ) : (
-            <>
+          {seasonal && sent !== undefined && sent > 0 && cost > 0 && (
+            <div className="daylightTip">
+              <b>Why you still owe money</b>
               <p>
-                {home.rate || 'No plan name on file'}
-                {peakWindow && ' · Peak hours ' + peakWindow}
+                You can send back power at a lower price than you pay later.
+                Your bill also includes charges that solar credits may not
+                cover.
               </p>
-              <p>We need both peak and off-peak prices to compare costs.</p>
-              <button onClick={() => edit(true)}>Add prices →</button>
-            </>
+              <p>
+                Sending power back is different from producing it. Solar you use
+                at home never reaches the grid.
+              </p>
+            </div>
           )}
         </div>
+        {seasonal ? (
+          <RateGuide home={home} options={schedules} onEV={onEV} />
+        ) : (
+          <div>
+            <h2>
+              {pairs.length
+                ? 'What does 10 kWh cost?'
+                : 'Your electricity plan'}
+            </h2>
+            {pair ? (
+              <>
+                {pairs.length > 1 && (
+                  <select
+                    aria-label="Compare prices by season and time"
+                    value={priceIndex}
+                    onChange={(e) => setPriceIndex(Number(e.target.value))}
+                  >
+                    {pairs.map((p, i) => (
+                      <option key={i} value={i}>
+                        {p.season} · {p.period} vs. off-peak
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="pricePair">
+                  <Bar
+                    label={pair.period + ' · ' + pair.season}
+                    value={10 * pair.high}
+                    max={10 * Math.max(pair.high, pair.low)}
+                  />
+                  <Bar
+                    label="Off-peak"
+                    value={10 * pair.low}
+                    max={10 * Math.max(pair.high, pair.low)}
+                  />
+                  <b>
+                    {pair.high > pair.low
+                      ? money((pair.high - pair.low) * 10) + ' less off-peak'
+                      : pair.high === pair.low
+                        ? 'Same price for both'
+                        : pair.period + ' costs less'}
+                  </b>
+                </div>
+                <small>
+                  Same amount of power, different hours. Before fees and
+                  credits.
+                </small>
+                {peak !== undefined &&
+                  peak > 0 &&
+                  pairs.length === 1 &&
+                  pair.high > pair.low &&
+                  home.peakPrice !== undefined && (
+                    <details>
+                      <summary>Estimate savings</summary>
+                      <label>
+                        Move {shift}% of peak use to off-peak hours
+                        <input
+                          type="range"
+                          value={shift}
+                          step="5"
+                          onChange={(e) => setShift(Number(e.target.value))}
+                        />
+                      </label>
+                      About{' '}
+                      {money((peak * shift * (pair.high - pair.low)) / 100)}{' '}
+                      less on this bill.
+                    </details>
+                  )}
+              </>
+            ) : (
+              <>
+                <p>
+                  {home.rate || 'No plan name on file'}
+                  {peakWindow && ' · Peak hours ' + peakWindow}
+                </p>
+                <p>We need both peak and off-peak prices to compare costs.</p>
+                <button onClick={() => edit(true)}>Add prices →</button>
+              </>
+            )}
+          </div>
+        )}
       </div>
       <details>
         <summary>Bill details and rates</summary>

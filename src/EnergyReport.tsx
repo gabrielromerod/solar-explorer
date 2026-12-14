@@ -7,6 +7,7 @@ type Props = {
   routine?: import('./insights').Routine
   bills: Home[]
   removeBill: (month: string) => void
+  onEV: (rates: import('../shared/contracts/profile').ChargingRates) => void
   onBill: () => void
   onSave: () => void
   onReset: () => void
@@ -18,6 +19,7 @@ export default function EnergyReport({
   routine,
   bills,
   removeBill,
+  onEV,
   onBill,
   onSave,
   onReset,
@@ -34,7 +36,7 @@ export default function EnergyReport({
         </div>
         <h1>Your energy report</h1>
       </div>
-      <ActualReport home={home} routine={routine} edit={edit} />
+      <ActualReport onEV={onEV} home={home} routine={routine} edit={edit} />
       {bills.length > 1 && (
         <details className="comparisons">
           <summary>Compare {bills.length} bills</summary>

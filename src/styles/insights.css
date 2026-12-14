@@ -227,3 +227,61 @@
     }
   }
 }
+.rateGuide {
+  --season: var(--accent);
+  min-width: 0;
+}
+.rateGuide[data-season='winter'] {
+  --season: var(--winter);
+}
+.rateGuide > h2:not(:first-child),
+.daylightTip,
+.solarComparison,
+.billSchedule {
+  margin-block-start: var(--space-5);
+}
+.seasonSwitch,
+.rateTimeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.seasonSwitch button {
+  border: var(--rule-width) solid var(--rule);
+  padding-inline: var(--space-2);
+  font-size: var(--small);
+  min-height: var(--target);
+}
+.seasonSwitch [aria-pressed='true'] {
+  color: var(--season);
+  border-color: currentColor;
+  box-shadow: inset 0 calc(-1 * var(--stripe)) currentColor;
+}
+.rateTimeline > div {
+  flex: 1 1 5rem;
+  border-top: var(--stripe) solid var(--bar);
+  padding-top: var(--space-2);
+  font-size: var(--small);
+}
+.rateTimeline > div:first-child {
+  border-color: var(--season);
+}
+.rateTimeline > div:nth-child(2) {
+  border-color: var(--orange);
+}
+.rateTimeline strong {
+  display: block;
+  font-size: var(--title);
+}
+.rateGuide .secondary,
+.solarComparison + button {
+  margin-block: var(--space-4);
+}
+.insights:has([data-season='winter']) .billOverview {
+  background: color-mix(in srgb, var(--winter) 10%, var(--paper));
+  border-top-color: var(--winter);
+}
+.insights:has([data-season='winter']) .peakShare circle:last-child {
+  stroke: var(--winter);
+}

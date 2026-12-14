@@ -57,3 +57,49 @@ test('Level 1 includes peak hours on each day and flags overlapping sessions', (
   assert.equal(typeof estimateCharging({ ...plan, weekly: 4 }), 'string')
   assert.equal(typeof estimateCharging({ ...plan, from: 80, to: 20 }), 'string')
 })
+
+import { billSchedules, daytimeBalance } from './timeOfUse.ts'
+import { preferences } from '../shared/contracts/profile.ts'
+test('SCE rates follow the bill season, including a split statement', () => {
+  const bill = {
+    provider: 'SCE',
+    rate: 'TOUD-4-9PM',
+    month: '2026-10',
+    periods: [{ label: 'super off peak', imports: 10, exports: 24 }],
+    energyRates: [
+      ['Summer', 'on peak', 0.5],
+      ['Summer', 'mid peak', 0.4],
+      ['Summer', 'off peak', 0.3],
+      ['Winter', 'super off peak', 0.2],
+      ['Winter', 'off peak', 0.25],
+      ['Winter', 'mid peak', 0.45],
+    ].map(([season, period, delivery]) => ({
+      season,
+      period,
+      delivery,
+      generation: 0.1,
+    })),
+  }
+  assert.deepEqual(
+    billSchedules(bill).map((s) => s.label),
+    ['Winter', 'Summer weekday', 'Summer weekend'],
+  )
+  assert.equal(billSchedules({ ...bill, month: '2026-07' })[0].peak, 60)
+  assert.equal(daytimeBalance(bill).value, 4.2)
+  assert.equal(billSchedules({ ...bill, provider: 'Other' }).length, 0)
+})
+test('Monthly charging splits a session over 4 pm and preserves the plan', () => {
+  const rates = { label: 'Winter', day: 30, peak: 60, regular: 40 }
+  const plan = { ...defaults, weekly: undefined, monthly: 2, start: 14, rates }
+  const result = estimateCharging(plan)
+  assert.equal(result.morning.monthly, 2880)
+  assert.equal(result.night.monthly, 3840)
+  assert.equal(Math.round(result.selected.monthly), 4896)
+  assert.equal(result.monthlyGrid, 96)
+  const ev = { ...plan, level: plan.level.name }
+  assert.equal(preferences.parse({ name: '', ev }).ev.monthly, 2)
+  assert.equal(
+    preferences.safeParse({ name: '', ev: { ...ev, weekly: 1 } }).success,
+    false,
+  )
+})

@@ -1,4 +1,7 @@
-import type { ChargingPlan } from '../shared/contracts/profile.ts'
+import type {
+  ChargingPlan,
+  ChargingRates,
+} from '../shared/contracts/profile.ts'
 import cars from './us-evs.json' with { type: 'json' }
 
 export const makes = [...new Set(cars.map((car) => car.make))].sort((a, b) =>
@@ -51,7 +54,7 @@ export function vehicleDetails(plan: typeof defaults) {
 
 export function estimateCharging(
   plan: typeof defaults,
-  rates = plan.rates ?? sampleRates,
+  rates: ChargingRates = plan.rates ?? sampleRates,
 ) {
   const { from, to, weekly, start, efficiency } = plan
   const capacity = Number(vehicleDetails(plan).battery)
@@ -62,31 +65,42 @@ export function estimateCharging(
   const stored = (capacity * (to - from)) / 100
   const grid = (stored * 100) / efficiency
   const duration = grid / power
-  if (Math.ceil(duration / 24) * weekly > 7)
-    return `Each charge takes about ${duration.toFixed(1)} hours. At the same start time, these sessions won’t fit in a week. Try fewer sessions or a smaller charge range.`
-  const sessions = (weekly * 52) / 12
+  if (
+    Math.ceil(duration / 24) * (weekly ?? plan.monthly ?? 0) >
+    (weekly ? 7 : 28)
+  )
+    return `Each charge takes about ${duration.toFixed(1)} hours. At the same start time, these sessions won’t fit in that schedule. Try fewer sessions or a smaller charge range.`
+  const sessions = plan.monthly ?? ((weekly ?? 0) * 52) / 12
   function cost(hour: number) {
-    let peakHours = 0
-    for (let begin = 16; begin < hour + duration; begin += 24) {
-      peakHours += Math.max(
-        0,
-        Math.min(hour + duration, begin + 5) - Math.max(hour, begin),
-      )
+    function energyBetween(start: number, end: number) {
+      let hours = 0
+      for (let offset = 0; offset < hour + duration; offset += 24) {
+        hours += Math.max(
+          0,
+          Math.min(hour + duration, offset + end) -
+            Math.max(hour, offset + start),
+        )
+      }
+      return power * hours
     }
-    const peakEnergy = power * peakHours
-    return {
-      peakEnergy,
-      monthly:
-        (peakEnergy * rates.peak + (grid - peakEnergy) * rates.regular) *
-        sessions,
-    }
+    const peakEnergy = energyBetween(16, 21)
+    const daylightEnergy = energyBetween(8, 16)
+    const nightEnergy = Math.max(0, grid - peakEnergy - daylightEnergy)
+    const monthly =
+      (peakEnergy * rates.peak +
+        daylightEnergy * (rates.day ?? rates.regular) +
+        nightEnergy * rates.regular) *
+      sessions
+    return { peakEnergy, daylightEnergy, nightEnergy, monthly }
   }
   return {
     stored,
     grid,
     duration,
+    sessions,
     monthlyGrid: grid * sessions,
     selected: cost(start),
     night: cost(21),
+    morning: cost(8),
   }
 }

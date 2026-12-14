@@ -533,3 +533,22 @@ test('Signing out clears saved report access across tabs and history', async ({
     await (await other.request.get('/api/account/profile')).json(),
   ).toBeNull()
 })
+
+test('Monthly charging persists across sign-out and restores cost', async ({
+  page,
+}) => {
+  await click(page, /Plan electric car/)
+  await page.getByLabel('Count charges by').selectOption({ label: 'Month' })
+  await click(page, 'Charges per month 2')
+  await click(page, '1')
+  await expect(page.locator('.evTotal strong')).toHaveText('$16.70')
+  await click(page, 'Save EV plan')
+  await click(page, 'Use local account')
+  await click(page, 'Save charging plan')
+  await expect(page.getByText('Charging plan saved.')).toBeVisible()
+  await click(page, 'Sign out')
+  await signin(page)
+  await click(page, 'Open plan')
+  await expect(button(page, 'Charges per month 1')).toBeVisible()
+  await expect(page.locator('.evTotal strong')).toHaveText('$16.70')
+})
