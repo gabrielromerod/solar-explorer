@@ -16,7 +16,7 @@ Run `node --test server/solar.test.mjs src/charging.test.mjs` to check mappings 
 
 Use Node.js 24 and start both development servers. Digital PDFs are parsed in the browser. For scans and photos, install Tesseract with English data and ensure `tesseract` is on the API process PATH. The browser compresses pages to JPEG. The loopback API passes each page to Tesseract over stdin and returns text without saving the image. The app offers manual completion if reading fails.
 
-Optional settings are server environment variables. Restart the API after changes.
+Configure [MongoDB and Resend](../../README.md#mongodb) in the server environment or `server/.env`. Restart the API after changes.
 
 - `OPENAI_API_KEY` enables a per-selection opt-in to the [Responses API](https://developers.openai.com/api/docs/guides/pdf-files). The server uses `OPENAI_MODEL` or `gpt-4.1-mini`, with storage disabled, and validates structured results against the shared bill schema. Anyone with access to a configured server could incur usage costs. Keep this development server local.
 - [Better Auth magic links](https://better-auth.com/docs/plugins/magic-link) use the [configured account database](../../README.md#mongodb). For local testing at http://localhost:5173 without email credentials, a separate database and a local link identify a browser profile via a 30-day cookie. Anyone with that browser profile can reopen its local data. It does not verify email ownership.

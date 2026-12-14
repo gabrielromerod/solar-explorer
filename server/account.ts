@@ -2,7 +2,6 @@ import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
 import { magicLink } from 'better-auth/plugins'
-import { getMigrations } from 'better-auth/db/migration'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { type Express } from 'express'
 import {
@@ -18,6 +17,8 @@ import {
 const url = process.env.BETTER_AUTH_URL || 'http://localhost:5173'
 const key = process.env.RESEND_API_KEY
 const sender = process.env.MAIL_FROM
+if (Boolean(key) !== Boolean(sender))
+  throw Error('Configure both RESEND_API_KEY and MAIL_FROM for email sign-in.')
 const local =
   !key &&
   process.env.NODE_ENV !== 'production' &&
@@ -52,6 +53,7 @@ const auth = betterAuth({
         if (!key || !sender) throw new Error('Email delivery is not configured')
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(10000),
           headers: {
             Authorization: 'Bearer ' + key,
             'Content-Type': 'application/json',
@@ -68,8 +70,6 @@ const auth = betterAuth({
     }),
   ],
 })
-if (store.kind === 'sqlite')
-  await (await getMigrations(auth.options)).runMigrations()
 export const requireAccount: express.RequestHandler = async (
   req,
   res,

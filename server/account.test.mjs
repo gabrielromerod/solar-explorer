@@ -2,9 +2,6 @@ import { isolateMongo } from './testDatabase.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import express from 'express'
 import { once } from 'node:events'
 import {
@@ -15,11 +12,9 @@ import {
 
 test('Email sign-in verifies a single-use link and creates a private profile without sending mail', async (t) => {
   const cleanup = isolateMongo(false)
-  const dir = mkdtempSync(join(tmpdir(), 'solar-auth-'))
   const origin = 'https://solar.example.com'
   Object.assign(process.env, {
     NODE_ENV: 'production',
-    SOLAR_DATA_DIR: dir,
     BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
     BETTER_AUTH_URL: origin,
     RESEND_API_KEY: 'mock',
@@ -30,6 +25,9 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(String(url), 'https://api.resend.com/emails')
     const email = JSON.parse(options.body)
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.Authorization, 'Bearer mock')
+    assert.equal(email.from, 'test@example.com')
     assert.deepEqual(email.to, ['reader@example.com'])
     link = new URL(email.text.split(' ').at(-1))
     return Response.json({ id: 'test' })
@@ -42,7 +40,6 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     await closeDatabase()
     await cleanup()
     server.close()
-    rmSync(dir, { force: true, recursive: true })
   })
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + server.address().port

@@ -13,8 +13,8 @@
     "typecheck": "tsc -b",
     "check": "npm run format:check && npm run lint && npm run typecheck",
     "web:scan": "npx -y modern-web-guidance@latest legacy-scan src index.html --json",
-    "dev:api": "node --watch server/index.ts",
-    "start": "node server/index.ts",
+    "dev:api": "node --env-file-if-exists=server/.env --watch server/index.ts",
+    "start": "node --env-file-if-exists=server/.env server/index.ts",
     "test": "node --test src/*.test.mjs server/*.test.mjs",
     "test:e2e": "npm run build && playwright test"
   },

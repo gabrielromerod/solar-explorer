@@ -6,7 +6,7 @@ Solar Explorer helps homeowners understand their electricity bills, estimate roo
 
 ## Local development
 
-Use Node.js 24 and npm. Install dependencies and start the API in one terminal.
+Use Node.js 24, npm and a running [MongoDB](#mongodb) server. Install dependencies and start the API in one terminal.
 
 ```sh
 npm ci
@@ -27,17 +27,21 @@ Open the local URL printed by Vite to [test each journey](docs/design/user-flows
 
 ## MongoDB
 
-With a running MongoDB server, start the API in the first terminal using the following environment. Start Vite as usual in the second terminal.
+The API and integration tests require MongoDB. For macOS, follow the [MongoDB installation guide](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/). Start an installed Homebrew 8.0 service with `brew services start mongodb/brew/mongodb-community@8.0`.
 
-```sh
-MONGODB_URI=mongodb://127.0.0.1:27017 MONGODB_DB=solar_explorer npm run dev:api
-```
+Development defaults to `mongodb://127.0.0.1:27017`. Set `MONGODB_URI` explicitly for production. The API shares one MongoClient between [Better Auth](https://better-auth.com/docs/adapters/mongo) and the profile store. Its database user needs permission to read, write and create indexes. Profile updates check the owner and revision atomically. The API stops at startup if it cannot connect. Existing SQLite files are left untouched.
 
-Set these values on the server only. The database name defaults to `solar_explorer`. Local sign-in uses a separate database with a `_local` suffix. The API shares one MongoClient between [Better Auth](https://better-auth.com/docs/adapters/mongo) and the profile store. Its database user needs permissions to read, write and create indexes. A profile update matches the owner and revision in one atomic write. The adapter uses standalone-compatible operations.
+Tests use a unique temporary database on the local MongoDB service. Set `TEST_MONGODB_URI` to use another disposable server. Test credentials need permission to create and drop the temporary databases.
 
-Omitting `MONGODB_URI` keeps the existing SQLite setup. An unreachable configured MongoDB stops startup. Switching databases does not transfer accounts or profiles. Back up existing data before switching.
+## Resend sign-in
 
-To exercise MongoDB in tests, set `TEST_MONGODB_URI` to a disposable instance for both `npm test` and `npm run test:e2e`. Each suite creates a uniquely named database and needs permission to drop it during cleanup.
+Copy [server/.env.example](server/.env.example) to `server/.env` if it does not already exist. Both API start commands load this ignored file. Shell variables take precedence. Restart the API after editing.
+
+1. Generate a persistent `BETTER_AUTH_SECRET` with `openssl rand -hex 32`. Keep it private.
+2. Set `RESEND_API_KEY` to a sending key and `MAIL_FROM` to a sender on a [verified Resend domain](https://resend.com/docs/dashboard/domains/introduction).
+3. Set `BETTER_AUTH_URL` to the web origin. For local testing, open `http://localhost:5173` and use the link in the same browser.
+
+Leaving both email fields empty enables browser-local sign-in on localhost during development. This uses `solar_explorer_local`. Email sign-in uses `solar_explorer`. Set `MONGODB_DB` to change the base name. The two modes keep separate accounts and reports.
 
 ## Navigation
 
@@ -71,10 +75,10 @@ After updating packages, keep both npm manifests together and verify with
 
 Run `npm test` for API contracts, authentication and calculation tests. Run `npm run check` for formatting, lint and types.
 
-For browser tests install Tesseract with English data and run `npx playwright install chromium firefox webkit` once. Then run `npm run test:e2e`. It builds the app and runs Playwright on port 4174 with a temporary SQLite database. With Microsoft Edge installed, `TEST_EDGE=1 npm run test:e2e` runs the same flows in Edge with dark mode and animations. Browser tests use synthetic bills, real local PDF and OCR readers, fixture map tiles and simulated solar responses. The email test intercepts the delivery request.
+For browser tests install Tesseract with English data and run `npx playwright install chromium firefox webkit` once. Then run `npm run test:e2e`. It builds the app and runs Playwright on port 4174 with an isolated MongoDB database. With Microsoft Edge installed, `TEST_EDGE=1 npm run test:e2e` runs the same flows in Edge with dark mode and animations. Browser tests use synthetic bills, real local PDF and OCR readers, fixture map tiles and simulated solar responses. The email test intercepts the delivery request.
 
 ## Serving the build
 
-Build with `npm run build`. Set the server environment according to [API setup](docs/architecture/api-integration.md) and start with `NODE_ENV=production npm start`. Express serves the built UI, sign-in callback and API on loopback. The port defaults to 3000. Set `PORT` to change it and `SOLAR_DATA_DIR` to choose a private persistent SQLite directory. Keep that directory outside the public build.
+Build with `npm run build`. Set the server environment according to [API setup](docs/architecture/api-integration.md) and start with `NODE_ENV=production npm start`. Express serves the built UI, sign-in callback and API on loopback. The port defaults to 3000. Set `PORT` to change it.
 
 Before release, verify the HTTPS origin, email delivery, PVWatts quota, Tesseract installation and data retention settings on the target host. If enabling optional cloud reading, verify extraction and panel estimates with approved test data.
