@@ -1,0 +1,5 @@
+package-lock.json
+.agents/skills/modern-web-guidance/
+
+test-results/
+playwright-report/

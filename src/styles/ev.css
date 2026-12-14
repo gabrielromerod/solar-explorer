@@ -1,0 +1,537 @@
+.evBack {
+  gap: var(--space-2);
+}
+.evBack span:first-child,
+.evTitle button span {
+  font-size: var(--title);
+}
+.report section:has(.evTitle) {
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6) var(--columns);
+  overflow-wrap: anywhere;
+}
+.evTitle {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.report .evTitle h1 {
+  font-size: var(--heading);
+  margin: 0;
+  color: var(--ink);
+}
+.report .evTitle p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+.evTitle button {
+  color: var(--accent);
+  flex: none;
+}
+.report article:is(.evEstimate, .evSettings) {
+  padding: 0;
+  border: 0;
+  scroll-margin-top: var(--space-3);
+}
+.report .evSettings h2,
+.evLevels legend,
+.evEstimate caption,
+.report .evAdvice h2 {
+  font-size: var(--title);
+  line-height: var(--compact-leading);
+  font-weight: var(--heavy);
+  letter-spacing: var(--tracking-tight);
+}
+.evSettings h2 span,
+.evLevels legend span {
+  display: inline-grid;
+  place-items: center;
+  font-size: var(--label);
+  font-weight: var(--heavy);
+  letter-spacing: 0;
+  width: var(--marker);
+  height: var(--marker);
+  background: var(--action);
+  color: var(--on-dark);
+  vertical-align: var(--double-rule);
+  margin-right: var(--space-3);
+}
+.evSettings h2:not(:first-child),
+.evLevels,
+.evSettings details {
+  border-top: var(--rule-width) solid var(--rule);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+}
+.evFields,
+.evLevels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.evFields {
+  margin-top: var(--space-3);
+}
+.evSettings label {
+  display: block;
+  min-width: 0;
+  font-weight: var(--strong);
+  font-size: var(--label);
+}
+.evSettings select,
+.evSettings input:not([type='radio'], [type='range']) {
+  width: 100%;
+  font: var(--regular) var(--base)/var(--compact-leading) var(--body);
+  color: inherit;
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper);
+  border: var(--rule-width) solid currentColor;
+  border-radius: var(--radius);
+  min-height: var(--target);
+  margin: var(--space-1) 0 0;
+}
+.evSettings input[type='range'],
+.evLevels input {
+  accent-color: var(--accent);
+}
+.evSettings select {
+  cursor: pointer;
+}
+.evSettings select:hover,
+.evLevels label:hover,
+.evPresets button:hover {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 var(--rule-width) var(--accent);
+}
+.report :is(.evSettings, .evEstimate) small {
+  display: block;
+  font-size: var(--small);
+  font-weight: var(--regular);
+  letter-spacing: normal;
+  color: var(--muted);
+  margin-top: var(--space-2);
+}
+.evSettings .evLevels {
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+.evLevels legend {
+  width: 100%;
+  border-top: var(--rule-width) solid var(--rule);
+  padding: var(--space-4) 0 var(--space-3);
+}
+.evSettings .evLevels label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  padding: var(--space-3);
+  border: var(--rule-width) solid currentColor;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.evSettings .evLevels label:has(:checked) {
+  background: var(--wash);
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 var(--rule-width) var(--accent);
+}
+.evLevels input {
+  margin: 0 0 0 auto;
+  order: 1;
+  flex: none;
+  width: var(--radio);
+  height: var(--radio);
+}
+.evLevels svg {
+  width: var(--marker);
+  height: var(--marker);
+  color: var(--accent);
+  flex: none;
+}
+.evLevels b {
+  font-size: var(--base);
+}
+.report .evLevels label small {
+  margin: var(--space-half) 0 0;
+}
+.evRange b {
+  float: right;
+  color: var(--accent);
+  font-size: var(--title);
+}
+.evSettings input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: none;
+  min-height: var(--target);
+  padding: 0;
+  cursor: pointer;
+}
+.evPresets {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.evPresets button {
+  flex: 1 1 auto;
+  font-size: var(--small);
+  padding: 0 var(--space-2);
+  border: var(--rule-width) solid currentColor;
+  border-radius: var(--radius);
+}
+.evPresets button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: currentColor;
+  font-weight: var(--heavy);
+}
+.evSettings details {
+  padding-top: 0;
+}
+.evSettings summary {
+  padding: var(--space-3) 0;
+  min-height: var(--target);
+  color: var(--accent);
+}
+.evSettings details > label {
+  margin-top: var(--space-4);
+}
+.evError,
+.evProblem {
+  color: var(--danger);
+  font-weight: var(--medium);
+  margin: var(--space-2) 0;
+}
+.evProblem {
+  border-top: var(--space-1) solid;
+  padding: var(--space-5) 0;
+}
+.report .evProblem p {
+  color: inherit;
+}
+.evEstimate a,
+.evSettings a {
+  color: var(--accent);
+  font-weight: var(--strong);
+  text-underline-offset: var(--space-1);
+}
+.evTotal {
+  border-top: var(--space-1) solid var(--orange);
+  background: var(--charcoal);
+  color: var(--on-dark);
+  padding: clamp(var(--space-4), 1.65vw, var(--space-6));
+  border-radius: var(--radius);
+  font-size: var(--label);
+}
+.evTotal .row {
+  flex-wrap: wrap;
+}
+.evTotal .row span {
+  font-size: var(--caption);
+  color: var(--on-dark-muted);
+}
+.report .evTotal h2 {
+  font-size: var(--lead);
+  letter-spacing: var(--tracking-tight);
+}
+.evTotal output {
+  display: block;
+  margin: var(--space-1) 0;
+  color: var(--on-dark-muted);
+  font-size: var(--lead);
+}
+.evTotal strong {
+  font-size: var(--price);
+  line-height: var(--tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--on-dark);
+}
+.evSplit {
+  display: block;
+  width: 100%;
+  height: var(--space-4);
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--on-dark);
+}
+.evPeak {
+  color: var(--highlight);
+}
+.evLegend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.evLegend b,
+.evLegend span {
+  display: block;
+}
+.report .evLegend b {
+  color: var(--on-dark);
+  font-size: var(--small);
+  margin-bottom: var(--space-1);
+}
+.report .evLegend div:first-child b {
+  color: var(--highlight);
+}
+.report .evEstimate .evTotal small {
+  color: var(--on-dark-muted);
+}
+.report .evEstimate table {
+  font-size: var(--label);
+}
+.report .evEstimate caption {
+  text-align: left;
+  padding: var(--space-5) 0 var(--space-1);
+}
+.report .evEstimate :is(td, th) {
+  padding: var(--space-2) 0;
+  border-color: var(--rule);
+}
+.evEstimate thead th {
+  font-size: var(--small);
+  font-weight: var(--strong);
+  color: var(--muted);
+}
+.evEstimate th span {
+  font-weight: var(--book);
+  font-size: var(--caption);
+  color: var(--accent);
+  margin-left: var(--space-1);
+}
+.evEstimate td:last-child {
+  font-weight: var(--strong);
+}
+.evAdvice {
+  margin: var(--space-5) 0 var(--space-4);
+}
+.report .evAdvice h2 {
+  font-size: var(--advice-size);
+  color: var(--accent);
+}
+.report .evAdvice p {
+  margin: var(--space-1) 0;
+  color: var(--muted);
+}
+.evTitle .evJump {
+  color: var(--accent);
+  font-weight: var(--strong);
+  text-underline-offset: var(--space-1);
+}
+.evJump {
+  display: none;
+}
+@media (min-width: 821px) and (min-height: 780px) {
+  .evEstimate {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+@media (min-width: 821px) and (max-width: 1050px) {
+  .evLevels label {
+    flex-wrap: wrap;
+  }
+  .evSettings .evLevels label {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+  .evSettings .evLevels label span {
+    flex: 1;
+  }
+  .evSettings .evLevels label small {
+    font-size: var(--caption);
+  }
+  .evSettings .evFields {
+    gap: var(--space-2);
+  }
+  .evEstimate th span {
+    display: block;
+    margin: 0;
+  }
+}
+@media (max-width: 68rem) {
+  .evLevels svg {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .report section:has(.evTitle) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    max-width: var(--reading-width);
+    margin-inline: auto;
+  }
+  .evJump {
+    display: block;
+    padding: var(--space-3) 0;
+  }
+  .evTitle {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+  .evTitle button {
+    margin-left: auto;
+    min-height: var(--target);
+  }
+}
+@media (max-width: 32rem) {
+  .evFields,
+  .evLevels {
+    gap: var(--space-2);
+  }
+  .evFields:first-of-type {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evSettings .evLevels label {
+    align-items: start;
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+  .evLevels input {
+    margin-top: var(--space-1);
+  }
+  .evPresets button {
+    padding: 0 var(--space-1);
+    font-size: var(--caption);
+  }
+  .evEstimate th span {
+    display: block;
+    margin: 0;
+  }
+  .report .evEstimate :is(th, td) {
+    padding-inline: var(--space-1);
+  }
+
+  .evBack {
+    font-size: var(--small);
+  }
+
+  .evTitle .evJump,
+  .evTitle button {
+    font-size: var(--small);
+  }
+  .evLegend {
+    font-size: var(--small);
+  }
+  .report .evLegend b {
+    font-size: var(--caption);
+  }
+}
+.picker {
+  min-width: 0;
+  font-weight: var(--strong);
+  font-size: var(--label);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+.pickerTrigger,
+.pickerPopup {
+  border: var(--rule-width) solid var(--ink);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--regular) var(--base)/var(--compact-leading) var(--body);
+}
+.pickerTrigger {
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+.pickerTrigger:hover,
+.picker:has(:popover-open) .pickerTrigger {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--accent);
+}
+.pickerTrigger span:last-child {
+  font-size: var(--title);
+  color: var(--accent);
+  line-height: 1;
+}
+.pickerPopup {
+  padding: var(--space-2);
+  width: min(92vw, var(--compact-panel));
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 var(--space-2) var(--space-5)
+    color-mix(in srgb, var(--overlay) 30%, transparent);
+}
+@supports (position-area: block-end span-inline-end) {
+  @media (min-width: 48rem) and (min-height: 38rem) {
+    .pickerPopup {
+      inset: auto;
+      margin: var(--space-1) 0;
+      width: max(anchor-size(width), 15rem);
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    }
+  }
+}
+@media (max-width: 47.99rem), (max-height: 37.99rem) {
+  .pickerPopup::backdrop {
+    background: var(--overlay);
+  }
+}
+.pickerRows button {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--regular);
+  color: var(--ink);
+}
+.pickerRows button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: var(--strong);
+  background: var(--wash);
+}
+.pickerPopup button:not([aria-disabled='true']):hover {
+  background: var(--wash);
+}
+.pickerPages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--rule-width) solid var(--rule);
+  margin-top: var(--space-1);
+}
+.pickerPages button {
+  min-width: var(--target);
+  font-size: var(--title);
+}
+.pickerPages button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.pickerPages span {
+  font-size: var(--small);
+  font-weight: var(--medium);
+}
+.pickerPopup :is(button, input):focus-visible {
+  outline-offset: calc(-1 * var(--outline));
+}
+.evSettings .pickerPopup input[type='search'] {
+  margin: 0 0 var(--space-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pickerRows {
+    animation: pickerIn var(--feedback) ease-out;
+  }
+}
+@keyframes pickerIn {
+  from {
+    transform: translateX(var(--space-1));
+  }
+}

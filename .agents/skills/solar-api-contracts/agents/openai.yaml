@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Solar Explorer API Contracts'
+  short_description: 'Share Zod contracts across React and Express'
+  default_prompt: 'Use $solar-api-contracts to add or review a Solar Explorer API endpoint.'

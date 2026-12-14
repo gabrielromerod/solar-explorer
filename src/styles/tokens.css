@@ -1,0 +1,130 @@
+:root {
+  --orange: #ff791b;
+  --action: #aa3900;
+  --ink: #202124;
+  --accent: #963900;
+  --muted: #414449;
+  --wash: #fff1e5;
+  --bar: #555d65;
+  --rule: #c9cbd0;
+  --paper: #fff;
+  --danger: #a32424;
+  --focus: #9b3d00;
+  --display: Impact, 'Arial Narrow', 'Helvetica Neue', system-ui, sans-serif;
+
+  --charcoal: #232323;
+  --on-dark: #fff;
+  --on-dark-muted: #eee;
+  --highlight: #ffad68;
+  --overlay: #181818aa;
+  --body: system-ui, sans-serif;
+  --radius: 3px;
+  --double-rule: 2px;
+  --radio: 1.125rem;
+  --compact-panel: 30rem;
+  --reading-width: 42rem;
+  --monthly-height: 7rem;
+  --bill-total: clamp(2.25rem, 3.6vw, 3.125rem);
+  --table-size: clamp(0.8125rem, 1.25vw, 0.9375rem);
+  --intro-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  --advice-size: clamp(1.4rem, 2vw, 1.75rem);
+  --rate-size: 1.75rem;
+  --logo-size: 1.4rem;
+  --regular: 400;
+  --book: 500;
+  --display-leading: 1.05;
+  --compact-leading: 1.3;
+  --tracking-tight: -0.035em;
+  --tracking-display: 0.005em;
+  --tracking-caption: 0.045em;
+  --space-half: 0.125rem;
+
+  --rule-width: 1px;
+  --outline: 3px;
+  --stripe: 4px;
+  --target: 2.75rem;
+  --button-height: 3.25rem;
+  --phone-width: 390px;
+  --phone-height: 844px;
+  --page: 76.25rem;
+  --panel: 31.25rem;
+  --heading: clamp(2.35rem, 4.3vw, 4rem);
+  --hero: clamp(2.25rem, 5.8vw, 5rem);
+  --feedback: 150ms;
+  --reveal-duration: 420ms;
+  --spin: 1s;
+  --action-hover: #8b3000;
+  --action-pressed: #702800;
+  --preview-height: 55svh;
+  --subtitle: clamp(1.35rem, 1rem + 0.65vw, 1.7rem);
+  --price: clamp(2.5rem, 4vw, 3.75rem);
+  --caption: 0.8125rem;
+  --upload-hint: 0.75rem;
+  --upload-text: clamp(var(--small), 0.6875rem + 0.36vw, var(--base));
+  --upload-heading: clamp(var(--lead), 0.875rem + 0.5vw, var(--title));
+  --upload-control: clamp(
+    var(--target),
+    2.125rem + 1.2vw,
+    var(--button-height)
+  );
+  --upload-padding: clamp(var(--space-4), 1.65vw, var(--space-6));
+  --upload-height: calc(
+    21rem + 2 * var(--upload-padding) + var(--upload-control) + var(--space-3)
+  );
+  --upload-layout-height: min(30rem, 75svh);
+  --file-meta: clamp(var(--caption), 0.625rem + 0.34vw, var(--label));
+  --small: 0.875rem;
+  --label: 0.9375rem;
+  --base: 1rem;
+  --lead: 1.125rem;
+  --title: 1.25rem;
+  --strong: 700;
+  --heavy: 800;
+  --medium: 600;
+  --tight: 1.15;
+  --normal: 1.5;
+  --gutter: 6vw;
+  --columns: clamp(2rem, 5vw, 4.75rem);
+  --icon: 1.375rem;
+  --marker: 1.875rem;
+  --brand: 2.5rem;
+  --panel-padding: clamp(1.25rem, 3vw, 2.75rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --sky: #efdcc6;
+  --hill: #dcb992;
+  --ridge: #be8251;
+  --siding: #ffc78e;
+  --window: #56616c;
+  --glass: #bac6cc;
+  --cream: #fff6e9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #fafafa;
+    --accent: #ffab69;
+    --muted: #e0e0e0;
+    --rule: #767676;
+    --bar: #bac1c7;
+    --paper: #191919;
+    --wash: #402a1d;
+    --danger: #ffb4ad;
+    --focus: #f5bf42;
+  }
+}
+@media (max-width: 820px) {
+  :root {
+    --gutter: 4vw;
+    --brand: var(--marker);
+    --panel-padding: var(--space-4);
+    --button-height: 3rem;
+    --hero: clamp(2rem, 11.5vw, 3.5rem);
+  }
+}

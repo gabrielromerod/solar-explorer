@@ -1,0 +1,113 @@
+.report {
+  margin-block: 0 auto;
+}
+.report section {
+  width: 100%;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  padding: 0;
+  gap: 0 var(--columns);
+  align-items: stretch;
+  justify-items: stretch;
+  text-align: left;
+  box-shadow: none;
+  background: none;
+  border: none;
+  font-variant-numeric: tabular-nums;
+}
+.report .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.reportTitle {
+  grid-column: 1/-1;
+}
+.reportTitle small {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caption);
+  font-size: var(--caption);
+}
+.reportTitle .row {
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+.reportTitle button {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.report h1 {
+  font-size: var(--heading);
+  text-wrap: balance;
+  margin: 0.08em 0 0.35em;
+  color: var(--ink);
+}
+.report h2 {
+  font-size: var(--subtitle);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--heavy);
+  text-wrap: balance;
+}
+.report article {
+  padding: clamp(var(--space-6), 2.5vw, var(--space-10)) 0;
+  border-top: var(--rule-width) solid var(--rule);
+}
+.report p {
+  margin: var(--space-3) 0 var(--space-5);
+  line-height: var(--normal);
+}
+.report p:last-child {
+  margin-bottom: 0;
+}
+.report b {
+  color: inherit;
+}
+.report p b {
+  color: var(--ink);
+}
+.report small {
+  font-weight: var(--medium);
+  letter-spacing: var(--tracking-caption);
+}
+.report summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: var(--strong);
+  font-size: var(--small);
+  padding-top: var(--space-5);
+}
+.report table {
+  width: 100%;
+  font-size: var(--table-size);
+  border-collapse: collapse;
+  text-align: right;
+}
+.report :is(th, td) {
+  padding: var(--space-2) var(--space-half);
+  border-bottom: var(--rule-width) solid var(--rule);
+}
+.report th:first-child {
+  text-align: left;
+}
+.report caption {
+  padding-block: var(--space-3);
+}
+
+@media (max-width: 1020px) {
+  .report section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .reportTitle button {
+    font-size: var(--caption);
+  }
+}
+.report table button {
+  margin-left: auto;
+  font-size: inherit;
+}
+.solarSummary th,
+.billEntries :is(th, td) {
+  overflow-wrap: anywhere;
+}
