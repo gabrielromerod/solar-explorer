@@ -1,3 +1,4 @@
+import { isolateMongo } from './testDatabase.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -13,6 +14,7 @@ import {
 } from '../shared/contracts/profile.ts'
 
 test('Email sign-in verifies a single-use link and creates a private profile without sending mail', async (t) => {
+  const cleanup = isolateMongo(false)
   const dir = mkdtempSync(join(tmpdir(), 'solar-auth-'))
   const origin = 'https://solar.example.com'
   Object.assign(process.env, {
@@ -32,11 +34,13 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     link = new URL(email.text.split(' ').at(-1))
     return Response.json({ id: 'test' })
   })
-  const { accounts } = await import('./account.ts')
+  const { accounts, closeDatabase } = await import('./account.ts')
   const app = express()
   accounts(app)
   const server = app.listen(0, '127.0.0.1')
-  t.after(() => {
+  t.after(async () => {
+    await closeDatabase()
+    await cleanup()
     server.close()
     rmSync(dir, { force: true, recursive: true })
   })

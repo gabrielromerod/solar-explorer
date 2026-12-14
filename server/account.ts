@@ -1,8 +1,5 @@
-import { DatabaseSync } from 'node:sqlite'
+import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { betterAuth } from 'better-auth'
 import { magicLink } from 'better-auth/plugins'
 import { getMigrations } from 'better-auth/db/migration'
@@ -18,10 +15,6 @@ import {
   profileUpdate,
   profileFailure,
 } from '../shared/contracts/profile.ts'
-import { profileStore } from './profiles.ts'
-
-const dir = process.env.SOLAR_DATA_DIR || join(homedir(), '.solar-explorer')
-mkdirSync(dir, { recursive: true, mode: 0o700 })
 const url = process.env.BETTER_AUTH_URL || 'http://localhost:5173'
 const key = process.env.RESEND_API_KEY
 const sender = process.env.MAIL_FROM
@@ -41,14 +34,13 @@ if (
     'Configure HTTPS, Better Auth and email before starting production.',
   )
 const links = new Map<string, string>()
-const db = new DatabaseSync(
-  join(dir, local ? 'test.sqlite' : 'accounts.sqlite'),
-)
-const profiles = profileStore(db)
+const store = await openDatabase(local)
+const { profiles, database } = store
+export const closeDatabase = store.close
 const auth = betterAuth({
   baseURL: url,
   secret: process.env.BETTER_AUTH_SECRET || randomBytes(32).toString('hex'),
-  database: db,
+  database,
   plugins: [
     magicLink({
       storeToken: 'hashed',
@@ -76,7 +68,8 @@ const auth = betterAuth({
     }),
   ],
 })
-await (await getMigrations(auth.options)).runMigrations()
+if (store.kind === 'sqlite')
+  await (await getMigrations(auth.options)).runMigrations()
 export const requireAccount: express.RequestHandler = async (
   req,
   res,
@@ -131,13 +124,16 @@ export function accounts(app: Express) {
   app
     .route(profilePath)
     .all(requireAccount)
-    .get((_req, res) => {
+    .get(async (_req, res) => {
       const identity = res.locals.identity
       res.json(
-        profileSchema.parse({ ...identity, ...profiles.read(identity.owner) }),
+        profileSchema.parse({
+          ...identity,
+          ...(await profiles.read(identity.owner)),
+        }),
       )
     })
-    .put(express.json({ limit: '512kb' }), (req, res) => {
+    .put(express.json({ limit: '512kb' }), async (req, res) => {
       if (req.get('origin') !== url) return void res.sendStatus(403)
       const parsed = profileUpdate.safeParse(req.body)
       if (!parsed.success)
@@ -147,7 +143,7 @@ export function accounts(app: Express) {
       const { owner, revision, data } = parsed.data
       if (
         owner !== res.locals.identity.owner ||
-        !profiles.save(owner, revision, data)
+        !(await profiles.save(owner, revision, data))
       )
         return void res
           .status(409)

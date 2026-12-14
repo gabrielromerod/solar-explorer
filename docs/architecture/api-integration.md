@@ -19,7 +19,7 @@ Use Node.js 24 and start both development servers. Digital PDFs are parsed in th
 Optional settings are server environment variables. Restart the API after changes.
 
 - `OPENAI_API_KEY` enables a per-selection opt-in to the [Responses API](https://developers.openai.com/api/docs/guides/pdf-files). The server uses `OPENAI_MODEL` or `gpt-4.1-mini`, with storage disabled, and validates structured results against the shared bill schema. Anyone with access to a configured server could incur usage costs. Keep this development server local.
-- [Better Auth magic links](https://better-auth.com/docs/plugins/magic-link) use SQLite under the user's home directory in `.solar-explorer`. For local testing at http://localhost:5173 without email credentials, a separate database and a local link identify a browser profile via a 30-day cookie. Anyone with that browser profile can reopen its local data. It does not verify email ownership.
+- [Better Auth magic links](https://better-auth.com/docs/plugins/magic-link) use the [configured account database](../../README.md#mongodb). For local testing at http://localhost:5173 without email credentials, a separate database and a local link identify a browser profile via a 30-day cookie. Anyone with that browser profile can reopen its local data. It does not verify email ownership.
 - For email, set `RESEND_API_KEY`, `MAIL_FROM` for a verified sender, a persistent random `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` matching the web origin. Open the link in the same browser and return to the original tab. The local account endpoint is disabled in production and when a mail API key is present.
 
 ## Account data
@@ -27,6 +27,6 @@ Optional settings are server environment variables. Restart the API after change
 [Profile contracts](../../shared/contracts/profile.ts) validate home coordinates, saved bill data, charging preferences and the profile revision. The API reads the owner from the Better Auth session. A client cannot select another account by sending a different ID.
 
 - `GET /api/account/profile` returns the profile or `null` for a guest. Responses are not cached.
-- `PUT /api/account/profile` saves explicitly selected data in SQLite. The owner and revision must match. A stale revision returns 409. Uploaded files, roof photographs and raw OCR text are excluded. Reports can contain addresses, amounts, usage, rates and household answers.
+- `PUT /api/account/profile` saves explicitly selected data in the account database. The owner and revision must match. A stale revision returns 409. Uploaded files, roof photographs and raw OCR text are excluded. Reports can contain addresses, amounts, usage, rates and household answers.
 - The multiple-file gate runs in the UI. In production, cloud extraction and automatic panel counting additionally require a session. Express limits those endpoints together to 20 requests per account per hour. Local OCR is limited to 30 pages per minute per client IP. The overall production API limit is 120 requests per minute per IP. Limits are in memory per process.
 - Use a single local reverse proxy that overwrites forwarded client IP headers, terminates HTTPS and forwards all paths to the Express loopback port. A multi-process deployment would need shared rate limits and shared persistent storage.

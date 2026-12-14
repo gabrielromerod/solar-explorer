@@ -1,5 +1,6 @@
+import { paths } from '../shared/routes.ts'
 import { extraction } from './extraction.ts'
-import { accounts, requireAccount } from './account.ts'
+import { accounts, requireAccount, closeDatabase } from './account.ts'
 import { scan } from './scan.ts'
 import { solarRouter } from './solar.ts'
 import express from 'express'
@@ -51,7 +52,17 @@ app.get(healthPath, (_req, res) => {
   res.json(healthResponseSchema.parse({ status: 'ok' }))
 })
 app.use(express.static('dist'))
-app.get('/signed-in', (_req, res) => res.sendFile(resolve('dist/index.html')))
-app.listen(port, '127.0.0.1', () => {
+app.get([...Object.values(paths), '/signed-in'], (_req, res) =>
+  res.sendFile(resolve('dist/index.html')),
+)
+const server = app.listen(port, '127.0.0.1', () => {
   console.log(`Solar Explorer listening at http://127.0.0.1:${port}`)
 })
+
+function shutdown() {
+  server.close(() => {
+    void closeDatabase()
+  })
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

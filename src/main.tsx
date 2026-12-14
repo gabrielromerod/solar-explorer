@@ -1,18 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router'
+import Application from './Application'
 import './index.css'
-import App from './App.tsx'
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.pathname === '/signed-in' &&
-    new URLSearchParams(location.search).has('error') ? (
-      <main className="intake">
-        <h1>Sign-in link expired</h1>
-        <a href="/">Request a new link</a>
-      </main>
-    ) : (
-      <App />
-    )}
+    <BrowserRouter useTransitions={false}>
+      <Application />
+    </BrowserRouter>
   </StrictMode>,
 )

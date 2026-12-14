@@ -1,3 +1,5 @@
+import { Navigate, useNavigationType, useNavigate } from 'react-router'
+import { paths, type Stage } from '../shared/routes'
 import ConfirmHome from './ConfirmHome'
 import { billAddress, addressZip, matchesHome } from './address'
 import { resolveBills, type Question } from './billQuestions'
@@ -29,24 +31,6 @@ import { defaults, estimateCharging, levels } from './charging.ts'
 import EnergyReport from './EnergyReport.tsx'
 
 const copyrightYear = new Date().getFullYear()
-type Stage =
-  | 'welcome'
-  | 'start'
-  | 'review'
-  | 'reading'
-  | 'report'
-  | 'solarHome'
-  | 'confirmHome'
-  | 'question'
-  | 'manual'
-  | 'ev'
-  | 'solar'
-  | 'grid'
-  | 'outage'
-  | 'goal'
-  | 'appliance'
-  | 'hours'
-  | 'timing'
 const goals = [
   { id: 'lower', label: 'Lower my bill' },
   { id: 'ev', label: 'Plan electric car charging at home' },
@@ -70,15 +54,14 @@ function SolarMark() {
     </svg>
   )
 }
-function initialStage(): Stage {
-  const view = new URLSearchParams(location.search).get('view')
-  if (view === 'ev') return 'ev'
-  if (view === 'solar') return 'solarHome'
-  return 'welcome'
-}
-export default function App() {
+export default function App({ stage }: { stage: Stage }) {
+  const navigate = useNavigate()
+  function go(next: Stage) {
+    void navigate(paths[next], {
+      replace: stage === 'reading' || next === stage,
+    })
+  }
   const [plan, updatePlan] = useState(defaults)
-  const [stage, go] = useState<Stage>(initialStage)
   const [solarOrigin, setSolarOrigin] = useState<
     'report' | 'welcome' | 'grid' | 'ev'
   >('welcome')
@@ -221,6 +204,7 @@ export default function App() {
 
     setFiles([])
     setDrafts([{}])
+    setQuestion(undefined)
     setBillMode('new')
     go(billMode === 'new' && lowerFirst ? 'appliance' : 'report')
   }
@@ -259,8 +243,15 @@ export default function App() {
       })),
     )
   })
+  const navigationType = useNavigationType()
+  const reading =
+    stage === 'reading' && navigationType !== 'POP' && files.length > 0
+  const onReadFailure = useEffectEvent(() => {
+    setFileError('Couldn’t read your bill. Try again or enter your usage.')
+    go('review')
+  })
   useEffect(() => {
-    if (stage !== 'reading') return
+    if (!reading) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     Promise.all([
@@ -278,14 +269,13 @@ export default function App() {
       })
       .catch(() => {
         if (controller.signal.aborted) return
-        setFileError('Couldn’t read your bill. Try again or enter your usage.')
-        go('review')
+        onReadFailure()
       })
     return () => {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [stage, files, useCloud])
+  }, [reading, files, useCloud])
   function reset(next: Stage = 'welcome') {
     setDevices({ grid: [], outage: [] })
     updatePlan(defaults)
@@ -433,6 +423,21 @@ export default function App() {
     setAccount(null)
     go('ev')
   }
+  if (
+    !home &&
+    ['report', 'goal', 'appliance', 'hours', 'timing'].includes(stage)
+  )
+    return <Navigate replace to={paths.welcome} />
+  if (stage === 'solar' && !solarLocation)
+    return <Navigate replace to={paths.solarHome} />
+  if (stage === 'reading' && !reading)
+    return <Navigate replace to={files.length ? paths.review : paths.start} />
+  if (
+    (stage === 'review' && !checking && !files.length && !fileError) ||
+    (stage === 'question' && !question) ||
+    (stage === 'confirmHome' && !files.length)
+  )
+    return <Navigate replace to={paths.start} />
   return (
     <>
       <header>

@@ -1,0 +1,21 @@
+export const paths = {
+  welcome: '/',
+  start: '/bill',
+  review: '/bill/files',
+  reading: '/bill/reading',
+  confirmHome: '/bill/home',
+  question: '/bill/details',
+  manual: '/bill/manual',
+  report: '/report',
+  goal: '/report/goals',
+  appliance: '/report/appliance',
+  hours: '/report/hours',
+  timing: '/report/timing',
+  ev: '/ev',
+  solarHome: '/solar',
+  solar: '/solar/roof',
+  grid: '/grid',
+  outage: '/outage',
+} as const
+export type Stage = keyof typeof paths
+export const stages = Object.keys(paths) as Stage[]

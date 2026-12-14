@@ -29,6 +29,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'node e2e/serve.mjs',
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
     url: baseURL + '/api/health',
     env: {
       PORT: '4174',

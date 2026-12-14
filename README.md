@@ -25,6 +25,24 @@ Expect `{"status":"ok"}`.
 
 Open the local URL printed by Vite to [test each journey](docs/design/user-flows.md). Install Tesseract for local photo and scan reading. See [API setup](docs/architecture/api-integration.md) for optional services. The site and the web prototype share `src/App.tsx` and the global stylesheet `src/index.css`. Edit theme values in `src/styles/tokens.css`.
 
+## MongoDB
+
+With a running MongoDB server, start the API in the first terminal using the following environment. Start Vite as usual in the second terminal.
+
+```sh
+MONGODB_URI=mongodb://127.0.0.1:27017 MONGODB_DB=solar_explorer npm run dev:api
+```
+
+Set these values on the server only. The database name defaults to `solar_explorer`. Local sign-in uses a separate database with a `_local` suffix. The API shares one MongoClient between [Better Auth](https://better-auth.com/docs/adapters/mongo) and the profile store. Its database user needs permissions to read, write and create indexes. A profile update matches the owner and revision in one atomic write. The adapter uses standalone-compatible operations.
+
+Omitting `MONGODB_URI` keeps the existing SQLite setup. An unreachable configured MongoDB stops startup. Switching databases does not transfer accounts or profiles. Back up existing data before switching.
+
+To exercise MongoDB in tests, set `TEST_MONGODB_URI` to a disposable instance for both `npm test` and `npm run test:e2e`. Each suite creates a uniquely named database and needs permission to drop it during cleanup.
+
+## Navigation
+
+React Router and Express use the same [paths](shared/routes.ts). Open `/bill`, `/ev`, `/solar` or `/outage` directly. The URL selects the screen. React holds draft details and files in memory. Reloading a dependent screen without its inputs returns to the corresponding starting point. Open saved reports from your profile.
+
 ## API contracts
 
 React and Express share one npm package. Define public request and response

@@ -471,3 +471,29 @@ test('Narrow solar progress and compact desktop upload have no layout shift', as
   await expect(page.locator('.billRow')).toHaveCount(1)
   expect(await panel.boundingBox()).toEqual(before)
 })
+
+test('Browser history, direct links and missing workflow prerequisites', async ({
+  page,
+}) => {
+  await click(page, 'Lower my bill')
+  await expect(page).toHaveURL(/\/bill$/)
+  await click(page, 'Start without a bill')
+  await expect(page).toHaveURL(/\/bill\/manual$/)
+  await page.goBack()
+  await expect(button(page, 'Start without a bill')).toBeVisible()
+  await page.goForward()
+  await expect(page.getByLabel('Bill amount')).toBeVisible()
+  await page.goto('/ev')
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: /EV charging at home/i }).first(),
+  ).toBeVisible()
+  await page.goto('/solar/roof')
+  await expect(page).toHaveURL(/\/solar$/)
+  await page.goto('/bill/reading')
+  await expect(page).toHaveURL(/\/bill$/)
+  await page.goto('/report')
+  await expect(button(page, 'Lower my bill')).toBeVisible()
+  const missing = await page.request.get('/api/nonexistent')
+  expect(missing.status()).toBe(404)
+})
