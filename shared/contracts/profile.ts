@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { homeSchema } from './bill.ts'
-import { fullAddress, locationRequest, positionSchema } from './solar.ts'
+import {
+  fullAddress,
+  locationRequest,
+  positionSchema,
+  solarRequest,
+  solarResponse,
+} from './solar.ts'
 
 export const profilePath = '/api/account/profile'
 export const modePath = '/api/account/mode'
@@ -57,10 +63,30 @@ export const savedReport = z.strictObject({
     ),
   routine: routineSchema.optional(),
 })
+export const savedSolar = z
+  .strictObject({
+    home: confirmedHome,
+    request: solarRequest,
+    production: solarResponse,
+    array: z
+      .strictObject({
+        panels: z.int().positive(),
+        watts: z.int().positive(),
+        planned: z.boolean(),
+      })
+      .optional(),
+  })
+  .refine(
+    ({ home, request, array }) =>
+      home.zip === request.zip &&
+      (!array || (array.panels * array.watts) / 1000 === request.capacity),
+  )
+export type SavedSolar = z.infer<typeof savedSolar>
 export const preferences = z.strictObject({
   name: z.string().trim().max(60),
   home: confirmedHome.optional(),
   report: savedReport.optional(),
+  solar: savedSolar.optional(),
   ev: chargingPlan.optional(),
 })
 export const profileUpdate = z.strictObject({

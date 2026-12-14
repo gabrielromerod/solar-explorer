@@ -19,6 +19,7 @@ import { useSessionRefresh } from './useSessionRefresh'
 import type {
   Profile,
   Preferences,
+  SavedSolar,
   ConfirmedHome,
 } from '../shared/contracts/profile'
 import Account from './Account'
@@ -116,6 +117,8 @@ export default function App({ stage }: { stage: Stage }) {
     go('start')
   }
   const [confirmed, setConfirmed] = useState<ConfirmedHome>()
+  const [savedEstimate, setSavedEstimate] = useState<SavedSolar>()
+  const [solarDraft, setSolarDraft] = useState<SavedSolar>()
   const [solarLocation, setSolarLocation] = useState<ConfirmedHome>()
   const [lowerFirst, setLowerFirst] = useState(false)
   function chooseGoal(id: (typeof goals)[number]['id']) {
@@ -132,6 +135,7 @@ export default function App({ stage }: { stage: Stage }) {
   const solarHome =
     home && !matchesHome(home, knownHome) ? undefined : knownHome
   function openSolar(origin: 'report' | 'welcome' | 'grid' | 'ev') {
+    setSavedEstimate(undefined)
     setSolarOrigin(origin)
     setSolarLocation(solarHome)
     go(solarHome ? 'solar' : 'solarHome')
@@ -272,6 +276,8 @@ export default function App({ stage }: { stage: Stage }) {
     setQuestion(undefined)
     setConfirmed(undefined)
     setSolarLocation(undefined)
+    setSavedEstimate(undefined)
+    setSolarDraft(undefined)
     setLowerFirst(false)
     setDrafts([{}])
     setBillMode('new')
@@ -379,6 +385,7 @@ export default function App({ stage }: { stage: Stage }) {
       ? { peak: home.peakPrice, regular: home.offPrice }
       : undefined)
   const current: Partial<Preferences> = {
+    solar: stage === 'solar' ? solarDraft : undefined,
     home: stage === 'solar' ? solarLocation : solarHome,
     report: home && stage !== 'solar' ? { bills: homes, routine } : undefined,
     ev:
@@ -457,9 +464,21 @@ export default function App({ stage }: { stage: Stage }) {
         <Account
           profile={profile}
           current={current}
+          openSolar={() => {
+            const saved = profile?.data.solar
+            if (!saved) return
+            setSavedEstimate(saved)
+            setSolarLocation(saved.home)
+            setSolarOrigin(returnTo)
+            setAccount(null)
+            go('solar')
+          }}
           openEV={restoreEV}
           openReport={restoreReport}
-          cancel={() => setAccount(null)}
+          cancel={() => {
+            setSolarDraft(undefined)
+            setAccount(null)
+          }}
           update={(next) => {
             setProfile(next)
             if (!next) {
@@ -481,15 +500,15 @@ export default function App({ stage }: { stage: Stage }) {
         <h2 id="info-heading">{info}</h2>
         {info === 'Privacy' ? (
           <p>
-            Your account stores only the home, report and EV settings you save.
-            You can remove them in My profile. Digital PDFs are read in this
-            browser by default. If you select OpenAI extraction, your files go
-            to OpenAI. Photos and scanned pages go to the server for text
-            recognition. As you type, Esri receives address searches. Continuing
-            from the address form sends your address to the U.S. Census Bureau
-            and requests map tiles from Esri. PVWatts receives coordinates and
-            system settings. Choosing Estimate panel count sends the captured
-            roof image to OpenAI.
+            Your account stores the home, report, solar estimate and EV settings
+            you save. You can remove them in My profile. Digital PDFs are read
+            in this browser by default. If you select OpenAI extraction, your
+            files go to OpenAI. Photos and scanned pages go to the server for
+            text recognition. As you type, Esri receives address searches.
+            Continuing from the address form sends your address to the U.S.
+            Census Bureau and requests map tiles from Esri. PVWatts receives
+            coordinates and system settings. Choosing Estimate panel count sends
+            the captured roof image to OpenAI.
           </p>
         ) : (
           <p>
@@ -619,8 +638,17 @@ export default function App({ stage }: { stage: Stage }) {
           )}
           {stage === 'solar' && solarLocation && (
             <SolarPlan
+              key={savedEstimate ? 'saved' : 'new'}
+              initial={savedEstimate}
+              saveEstimate={(value) => {
+                setSolarDraft(value)
+                setAccount('home')
+              }}
               confirmed={solarLocation}
-              changeLocation={() => go('solarHome')}
+              changeLocation={() => {
+                setSavedEstimate(undefined)
+                go('solarHome')
+              }}
               cloudAvailable={
                 cloudAvailable && (signedIn || import.meta.env.DEV)
               }

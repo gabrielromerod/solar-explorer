@@ -1,4 +1,4 @@
-import type { ConfirmedHome } from '../shared/contracts/profile'
+import type { SavedSolar, ConfirmedHome } from '../shared/contracts/profile'
 import { bearing, type Roof } from './roof'
 import type { Home } from '../shared/contracts/bill'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
@@ -7,7 +7,6 @@ import {
   solarRequest,
   solarResponse,
   solarFailure,
-  type SolarResponse,
 } from '../shared/contracts/solar.ts'
 
 const RoofMap = lazy(() => import('./RoofMap'))
@@ -37,6 +36,8 @@ const messages = {
 }
 type Step = 'system' | 'roof' | 'results'
 export default function SolarPlan({
+  initial,
+  saveEstimate,
   close,
   returnLabel,
   evMonthly,
@@ -46,6 +47,8 @@ export default function SolarPlan({
   readings = [],
   simulate = false,
 }: {
+  initial?: SavedSolar
+  saveEstimate: (estimate: SavedSolar) => void
   close: () => void
   returnLabel: string
   evMonthly?: number
@@ -55,15 +58,20 @@ export default function SolarPlan({
   readings?: Home[]
   simulate?: boolean
 }) {
-  const [step, setStep] = useState<Step>('roof')
-  const [planned, setPlanned] = useState(false)
+  const [step, setStep] = useState<Step>(initial ? 'results' : 'roof')
+  const [planned, setPlanned] = useState(initial?.array?.planned ?? false)
   const { zip, address: locationLabel } = confirmed
-  const [capacity, setCapacity] = useState('5')
-  const [tilt, setTilt] = useState('20')
-  const [direction, setDirection] = useState('180')
+  const [capacity, setCapacity] = useState(
+    String(initial?.request.capacity ?? 5),
+  )
+  const [tilt, setTilt] = useState(String(initial?.request.tilt ?? 20))
+  const [direction, setDirection] = useState(
+    String(initial?.request.azimuth ?? 180),
+  )
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<keyof typeof messages | null>(null)
-  const [result, setResult] = useState<SolarResponse | null>(null)
+  const [estimate, setEstimate] = useState<SavedSolar | undefined>(initial)
+  const result = estimate?.production
   const [actual, setActual] = useState<string[]>(() => {
     const year = readings.at(-1)?.month.slice(0, 4)
     return months.map((_, i) =>
@@ -84,11 +92,12 @@ export default function SolarPlan({
     setAreas(points)
     setPanels(points.length ? String(points.length) : '')
   }
-  const [watts, setWatts] = useState('400')
-  const [panels, setPanels] = useState('')
-  const [roof, setRoof] = useState<Roof | undefined>(
-    confirmed?.center ? { center: confirmed.center, points: [] } : undefined,
-  )
+  const [watts, setWatts] = useState(String(initial?.array?.watts ?? 400))
+  const [panels, setPanels] = useState(String(initial?.array?.panels ?? ''))
+  const [roof, setRoof] = useState<Roof | undefined>(() => {
+    const center = initial?.request.position ?? confirmed.center
+    return center ? { center, points: [] } : undefined
+  })
   const position = roof?.points.length
     ? { latitude: roof.points[0]![0], longitude: roof.points[0]![1] }
     : (roof?.shot?.center ?? roof?.center)
@@ -157,7 +166,15 @@ export default function SolarPlan({
         setError(code)
         return
       }
-      setResult(solarResponse.parse(data))
+      setEstimate({
+        home: confirmed,
+        request: parsed.data,
+        production: solarResponse.parse(data),
+        array:
+          panels && Number(capacity) === size
+            ? { panels: Number(panels), watts: Number(watts), planned }
+            : undefined,
+      })
       setStep('results')
     } catch {
       if (!controller.signal.aborted) setError('unavailable')
@@ -489,13 +506,14 @@ export default function SolarPlan({
           </article>
         </>
       ) : (
+        estimate &&
         result && (
           <>
             <article className="solarSummary">
               <h2>Estimated annual production</h2>
               {panels && Number(capacity) === size && (
                 <p>
-                  {panels} {planned ? 'planned' : 'existing'}{' '}
+                  {planned ? 'Planned' : 'Assumed'} · {panels}{' '}
                   {Number(panels) === 1 ? 'panel' : 'panels'} × {watts} W
                 </p>
               )}
@@ -513,11 +531,9 @@ export default function SolarPlan({
                 </p>
               )}
               <p>
-                {roof?.points.length
-                  ? 'Based on your first panel mark.'
-                  : roof
-                    ? 'Based on your approximate address.'
-                    : 'Based on your ZIP area.'}{' '}
+                {estimate.request.position
+                  ? 'Based on your selected location.'
+                  : 'Based on your ZIP area.'}{' '}
                 This is about {format(result.annualProduction / 12)} kWh per
                 month on average.
               </p>
@@ -528,7 +544,13 @@ export default function SolarPlan({
                 <br />
                 Fixed roof · Standard panels · 14% losses
               </p>
-              <button className="primary" onClick={() => move('system')}>
+              <button
+                className="primary"
+                onClick={() => saveEstimate(estimate)}
+              >
+                Save solar estimate
+              </button>
+              <button className="secondary" onClick={() => move('system')}>
                 Edit settings
               </button>
               <label className="choice">

@@ -153,6 +153,7 @@ type Props = {
   current: Partial<Preferences>
   openReport: () => void
   openEV: () => void
+  openSolar: () => void
 }
 function ProfilePanel({
   profile,
@@ -160,6 +161,7 @@ function ProfilePanel({
   current: draft,
   openReport,
   openEV,
+  openSolar,
 }: Props & { profile: Profile }) {
   const { data } = profile
   const [view, setView] = useState<'overview' | 'home' | 'clear' | 'name'>(
@@ -225,15 +227,20 @@ function ProfilePanel({
           <>
             <h3>Remove saved data?</h3>
             <p>
-              This removes your saved home, bills and charging plan from this
-              account.
+              This removes your saved home, bills, solar estimate and charging
+              plan from this account.
             </p>
             <button
               className="primary"
               disabled={pending}
               onClick={() =>
                 save(
-                  { report: undefined, home: undefined, ev: undefined },
+                  {
+                    report: undefined,
+                    home: undefined,
+                    ev: undefined,
+                    solar: undefined,
+                  },
                   'Saved data removed.',
                 )
               }
@@ -332,6 +339,35 @@ function ProfilePanel({
                 {changedHome ? ' and home' : ''}
               </button>
             )}
+            {(data.solar || current.solar) && (
+              <div className="profileRow">
+                <div>
+                  <strong>Solar estimate</strong>
+                  <small>
+                    {data.solar
+                      ? Math.round(
+                          data.solar.production.annualProduction,
+                        ).toLocaleString('en-US') + ' kWh per year'
+                      : 'No saved estimate'}
+                  </small>
+                </div>
+                {data.solar && (
+                  <button onClick={openSolar}>Open estimate</button>
+                )}
+              </div>
+            )}
+            {current.solar &&
+              JSON.stringify(current.solar) !== JSON.stringify(data.solar) && (
+                <button
+                  className="primary"
+                  disabled={pending}
+                  onClick={() =>
+                    save({ solar: current.solar }, 'Solar estimate saved.')
+                  }
+                >
+                  {data.solar ? 'Replace saved estimate' : 'Save estimate'}
+                </button>
+              )}
             {(data.ev || current.ev) && (
               <div className="profileRow">
                 <div>
@@ -370,7 +406,7 @@ function ProfilePanel({
               >
                 Sign out
               </button>
-              {(data.home || latest || data.ev) && (
+              {(data.home || latest || data.ev || data.solar) && (
                 <button disabled={pending} onClick={() => setView('clear')}>
                   Remove saved data
                 </button>

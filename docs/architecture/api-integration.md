@@ -24,9 +24,11 @@ Configure [MongoDB and Resend](../../README.md#mongodb) in the server environmen
 
 ## Account data
 
-[Profile contracts](../../shared/contracts/profile.ts) validate home coordinates, saved bill data, charging preferences and the profile revision. The API reads the owner from the Better Auth session. A client cannot select another account by sending a different ID.
+[Profile contracts](../../shared/contracts/profile.ts) validate home coordinates, saved bill data, charging preferences, solar estimates and the profile revision. The API reads the owner from the Better Auth session. A client cannot select another account by sending a different ID.
 
 - `GET /api/account/profile` returns the profile or `null` for a guest. Responses are not cached.
 - `PUT /api/account/profile` saves explicitly selected data in the account database. The owner and revision must match. A stale revision returns 409. Uploaded files, roof photographs and raw OCR text are excluded. Reports can contain addresses, amounts, usage, rates and household answers.
 - The multiple-file gate runs in the UI. In production, cloud extraction and automatic panel counting additionally require a session. Express limits those endpoints together to 20 requests per account per hour. Local OCR is limited to 30 pages per minute per client IP. The overall production API limit is 120 requests per minute per IP. Limits are in memory per process.
 - Use a single local reverse proxy that overwrites forwarded client IP headers, terminates HTTPS and forwards all paths to the Express loopback port. A multi-process deployment would need shared rate limits and shared persistent storage.
+
+A saved solar estimate includes the home, PVWatts inputs, optional panel count and wattage, annual production and twelve monthly estimates. Saving another estimate replaces only that estimate. Opening it reads the saved values without calling PVWatts again. Roof imagery and comparison inputs are excluded.
