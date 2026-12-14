@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useSearchParams, Link } from 'react-router'
 import App from './App.tsx'
-import { paths, stages } from '../shared/routes'
+import { signedInPath, paths, stages } from '../shared/routes'
 
 function Entry({ callback = false }: { callback?: boolean }) {
   const [params] = useSearchParams()
@@ -37,7 +37,7 @@ export default function Application() {
           element={<App stage={stage} />}
         />
       ))}
-      <Route path="/signed-in" element={<Entry callback />} />
+      <Route path={signedInPath} element={<Entry callback />} />
       <Route path="*" element={<Entry />} />
     </Routes>
   )

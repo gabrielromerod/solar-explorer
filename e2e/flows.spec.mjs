@@ -497,3 +497,25 @@ test('Browser history, direct links and missing workflow prerequisites', async (
   const missing = await page.request.get('/api/nonexistent')
   expect(missing.status()).toBe(404)
 })
+
+test('Signing out clears saved report access across tabs and history', async ({
+  page,
+  context,
+}) => {
+  await manual(page)
+  await signin(page)
+  await click(page, /Save report and home/)
+  await expect(page.getByText('Report saved.')).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/')
+  await click(other, /Open saved report/)
+  await expect(other).toHaveURL(/\/report$/)
+  await click(page, 'Sign out')
+  await expect(button(other, 'Sign in')).toBeVisible()
+  await other.goBack()
+  await expect(button(other, 'Sign in')).toBeVisible()
+  await expect(button(other, /Open saved report/)).toHaveCount(0)
+  expect(
+    await (await other.request.get('/api/account/profile')).json(),
+  ).toBeNull()
+})

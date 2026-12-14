@@ -15,7 +15,7 @@ import {
   type Home,
 } from '../shared/contracts/bill'
 import HomeIntake, { type BillMode } from './HomeIntake'
-import { session } from './session'
+import { useSessionRefresh } from './useSessionRefresh'
 import type {
   Profile,
   Preferences,
@@ -100,7 +100,7 @@ export default function App({ stage }: { stage: Stage }) {
     if (account === 'report') addMonth()
     else go('reading')
   }
-  const syncSession = useEffectEvent((next: Profile | null) => {
+  useSessionRefresh((next: Profile | null) => {
     if (!profile && next) return completeSignIn(next)
     if (profile && next?.owner !== profile.owner) {
       setAccount(null)
@@ -108,22 +108,6 @@ export default function App({ stage }: { stage: Stage }) {
     }
     setProfile(next)
   })
-  useEffect(() => {
-    let request: AbortController
-    function refresh() {
-      request?.abort()
-      request = new AbortController()
-      session(request.signal)
-        .then((active) => syncSession(active))
-        .catch(() => {})
-    }
-    refresh()
-    window.addEventListener('focus', refresh)
-    return () => {
-      request.abort()
-      window.removeEventListener('focus', refresh)
-    }
-  }, [])
   function addMonth() {
     setUseCloud(false)
     setBillMode('add')
@@ -293,6 +277,9 @@ export default function App({ stage }: { stage: Stage }) {
     setBillMode('new')
 
     setTiming('')
+    setHours(1)
+    setDevice(appliances[0]!)
+    setSolarOrigin('welcome')
     go(next)
   }
   async function select(list: FileList | null) {

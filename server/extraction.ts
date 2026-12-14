@@ -1,3 +1,4 @@
+import { appOrigin } from './origin.ts'
 import {
   countPath,
   countRequest,
@@ -50,10 +51,7 @@ extraction.post(
       res.sendStatus(503)
       return
     }
-    if (
-      req.get('origin') !==
-      (process.env.BETTER_AUTH_URL || 'http://localhost:5173')
-    ) {
+    if (req.get('origin') !== appOrigin) {
       res.sendStatus(403)
       return
     }
@@ -142,11 +140,7 @@ extraction.post(countPath, express.json({ limit: '3mb' }), async (req, res) => {
   if (!input.success || !input.data.image.startsWith('/9j/'))
     return res.sendStatus(400)
   if (!key) return res.sendStatus(503)
-  if (
-    req.get('origin') !==
-    (process.env.BETTER_AUTH_URL || 'http://localhost:5173')
-  )
-    return res.sendStatus(403)
+  if (req.get('origin') !== appOrigin) return res.sendStatus(403)
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',

@@ -1,3 +1,4 @@
+import { authPaths, signedInPath } from '../shared/routes.ts'
 import { session, signOut, saveProfile } from './session'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
@@ -66,21 +67,18 @@ function SignIn({ done }: { done: (profile: Profile) => void }) {
               setPending(true)
               setError('')
               try {
-                const res = await fetch(
-                  local ? testPath : '/api/auth/sign-in/magic-link',
-                  {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(
-                      local
-                        ? {}
-                        : {
-                            email: new FormData(e.currentTarget).get('email'),
-                            callbackURL: '/signed-in',
-                          },
-                    ),
-                  },
-                )
+                const res = await fetch(local ? testPath : authPaths.signIn, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(
+                    local
+                      ? {}
+                      : {
+                          email: new FormData(e.currentTarget).get('email'),
+                          callbackURL: signedInPath,
+                        },
+                  ),
+                })
                 if (!res.ok) throw Error()
                 if (!local) {
                   setSent(true)
@@ -89,7 +87,7 @@ function SignIn({ done }: { done: (profile: Profile) => void }) {
                 const url = new URL(localLink.parse(await res.json()).url)
                 if (
                   url.origin !== location.origin ||
-                  url.pathname !== '/api/auth/magic-link/verify'
+                  url.pathname !== authPaths.verify
                 )
                   throw Error()
                 await fetch(url)

@@ -19,3 +19,11 @@ export const paths = {
 } as const
 export type Stage = keyof typeof paths
 export const stages = Object.keys(paths) as Stage[]
+
+export const signedInPath = '/signed-in'
+export const authBase = '/api/auth'
+export const authPaths = {
+  signIn: authBase + '/sign-in/magic-link',
+  verify: authBase + '/magic-link/verify',
+  signOut: authBase + '/sign-out',
+} as const

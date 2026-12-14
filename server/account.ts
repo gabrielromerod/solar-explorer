@@ -1,3 +1,4 @@
+import { signedInPath, authBase } from '../shared/routes.ts'
 import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
@@ -14,7 +15,7 @@ import {
   profileUpdate,
   profileFailure,
 } from '../shared/contracts/profile.ts'
-const url = process.env.BETTER_AUTH_URL || 'http://localhost:5173'
+import { appOrigin as url } from './origin.ts'
 const key = process.env.RESEND_API_KEY
 const sender = process.env.MAIL_FROM
 if (Boolean(key) !== Boolean(sender))
@@ -40,6 +41,7 @@ const { profiles, database } = store
 export const closeDatabase = store.close
 const auth = betterAuth({
   baseURL: url,
+  basePath: authBase,
   secret: process.env.BETTER_AUTH_SECRET || randomBytes(32).toString('hex'),
   database,
   plugins: [
@@ -106,7 +108,7 @@ export function accounts(app: Express) {
       try {
         await auth.api.signInMagicLink({
           headers: { origin: url },
-          body: { email, callbackURL: '/signed-in' },
+          body: { email, callbackURL: signedInPath },
         })
         res.cookie('solar_local', token, {
           httpOnly: true,
@@ -156,5 +158,5 @@ export function accounts(app: Express) {
         }),
       )
     })
-  app.all('/api/auth/*splat', toNodeHandler(auth))
+  app.all(authBase + '/*splat', toNodeHandler(auth))
 }
