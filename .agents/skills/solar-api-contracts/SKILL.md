@@ -14,7 +14,7 @@ as the smallest example.
    with `z.infer`. Avoid duplicate interfaces and unchecked type assertions.
 2. Validate incoming data in Express even when the browser already validated it.
    Return the parsed, public response. Parse it again in the client before use.
-3. For PVWatts, keep credentials, provider validation, and mapping in the server.
+3. For PVWatts, Google, and OpenAI, keep credentials, provider validation, and mapping in the server.
    Use `.transform()` for simple mappings or a tested pure function for complex
    rules. Validate the mapped DTO with `.pipe(sharedResponseSchema)` or a
    separate parse. Test malformed provider input and invalid mapped output.
