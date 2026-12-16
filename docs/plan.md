@@ -1048,21 +1048,50 @@ Read on December 16, 2026.
 - [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) lists, in order, shutdown date, model, status, replacement and announcement date: "Jan 14, 2027", "gpt-4.1-mini, gpt-4.1-mini-2025-04-14", "Deprecated", "gpt-6-luna", "Oct 14, 2026".
 - [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), under Modalities: "Image Input only". Under Features: "Structured outputs Supported".
 
+### Google Solar spike (S01)
+
+Run on December 16, 2026. **Result: passed.** Building Insights returns existing installations.
+
+Google's [release notes](https://developers.google.com/maps/documentation/solar/release-notes) for May 11, 2026 say: "The Solar API detects existing rooftop solar installations based on satellite imagery." The October 28 entry adds "the boundaries of each detected solar array". Potential layouts are a separate field, `solarPotential`.
+
+Ten public or commercial roofs were checked. Their panels were first mapped by OpenStreetMap volunteers, independently of this lookup. "Match" is the share of Google's outlined area that falls on the mapped panels.
+
+| Roof                                     | Google's answer                | Outlined area | Mapped area       | Match                  | Potential panels, not used |
+| ---------------------------------------- | ------------------------------ | ------------- | ----------------- | ---------------------- | -------------------------- |
+| IKEA, Costa Mesa                         | 15 arrays                      | 2,716 m²      | 2,562 m²          | 78%                    | 6,752                      |
+| Clayes Performing Arts Center, Fullerton | 10 arrays                      | 4,437 m²      | 5,769 m²          | 92%                    | 4,658                      |
+| Target, Hawthorne                        | 11 arrays                      | 3,859 m²      | 3,812 m²          | 95%                    | 4,891                      |
+| Walmart, South Gate                      | 34 arrays                      | 4,159 m²      | 2,873 m²          | 65%                    | 5,488                      |
+| Billie Jean King Library, Long Beach     | 14 arrays                      | 2,591 m²      | 2,806 m²          | 99%                    | 2,130                      |
+| Lazy Acres, Hermosa Beach                | 5 arrays                       | 987 m²        | 954 m²            | 91%                    | 792                        |
+| School C Wing, Irvine                    | 15 arrays                      | 223 m²        | Mapped as points  | Seen in aerial imagery | 222                        |
+| School H Wing, Irvine                    | 4 arrays                       | 379 m²        | Mapped as points  | Seen in aerial imagery | 170                        |
+| Saddleback College at ATEP, Tustin       | 4 arrays                       | 283 m²        | Mapped as points  | Seen in aerial imagery | 448                        |
+| Target, Palm Desert                      | None, but for another building | 0             | Ten arrays mapped | Wrong building         | 48                         |
+
+Three roofs without mapped panels (Temecula library, Murrieta and Menifee city halls) returned none. They still had potential layouts, so potential and existing panels are clearly separate.
+
+**What this changes in the build**
+
+- At Palm Desert, Google returned a different building, 18 × 24 m, that doesn't contain the store. "No panels" is shown only when the confirmed point is inside the building Google returned. Otherwise the app says it couldn't check that roof and asks for the count.
+- Google answered one request with a rate-limit error and accepted it moments later. `GoogleClient` retries once, then asks for the count.
+- These roofs are larger than homes, and racks on flat roofs leave gaps between panels. The spike proves detection, not the accuracy of the count on a house.
+
 ### Unverified
 
-| Item                                                                                                                                  | What the plan does                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **UNVERIFIED:** the panel estimate's accuracy on real homes. No roof with detected panels was tested                                  | Always ask the user to confirm. Test 10 known public roofs in S01, before any roof screen |
-| **UNVERIFIED:** `gpt-6-luna` on real photos of SCE bills                                                                              | Test in T01 and T11 with synthetic bills. Real bills need separate consent                |
-| **UNVERIFIED:** telling NEM 1 from NEM 2 by nonbypassable charges. Based on one sample of each                                        | Confirm NEM 1 with the date question                                                      |
-| **UNVERIFIED:** how SCE prints the 5–8 pm plan's name                                                                                 | Accept known variants. Treat others as unknown and use printed prices                     |
-| **UNVERIFIED:** SCE's average evening export price. Its own hourly file gives a higher figure                                         | Use the lower published average                                                           |
-| **UNVERIFIED:** the CPUC's typical lease terms. The October 2025 guide doesn't state them                                             | Use EnergySage's range                                                                    |
-| **UNVERIFIED:** a market loan rate for solar, and any public price for leasing a battery                                              | Show a loan range and the lease break-even. Ask for a quote                               |
-| **UNVERIFIED:** 2% yearly battery wear, 3% to 5% price growth after 2029, ±15% appliance range and 1 to 2 hours of shifted cooling    | Planning assumptions, labeled in the app and editable where they matter                   |
-| **UNVERIFIED:** average miles per car (10,812). The federal page didn't load                                                          | Ask the user. Use it only as a labeled fallback                                           |
-| **UNVERIFIED:** that SCE's 10% or 1 kW limit applies only to NEM homes. The Solar Billing rules for additions were not read in detail | Show the limit for NEM. Tell every home to confirm with SCE                               |
-| **UNVERIFIED:** small panel jobs at $3.30 per watt                                                                                    | Ask for a quote                                                                           |
-| **UNVERIFIED:** whether the California Supreme Court reviewed the March 2026 Solar Billing ruling                                     | Recheck with the quarterly rate update                                                    |
-| **UNVERIFIED:** Google Solar coverage across all of SCE's area                                                                        | The "no coverage" path asks for a count                                                   |
-| **UNVERIFIED:** SCE prices after January 1, 2027. No notice was found                                                                 | Recheck in January                                                                        |
+| Item                                                                                                                                                        | What the plan does                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **UNVERIFIED:** the panel count on houses. S01 proved that arrays are found on large public roofs, not that area ÷ 1.96 m² gives the right number on a home | Always ask the user to confirm. Never use the estimate without that answer            |
+| **UNVERIFIED:** `gpt-6-luna` reading a synthetic bill photo. The request is tested with a simulated answer, because no OpenAI key is set                    | Run the live check from T01 when a key is available. Real bills need separate consent |
+| **UNVERIFIED:** telling NEM 1 from NEM 2 by nonbypassable charges. Based on one sample of each                                                              | Confirm NEM 1 with the date question                                                  |
+| **UNVERIFIED:** how SCE prints the 5–8 pm plan's name                                                                                                       | Accept known variants. Treat others as unknown and use printed prices                 |
+| **UNVERIFIED:** SCE's average evening export price. Its own hourly file gives a higher figure                                                               | Use the lower published average                                                       |
+| **UNVERIFIED:** the CPUC's typical lease terms. The October 2025 guide doesn't state them                                                                   | Use EnergySage's range                                                                |
+| **UNVERIFIED:** a market loan rate for solar, and any public price for leasing a battery                                                                    | Show a loan range and the lease break-even. Ask for a quote                           |
+| **UNVERIFIED:** 2% yearly battery wear, 3% to 5% price growth after 2029, ±15% appliance range and 1 to 2 hours of shifted cooling                          | Planning assumptions, labeled in the app and editable where they matter               |
+| **UNVERIFIED:** average miles per car (10,812). The federal page didn't load                                                                                | Ask the user. Use it only as a labeled fallback                                       |
+| **UNVERIFIED:** that SCE's 10% or 1 kW limit applies only to NEM homes. The Solar Billing rules for additions were not read in detail                       | Show the limit for NEM. Tell every home to confirm with SCE                           |
+| **UNVERIFIED:** small panel jobs at $3.30 per watt                                                                                                          | Ask for a quote                                                                       |
+| **UNVERIFIED:** whether the California Supreme Court reviewed the March 2026 Solar Billing ruling                                                           | Recheck with the quarterly rate update                                                |
+| **UNVERIFIED:** Google Solar coverage across all of SCE's area                                                                                              | The "no coverage" path asks for a count                                               |
+| **UNVERIFIED:** SCE prices after January 1, 2027. No notice was found                                                                                       | Recheck in January                                                                    |
