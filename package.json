@@ -15,7 +15,7 @@
     "web:scan": "npx -y modern-web-guidance@latest legacy-scan src index.html --json",
     "dev:api": "node --env-file-if-exists=server/.env --watch server/index.ts",
     "start": "node --env-file-if-exists=server/.env server/index.ts",
-    "test": "node --test src/*.test.mjs server/*.test.mjs",
+    "test": "node --test \"src/**/*.test.mjs\" \"server/**/*.test.mjs\"",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {

@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { emptyDraft, reduceDraft } from './draft.ts'
+import { canOpen, nextStep, progress, stepsFor } from './steps.ts'
+import { loadDraft, saveDraft } from './storage.ts'
+
+const bill = (hasSolar, program = null) => ({
+  type: 'bill',
+  bill: { facts: { address: '1 Test Way, Corona, CA 92882' }, hasSolar },
+  program,
+})
+const confirm = { type: 'address', address: '1 Test Way', confirmed: true }
+const panels = (hasPanels) => ({ type: 'panels', hasPanels })
+const count = (value) => ({ type: 'count', count: value })
+const nem2 = {
+  type: 'program',
+  program: { version: 'nem2', decidedBy: 'answer' },
+}
+const habits = { type: 'habits', habits: { ev: 'no' }, confirmed: true }
+
+// Every branch of the flow in docs/plan.md, with the step each answer leads to.
+const branches = {
+  'solar bill, program on the bill': [
+    [bill(true, 'nem2'), 'address'],
+    [confirm, 'roof'],
+    [count(18), 'habits'],
+    [habits, 'summary'],
+  ],
+  'solar bill, program unknown': [
+    [bill(true), 'address'],
+    [confirm, 'roof'],
+    [count(18), 'solar'],
+    [nem2, 'habits'],
+    [habits, 'summary'],
+  ],
+  'no solar': [
+    [bill(false), 'address'],
+    [confirm, 'address'],
+    [panels('no'), 'habits'],
+    [habits, 'summary'],
+  ],
+  'panels not on the bill': [
+    [bill(false), 'address'],
+    [confirm, 'address'],
+    [panels('yes'), 'roof'],
+    [count(12), 'solar'],
+    [nem2, 'habits'],
+    [habits, 'summary'],
+  ],
+  'not sure, then no panels': [
+    [bill(false), 'address'],
+    [confirm, 'address'],
+    [panels('unsure'), 'roof'],
+    [count(0), 'habits'],
+    [habits, 'summary'],
+  ],
+}
+
+for (const [name, answers] of Object.entries(branches))
+  test(`Flow: ${name}`, () => {
+    let draft = emptyDraft()
+    assert.equal(nextStep(draft), 'bill')
+    let reached = 0
+    for (const [action, expected] of answers) {
+      draft = reduceDraft(draft, action)
+      const step = nextStep(draft)
+      assert.equal(step, expected)
+      const { current, total } = progress(draft, step)
+      assert.ok(current / total >= reached, 'progress moved backward')
+      reached = current / total
+    }
+    assert.equal(reached, 1)
+  })
+
+test('A step without its inputs stays closed, and a skipped step never opens', () => {
+  let draft = emptyDraft()
+  assert.equal(canOpen(draft, 'bill'), true)
+  assert.equal(canOpen(draft, 'summary'), false)
+  for (const action of [bill(false), confirm, panels('no')])
+    draft = reduceDraft(draft, action)
+  assert.equal(canOpen(draft, 'address'), true)
+  assert.equal(canOpen(draft, 'habits'), true)
+  assert.equal(canOpen(draft, 'roof'), false)
+  assert.equal(stepsFor(draft).includes('solar'), false)
+})
+
+test('Changing an answer clears only what depended on it', () => {
+  let draft = emptyDraft()
+  for (const action of [bill(true), confirm, count(18), nem2, habits])
+    draft = reduceDraft(draft, action)
+  const moved = reduceDraft(draft, { ...confirm, address: '2 Other Rd' })
+  assert.equal(moved.panelCount, null)
+  assert.equal(moved.program.version, 'nem2')
+  assert.equal(moved.habits.ev, 'no')
+  const same = reduceDraft(draft, { ...confirm, address: ' 1 TEST way ' })
+  assert.equal(same.panelCount, 18)
+  const none = reduceDraft(draft, panels('no'))
+  assert.equal(none.panelCount, null)
+  assert.equal(none.program, null)
+  assert.equal(nextStep(none), 'summary')
+})
+
+function memory(initial = {}) {
+  const values = new Map(Object.entries(initial))
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+    size: () => values.size,
+  }
+}
+
+test('A draft survives a reload, including an unfinished answer', () => {
+  const storage = memory()
+  let draft = reduceDraft(emptyDraft(), bill(true))
+  draft = reduceDraft(draft, {
+    type: 'address',
+    address: '9 Half Typed',
+    confirmed: false,
+  })
+  assert.equal(saveDraft(storage, draft), true)
+  assert.deepEqual(loadDraft(storage), draft)
+})
+
+test('Damaged, outdated and expired drafts are discarded', () => {
+  const key = 'solar-explorer-draft'
+  const draft = reduceDraft(emptyDraft(), bill(true))
+  for (const value of [
+    '{broken',
+    JSON.stringify({ ...draft, version: 0 }),
+    JSON.stringify({ ...draft, panelCount: -4 }),
+  ])
+    assert.equal(loadDraft(memory({ [key]: value })), null)
+  const storage = memory()
+  saveDraft(storage, draft)
+  const later = Date.now() + 91 * 24 * 60 * 60 * 1000
+  assert.equal(loadDraft(storage, later), null)
+  assert.equal(storage.size(), 0)
+})
+
+test('Blocked storage never breaks the flow', () => {
+  const blocked = {
+    getItem: () => {
+      throw Error('blocked')
+    },
+    setItem: () => {
+      throw Error('blocked')
+    },
+    removeItem: () => {},
+  }
+  const draft = reduceDraft(emptyDraft(), bill(false))
+  assert.equal(loadDraft(blocked), null)
+  assert.equal(saveDraft(blocked, draft), false)
+})
