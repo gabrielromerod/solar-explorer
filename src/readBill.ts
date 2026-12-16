@@ -6,6 +6,7 @@ import {
   ocrPath,
 } from '../shared/contracts/bill.ts'
 import { parseBill } from './parseBill'
+import { billProblems, identifyBill, isSceProvider } from './bill/identify'
 import type { BillFile } from './billFiles'
 
 async function compress(canvas: HTMLCanvasElement) {
@@ -80,8 +81,26 @@ async function extract(payload: unknown, signal: AbortSignal) {
     body: JSON.stringify(documentRequest.parse(payload)),
     signal,
   })
-  if (!response.ok) throw Error()
-  return billDraft.parse(await response.json())
+  if (!response.ok) {
+    const failure = extractionFailure.safeParse(
+      await response.json().catch(() => null),
+    )
+    throw Error(
+      failure.data?.code === 'not-bill'
+        ? billProblems['not-a-bill']
+        : failure.data?.code === 'unreadable'
+          ? billProblems.unreadable
+          : 'The bill reader isn’t available right now. Try the PDF from sce.com.',
+    )
+  }
+  const bill = billDraft.parse(await response.json())
+  if (!isSceProvider(bill.provider)) throw Error(billProblems['other-utility'])
+  return bill
+}
+export function readStatement(text: string) {
+  const check = identifyBill(text)
+  if (check !== 'sce') throw Error(billProblems[check])
+  return parseBill(text)
 }
 export async function readBills(
   items: BillFile[],
@@ -103,14 +122,14 @@ export async function readBills(
       continue
     }
     const text = await read(item.file, signal)
-    if (item.pages) records.push(parseBill(text))
+    if (item.pages) records.push(readStatement(text))
     else photos.push(text)
   }
   if (photos.length)
     records.push(
       cloud
         ? await extract({ images: photos }, signal)
-        : parseBill(photos.join(' ')),
+        : readStatement(photos.join(' ')),
     )
   return records
 }
