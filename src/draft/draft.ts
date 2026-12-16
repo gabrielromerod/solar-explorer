@@ -1,46 +1,57 @@
 import { z } from 'zod'
 import { billDraft } from '../../shared/contracts/bill.ts'
+import {
+  approvalSchema,
+  decideProgram,
+  noApproval,
+  solarVersion,
+  type Approval,
+  type SolarProgram,
+} from '../../shared/insights/nem.ts'
+
+const billSchema = z.strictObject({
+  facts: billDraft,
+  hasSolar: z.boolean(),
+  program: solarVersion.nullable(),
+})
+const habitsSchema = z.strictObject({
+  airConditioning: z.boolean(),
+  dryerLoads: z.number().int().min(0).max(30),
+  dishwasherRuns: z.number().int().min(0).max(30),
+  ev: z.enum(['yes', 'planning', 'no']).nullable(),
+  weeklyMiles: z.number().min(0).max(5000).nullable(),
+  charging: z.enum(['day', 'evening', 'night']).nullable(),
+  battery: z.boolean().nullable(),
+})
 
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
   version: z.literal(1),
   savedAt: z.iso.datetime(),
-  bill: z.strictObject({ facts: billDraft, hasSolar: z.boolean() }).nullable(),
-  address: z.string().max(200),
-  addressConfirmed: z.boolean(),
+  bill: billSchema.nullable(),
+  /** The address the person confirmed. */
+  address: z.string().max(200).nullable(),
+  /** A different address being typed, or null to use the one on the bill. */
+  typedAddress: z.string().max(200).nullable(),
   hasPanels: z.enum(['yes', 'no', 'unsure']).nullable(),
   panelCount: z.number().int().min(0).max(200).nullable(),
-  program: z
-    .strictObject({
-      version: z.enum(['nem1', 'nem2', 'solar-billing']),
-      decidedBy: z.enum(['bill', 'answer', 'assumed']),
-    })
-    .nullable(),
-  habits: z.strictObject({
-    airConditioning: z.boolean(),
-    dryerLoads: z.number().int().min(0).max(30),
-    dishwasherRuns: z.number().int().min(0).max(30),
-    ev: z.enum(['yes', 'planning', 'no']).nullable(),
-    weeklyMiles: z.number().min(0).max(5000).nullable(),
-    charging: z.enum(['day', 'evening', 'night']).nullable(),
-    battery: z.boolean(),
-  }),
+  approval: approvalSchema,
+  habits: habitsSchema,
   habitsConfirmed: z.boolean(),
 })
 export type Draft = z.infer<typeof draftSchema>
-export type Habits = Draft['habits']
-type Bill = NonNullable<Draft['bill']>
-type Program = NonNullable<Draft['program']>
+export type Habits = z.infer<typeof habitsSchema>
+export type DraftBill = z.infer<typeof billSchema>
 
 export const emptyDraft = (): Draft => ({
   version: 1,
   savedAt: new Date().toISOString(),
   bill: null,
-  address: '',
-  addressConfirmed: false,
+  address: null,
+  typedAddress: null,
   hasPanels: null,
   panelCount: null,
-  program: null,
+  approval: noApproval,
   habits: {
     airConditioning: false,
     dryerLoads: 0,
@@ -48,21 +59,23 @@ export const emptyDraft = (): Draft => ({
     ev: null,
     weeklyMiles: null,
     charging: null,
-    battery: false,
+    battery: null,
   },
   habitsConfirmed: false,
 })
 
 export type DraftAction =
-  | { type: 'bill'; bill: Bill; program: Program['version'] | null }
-  | { type: 'address'; address: string; confirmed: boolean }
+  | { type: 'bill'; bill: DraftBill }
+  | { type: 'type-address'; text: string | null }
+  | { type: 'address'; address: string }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
   | { type: 'count'; count: number }
-  | { type: 'program'; program: Program }
-  | { type: 'habits'; habits: Partial<Habits>; confirmed: boolean }
+  | { type: 'approval'; answers: Partial<Approval> }
+  | { type: 'habits'; habits: Partial<Habits> }
+  | { type: 'confirm-habits' }
   | { type: 'reset' }
 
-const sameAddress = (a: string, b: string) =>
+export const sameAddress = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Applies one answer and clears only the answers that depended on the old one. */
@@ -75,39 +88,52 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return {
         ...emptyDraft(),
         bill: action.bill,
-        address: action.bill.facts.address ?? '',
         hasPanels: action.bill.hasSolar ? 'yes' : null,
-        program: action.program && {
-          version: action.program,
-          decidedBy: 'bill',
-        },
       }
-    case 'address':
+    case 'type-address':
+      return { ...next, typedAddress: action.text }
+    case 'address': {
+      const moved =
+        draft.address !== null && !sameAddress(draft.address, action.address)
       return {
         ...next,
-        address: action.address,
-        addressConfirmed: action.confirmed,
-        panelCount: sameAddress(draft.address, action.address)
-          ? draft.panelCount
-          : null,
+        address: action.address.trim(),
+        panelCount: moved ? null : draft.panelCount,
       }
+    }
     case 'panels':
       return action.hasPanels === 'no'
-        ? { ...next, hasPanels: 'no', panelCount: null, program: null }
+        ? { ...next, hasPanels: 'no', panelCount: null, approval: noApproval }
         : { ...next, hasPanels: action.hasPanels }
     case 'count':
+      return { ...next, panelCount: action.count }
+    case 'approval': {
+      const restart =
+        action.answers.approved !== undefined &&
+        action.answers.approved !== draft.approval.approved
       return {
         ...next,
-        panelCount: action.count,
-        program: action.count ? draft.program : null,
+        approval: {
+          ...(restart ? noApproval : draft.approval),
+          ...action.answers,
+        },
       }
-    case 'program':
-      return { ...next, program: action.program }
+    }
     case 'habits':
-      return {
-        ...next,
-        habits: { ...draft.habits, ...action.habits },
-        habitsConfirmed: action.confirmed,
-      }
+      return { ...next, habits: { ...draft.habits, ...action.habits } }
+    case 'confirm-habits':
+      return { ...next, habitsConfirmed: true }
   }
+}
+
+/** Whether this home has panels, as far as the answers say. */
+export const hasSolar = (draft: Draft) =>
+  draft.hasPanels !== 'no' && draft.panelCount !== 0
+
+/** The credit rules for this home. The bill wins over a remembered date. */
+export function programOf(draft: Draft): SolarProgram | null {
+  if (!hasSolar(draft)) return null
+  return draft.bill?.program
+    ? { version: draft.bill.program, decidedBy: 'bill' }
+    : decideProgram(draft.approval)
 }

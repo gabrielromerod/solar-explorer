@@ -1,0 +1,289 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import { address, makeBills } from './bills.mjs'
+
+let bills
+const errors = new WeakMap()
+test.beforeAll(async () => {
+  bills = await makeBills()
+})
+test.beforeEach(async ({ page }) => {
+  const failures = []
+  errors.set(page, failures)
+  page.on('pageerror', (error) => failures.push(error.message))
+  await page.goto('/')
+})
+test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]))
+
+const click = (page, name) =>
+  page.getByRole('button', { name, exact: true }).click()
+const pick = (page, question, answer) =>
+  page
+    .getByRole('group', { name: question })
+    .getByRole('radio', { name: answer, exact: true })
+    .check()
+const heading = (page, name) =>
+  expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+const upload = (page, bill) =>
+  page.getByLabel('Choose a PDF or photo').setInputFiles(bill)
+const step = async (page) => {
+  const bar = page.getByRole('progressbar')
+  const [value, max] = await Promise.all(
+    ['value', 'max'].map((name) => bar.getAttribute(name)),
+  )
+  return value / max
+}
+
+/** Checks access rules, overflow and the one primary action rule. */
+async function audit(page) {
+  const size = page.viewportSize()
+  for (const [width, colorScheme] of [
+    [320, 'light'],
+    [1280, 'dark'],
+  ]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.emulateMedia({ colorScheme })
+    const where = [page.url(), width, colorScheme].join(' ')
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect
+      .soft(
+        violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+        where,
+      )
+      .toEqual([])
+    const { overflow, primary } = await page.evaluate(() => {
+      const root = document.querySelector('dialog[open]') ?? document
+      return {
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        primary: [...root.querySelectorAll('.action')].filter((item) =>
+          item.checkVisibility(),
+        ).length,
+      }
+    })
+    expect.soft(overflow, where).toBeLessThanOrEqual(0)
+    expect.soft(primary, where).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize(size)
+  await page.emulateMedia({ colorScheme: 'light' })
+}
+
+async function finishWithoutSolar(page) {
+  await upload(page, bills.noSolar)
+  await heading(page, 'Is this your address?')
+  await pick(page, 'Do you have solar panels?', 'No')
+  await click(page, 'Yes, continue')
+  await pick(page, 'Do you have an electric car?', 'No')
+  await click(page, 'See my summary')
+  await expect(page).toHaveURL('/summary')
+}
+
+test('A solar bill skips what it already answers', async ({ page }) => {
+  await audit(page)
+  await upload(page, bills.solar)
+  await heading(page, 'Is this your address?')
+  await expect(page.getByText(address)).toBeVisible()
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  let reached = await step(page)
+  await audit(page)
+  await click(page, 'Yes, continue')
+  await heading(page, 'Find your roof')
+  expect(await step(page)).toBeGreaterThan(reached)
+  reached = await step(page)
+  await audit(page)
+  await click(page, 'This is my roof')
+  await heading(page, 'We found about 18 panels. Is that right?')
+  await click(page, 'More panels')
+  await expect(page.getByLabel('Panels on your roof')).toHaveValue('19')
+  await audit(page)
+  await click(page, 'Yes, continue')
+  // The bill shows its credit rules, so the date question never appears.
+  await heading(page, 'What runs in the evening?')
+  expect(await step(page)).toBeGreaterThan(reached)
+  await pick(page, 'Do you have an electric car?', 'Planning to')
+  await pick(page, 'When would you charge it?', 'After 9 pm')
+  await pick(page, 'Do you have a home battery?', 'No')
+  await audit(page)
+  await click(page, 'See my summary')
+  for (const view of ['Your bill', 'Solar', 'Upgrades', 'Today']) {
+    await page
+      .getByRole('navigation', { name: 'Summary' })
+      .getByRole('link', { name: view })
+      .click()
+    await expect(page.locator('h1')).toBeFocused()
+    await audit(page)
+  }
+})
+
+test('A home without solar never sees solar screens', async ({ page }) => {
+  await finishWithoutSolar(page)
+  const views = page.getByRole('navigation', { name: 'Summary' })
+  await expect(views.getByRole('link')).toHaveText([
+    'Today',
+    'Your bill',
+    'Upgrades',
+  ])
+  await page.goto('/summary/solar')
+  await expect(page).toHaveURL('/summary')
+  await page.goto('/start/roof')
+  await expect(page).toHaveURL('/summary')
+  await page.goto('/summary/bill')
+  await expect(page.getByText('$331.44')).toBeVisible()
+})
+
+test('The date question always leads to an answer', async ({ page }) => {
+  await upload(page, bills.solarNoProgram)
+  await click(page, 'Yes, continue')
+  await click(page, 'This is my roof')
+  await click(page, 'Yes, continue')
+  await heading(page, 'When was your solar approved?')
+  await pick(page, 'SCE approved it', 'After April 14, 2023')
+  await pick(page, 'Did your installer apply before April 15, 2023?', 'Yes')
+  await pick(page, 'SCE approved it', 'Not sure')
+  await pick(page, 'Did you move in before the panels were installed?', 'Yes')
+  await click(page, 'Continue')
+  // One answer is still missing, so the page stays.
+  await expect(page).toHaveURL('/start/solar')
+  await pick(page, 'How long have you lived here?', 'Since before July 2017')
+  await audit(page)
+  await click(page, 'Continue')
+  await pick(page, 'Do you have an electric car?', 'No')
+  await pick(page, 'Do you have a home battery?', 'No')
+  await click(page, 'See my summary')
+  await expect(page.getByText(/NEM.2\), assumed/)).toBeVisible()
+})
+
+test('Reload and Back keep every answer', async ({ page }) => {
+  await upload(page, bills.noSolar)
+  await pick(page, 'Do you have solar panels?', 'No')
+  await click(page, 'Use a different address')
+  await page.getByLabel('Home address').fill('9 Half Typed')
+  await page.reload()
+  await expect(page.getByLabel('Home address')).toHaveValue('9 Half Typed')
+  await expect(
+    page.getByRole('radio', { name: 'No', exact: true }),
+  ).toBeChecked()
+  await click(page, 'Use the address on my bill')
+  await click(page, 'Yes, continue')
+  await click(page, 'More dryer loads')
+  await page.goBack()
+  await heading(page, 'Is this your address?')
+  await expect(
+    page.getByRole('radio', { name: 'No', exact: true }),
+  ).toBeChecked()
+  await page.goForward()
+  await expect(page.getByLabel('Dryer loads a week')).toHaveValue('1')
+  await page.goto('/')
+  await heading(page, 'Your last analysis is still here')
+  await audit(page)
+  await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page).toHaveURL('/start/habits')
+})
+
+test('Editing an answer returns to the same view', async ({ page }) => {
+  await finishWithoutSolar(page)
+  await page
+    .getByRole('navigation', { name: 'Summary' })
+    .getByRole('link', { name: 'Upgrades' })
+    .click()
+  await page.getByRole('link', { name: 'Change electric car' }).click()
+  await expect(page.getByRole('progressbar')).toHaveCount(0)
+  await pick(page, 'Do you have an electric car?', 'Yes')
+  await pick(page, 'When do you usually charge it?', 'From 4 to 9 pm')
+  await audit(page)
+  await click(page, 'Save and return')
+  await expect(page).toHaveURL('/summary/upgrades')
+  // Adding panels opens only the steps that this answer makes necessary.
+  await page.getByRole('link', { name: 'Change address' }).click()
+  await pick(page, 'Do you have solar panels?', 'Yes')
+  await click(page, 'Save and return')
+  await click(page, 'This is my roof')
+  await click(page, 'Save and return')
+  await pick(page, 'SCE approved it', 'Before July 2017')
+  await click(page, 'Save and return')
+  await pick(page, 'Do you have a home battery?', 'Yes')
+  await click(page, 'Save and return')
+  await expect(page).toHaveURL('/summary/upgrades')
+  await page.getByRole('link', { name: 'Change address' }).click()
+  await pick(page, 'Do you have solar panels?', 'No')
+  await expect(page.getByRole('status')).toHaveText(
+    'Your panel count and solar approval date were removed.',
+  )
+})
+
+test('Other documents are refused with a reason', async ({ page }) => {
+  for (const [bill, message] of [
+    [
+      bills.otherUtility,
+      'We currently support Southern California Edison only. More utilities are coming soon.',
+    ],
+    [bills.lease, /doesn’t look like an electricity bill/],
+    [
+      { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') },
+      'Choose a PDF, JPG or PNG.',
+    ],
+  ]) {
+    await upload(page, bill)
+    await expect(page.getByRole('alert')).toHaveText(message)
+    await expect(page).toHaveURL('/')
+  }
+  await audit(page)
+})
+
+test('Start over asks first and clears this browser', async ({ page }) => {
+  await finishWithoutSolar(page)
+  await page.goto('/')
+  await click(page, 'Start over')
+  await audit(page)
+  await click(page, 'Keep my analysis')
+  await heading(page, 'Your last analysis is still here')
+  await click(page, 'Start over')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Start over' })
+    .click()
+  await heading(page, /Find out why/)
+  await page.reload()
+  await heading(page, /Find out why/)
+})
+
+test('Steps and pages without their data open the right one', async ({
+  page,
+}) => {
+  for (const path of ['/start/address', '/start/habits', '/summary/solar']) {
+    await page.goto(path)
+    await expect(page).toHaveURL('/')
+  }
+  await page.goto('/homes')
+  await expect(page).toHaveURL('/sign-in')
+  await audit(page)
+  await page.goto('/terms')
+  await heading(page, 'Terms and privacy')
+  await audit(page)
+  await page.goto('/signed-in?error=expired')
+  await heading(page, 'This sign-in link has expired')
+  await audit(page)
+})
+
+test('Signing in opens the homes page, and signing out ends it', async ({
+  page,
+}) => {
+  await finishWithoutSolar(page)
+  await page.getByRole('link', { name: 'Save this home' }).click()
+  await click(page, 'Use the local test account')
+  await heading(page, 'Your homes')
+  await audit(page)
+  await page.getByRole('link', { name: address }).click()
+  await heading(page, address)
+  await audit(page)
+  await page.goto('/')
+  await expect(page).toHaveURL('/homes')
+  await page.getByRole('link', { name: 'Add this month’s bill' }).click()
+  await heading(page, /Find out why/)
+  await page.goto('/account')
+  await heading(page, 'Your account')
+  await audit(page)
+  await click(page, 'Sign out')
+  await expect(page).toHaveURL('/sign-in')
+})

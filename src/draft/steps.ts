@@ -1,4 +1,4 @@
-import type { Draft } from './draft.ts'
+import { hasSolar, programOf, type Draft } from './draft.ts'
 
 export type Step = 'bill' | 'address' | 'roof' | 'solar' | 'habits' | 'summary'
 
@@ -7,31 +7,34 @@ export type Step = 'bill' | 'address' | 'roof' | 'solar' | 'habits' | 'summary'
  * them out, so progress can jump ahead but never falls back.
  */
 export function stepsFor(draft: Draft): Step[] {
-  const roof = draft.hasPanels !== 'no'
-  const program =
-    roof && draft.panelCount !== 0 && draft.program?.decidedBy !== 'bill'
   return [
     'bill',
     'address',
-    ...(roof ? (['roof'] as const) : []),
-    ...(program ? (['solar'] as const) : []),
+    ...(draft.hasPanels !== 'no' ? (['roof'] as const) : []),
+    ...(hasSolar(draft) && !draft.bill?.program ? (['solar'] as const) : []),
     'habits',
     'summary',
   ]
 }
 
 function isDone(draft: Draft, step: Step) {
+  const { ev, charging, battery } = draft.habits
   switch (step) {
     case 'bill':
       return draft.bill !== null
     case 'address':
-      return draft.addressConfirmed && draft.hasPanels !== null
+      return draft.address !== null && draft.hasPanels !== null
     case 'roof':
       return draft.panelCount !== null
     case 'solar':
-      return draft.program !== null
+      return programOf(draft) !== null
     case 'habits':
-      return draft.habitsConfirmed
+      return (
+        draft.habitsConfirmed &&
+        ev !== null &&
+        (ev === 'no' || charging !== null) &&
+        (battery !== null || !hasSolar(draft))
+      )
     case 'summary':
       return false
   }

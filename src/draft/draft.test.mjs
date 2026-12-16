@@ -1,22 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { emptyDraft, reduceDraft } from './draft.ts'
+import { emptyDraft, programOf, reduceDraft } from './draft.ts'
 import { canOpen, nextStep, progress, stepsFor } from './steps.ts'
 import { loadDraft, saveDraft } from './storage.ts'
 
 const bill = (hasSolar, program = null) => ({
   type: 'bill',
-  bill: { facts: { address: '1 Test Way, Corona, CA 92882' }, hasSolar },
-  program,
+  bill: {
+    facts: { address: '1 Test Way, Corona, CA 92882' },
+    hasSolar,
+    program,
+  },
 })
-const confirm = { type: 'address', address: '1 Test Way', confirmed: true }
+const confirm = { type: 'address', address: '1 Test Way' }
 const panels = (hasPanels) => ({ type: 'panels', hasPanels })
 const count = (value) => ({ type: 'count', count: value })
-const nem2 = {
-  type: 'program',
-  program: { version: 'nem2', decidedBy: 'answer' },
-}
-const habits = { type: 'habits', habits: { ev: 'no' }, confirmed: true }
+const approved = (answers) => ({ type: 'approval', answers })
+const nem2 = approved({ approved: '2017-2023' })
+const noEv = { type: 'habits', habits: { ev: 'no', battery: false } }
+const habits = { type: 'confirm-habits' }
 
 // Every branch of the flow in docs/plan.md, with the step each answer leads to.
 const branches = {
@@ -24,6 +26,7 @@ const branches = {
     [bill(true, 'nem2'), 'address'],
     [confirm, 'roof'],
     [count(18), 'habits'],
+    [noEv, 'habits'],
     [habits, 'summary'],
   ],
   'solar bill, program unknown': [
@@ -31,12 +34,32 @@ const branches = {
     [confirm, 'roof'],
     [count(18), 'solar'],
     [nem2, 'habits'],
+    [noEv, 'habits'],
     [habits, 'summary'],
+  ],
+  'solar bill, date not remembered': [
+    [bill(true), 'address'],
+    [confirm, 'roof'],
+    [count(18), 'solar'],
+    [approved({ approved: 'unsure' }), 'solar'],
+    [approved({ movedInFirst: true }), 'solar'],
+    [approved({ livedHereSince: '2017-2023' }), 'habits'],
+    [noEv, 'habits'],
+    [habits, 'summary'],
+  ],
+  'plans an electric car': [
+    [bill(false), 'address'],
+    [panels('no'), 'address'],
+    [confirm, 'habits'],
+    [{ type: 'habits', habits: { ev: 'planning' } }, 'habits'],
+    [habits, 'habits'],
+    [{ type: 'habits', habits: { charging: 'night' } }, 'summary'],
   ],
   'no solar': [
     [bill(false), 'address'],
     [confirm, 'address'],
     [panels('no'), 'habits'],
+    [noEv, 'habits'],
     [habits, 'summary'],
   ],
   'panels not on the bill': [
@@ -45,6 +68,7 @@ const branches = {
     [panels('yes'), 'roof'],
     [count(12), 'solar'],
     [nem2, 'habits'],
+    [noEv, 'habits'],
     [habits, 'summary'],
   ],
   'not sure, then no panels': [
@@ -52,6 +76,7 @@ const branches = {
     [confirm, 'address'],
     [panels('unsure'), 'roof'],
     [count(0), 'habits'],
+    [noEv, 'habits'],
     [habits, 'summary'],
   ],
 }
@@ -86,18 +111,41 @@ test('A step without its inputs stays closed, and a skipped step never opens', (
 
 test('Changing an answer clears only what depended on it', () => {
   let draft = emptyDraft()
-  for (const action of [bill(true), confirm, count(18), nem2, habits])
+  for (const action of [bill(true), confirm, count(18), nem2, noEv, habits])
     draft = reduceDraft(draft, action)
+  const typing = reduceDraft(draft, { type: 'type-address', text: '2 Oth' })
+  assert.equal(typing.panelCount, 18)
+  assert.equal(nextStep(typing), 'summary')
   const moved = reduceDraft(draft, { ...confirm, address: '2 Other Rd' })
   assert.equal(moved.panelCount, null)
-  assert.equal(moved.program.version, 'nem2')
+  assert.equal(moved.approval.approved, '2017-2023')
   assert.equal(moved.habits.ev, 'no')
   const same = reduceDraft(draft, { ...confirm, address: ' 1 TEST way ' })
   assert.equal(same.panelCount, 18)
   const none = reduceDraft(draft, panels('no'))
   assert.equal(none.panelCount, null)
-  assert.equal(none.program, null)
+  assert.equal(programOf(none), null)
   assert.equal(nextStep(none), 'summary')
+})
+
+test('The bill decides the credit rules, even after the count passes zero', () => {
+  let draft = reduceDraft(emptyDraft(), bill(true, 'nem2'))
+  draft = reduceDraft(draft, count(0))
+  assert.equal(programOf(draft), null)
+  draft = reduceDraft(draft, count(12))
+  assert.deepEqual(programOf(draft), { version: 'nem2', decidedBy: 'bill' })
+})
+
+test('A new approval date drops the answers to the old follow-up', () => {
+  let draft = reduceDraft(emptyDraft(), bill(true))
+  for (const answers of [
+    { approved: 'after-2023' },
+    { appliedInTime: false },
+    { approved: 'unsure' },
+  ])
+    draft = reduceDraft(draft, approved(answers))
+  assert.equal(draft.approval.appliedInTime, null)
+  assert.equal(programOf(draft), null)
 })
 
 function memory(initial = {}) {
@@ -114,9 +162,8 @@ test('A draft survives a reload, including an unfinished answer', () => {
   const storage = memory()
   let draft = reduceDraft(emptyDraft(), bill(true))
   draft = reduceDraft(draft, {
-    type: 'address',
-    address: '9 Half Typed',
-    confirmed: false,
+    type: 'type-address',
+    text: '9 Half Typed',
   })
   assert.equal(saveDraft(storage, draft), true)
   assert.deepEqual(loadDraft(storage), draft)

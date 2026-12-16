@@ -1,44 +1,86 @@
-import { Routes, Route, Navigate, useSearchParams, Link } from 'react-router'
-import App from './App.tsx'
-import { signedInPath, paths, stages } from '../shared/routes'
+import { useEffect, useRef } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { routes } from '../shared/routes'
+import { DraftProvider } from './draft/DraftProvider'
+import { canOpen, nextStep, type Step } from './draft/steps'
+import { useDraft } from './draft/useDraft'
+import Account from './homes/Account'
+import { HomeDetail, Homes, SignedInOnly } from './homes/Homes'
+import { SessionProvider } from './homes/SessionProvider'
+import SignIn, { SignedIn } from './homes/SignIn'
+import AddBill from './start/AddBill'
+import Address from './start/Address'
+import Habits from './start/Habits'
+import Roof from './start/Roof'
+import SolarDate from './start/SolarDate'
+import { stepRoute } from './start/useStep'
+import { Today, Upgrades, YourBill, YourSolar } from './summary/Summary'
+import Terms from './Terms'
 
-function Entry({ callback = false }: { callback?: boolean }) {
-  const [params] = useSearchParams()
-  if (callback && params.has('error'))
-    return (
-      <main className="intake">
-        <h1>Sign-in link expired</h1>
-        <Link to="/">Request a new link</Link>
-      </main>
-    )
-  const view = params.get('view')
-  return (
-    <Navigate
-      replace
-      to={
-        view === 'ev'
-          ? paths.ev
-          : view === 'solar'
-            ? paths.solarHome
-            : paths.welcome
-      }
-    />
+/** Opens a step, or the first one that still needs an answer. */
+function Needs({ step }: { step: Step }) {
+  const [draft] = useDraft()
+  return canOpen(draft, step) ? (
+    <Outlet />
+  ) : (
+    <Navigate replace to={stepRoute[nextStep(draft)]} />
   )
 }
-export default function Application() {
-  const [params] = useSearchParams()
-  if (params.has('view')) return <Entry />
+
+/** Moves keyboard and screen reader focus to the heading of each new page. */
+function useHeadingFocus() {
+  const { pathname } = useLocation()
+  const shown = useRef(pathname)
+  useEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    window.scrollTo(0, 0)
+    document.querySelector('h1')?.focus({ preventScroll: true })
+  }, [pathname])
+}
+
+function Pages() {
+  useHeadingFocus()
   return (
     <Routes>
-      {stages.map((stage) => (
-        <Route
-          key={stage}
-          path={paths[stage]}
-          element={<App stage={stage} />}
-        />
-      ))}
-      <Route path={signedInPath} element={<Entry callback />} />
-      <Route path="*" element={<Entry />} />
+      <Route path={routes.bill} element={<AddBill />} />
+      <Route element={<Needs step="address" />}>
+        <Route path={routes.address} element={<Address />} />
+      </Route>
+      <Route element={<Needs step="roof" />}>
+        <Route path={routes.roof} element={<Roof />} />
+      </Route>
+      <Route element={<Needs step="solar" />}>
+        <Route path={routes.solar} element={<SolarDate />} />
+      </Route>
+      <Route element={<Needs step="habits" />}>
+        <Route path={routes.habits} element={<Habits />} />
+      </Route>
+      <Route element={<Needs step="summary" />}>
+        <Route path={routes.today} element={<Today />} />
+        <Route path={routes.yourBill} element={<YourBill />} />
+        <Route path={routes.yourSolar} element={<YourSolar />} />
+        <Route path={routes.upgrades} element={<Upgrades />} />
+      </Route>
+      <Route element={<SignedInOnly />}>
+        <Route path={routes.homes} element={<Homes />} />
+        <Route path={routes.home} element={<HomeDetail />} />
+        <Route path={routes.account} element={<Account />} />
+      </Route>
+      <Route path={routes.signIn} element={<SignIn />} />
+      <Route path={routes.signedIn} element={<SignedIn />} />
+      <Route path={routes.terms} element={<Terms />} />
+      <Route path="*" element={<Navigate replace to={routes.bill} />} />
     </Routes>
+  )
+}
+
+export default function Application() {
+  return (
+    <SessionProvider>
+      <DraftProvider>
+        <Pages />
+      </DraftProvider>
+    </SessionProvider>
   )
 }

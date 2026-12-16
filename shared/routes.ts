@@ -27,3 +27,21 @@ export const authPaths = {
   verify: authBase + '/magic-link/verify',
   signOut: authBase + '/sign-out',
 } as const
+
+export const routes = {
+  bill: '/',
+  address: '/start/address',
+  roof: '/start/roof',
+  solar: '/start/solar',
+  habits: '/start/habits',
+  today: '/summary',
+  yourBill: '/summary/bill',
+  yourSolar: '/summary/solar',
+  upgrades: '/summary/upgrades',
+  homes: '/homes',
+  home: '/homes/:id',
+  signIn: '/sign-in',
+  signedIn: signedInPath,
+  account: '/account',
+  terms: '/terms',
+} as const

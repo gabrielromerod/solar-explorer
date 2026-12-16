@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { tou49 } from '../../shared/rates/sce'
+import { routes } from '../../shared/routes'
+import { BillProblem, readBill } from '../bill/read'
+import { nextStep } from '../draft/steps'
+import { useDraft } from '../draft/useDraft'
+import { useSession } from '../homes/useSession'
+import Screen from '../ui/Screen'
+import { addingBill, stepRoute } from './useStep'
+
+const { weekdayPeak, other } = tou49.summer
+const extra = Math.round((weekdayPeak / other - 1) * 100)
+
+export default function AddBill() {
+  const [draft] = useDraft()
+  const { profile } = useSession()
+  const { state } = useLocation()
+  const adding = Boolean((state as typeof addingBill | null)?.adding)
+  if (profile && !adding) return <Navigate replace to={routes.homes} />
+  return draft.bill && !adding ? <ReturningGuest /> : <BillPicker />
+}
+
+function BillPicker() {
+  const [, dispatch] = useDraft()
+  const navigate = useNavigate()
+  const reading = useRef<AbortController>(null)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  useEffect(() => () => reading.current?.abort(), [])
+
+  async function read(files: File[]) {
+    const controller = new AbortController()
+    reading.current = controller
+    setBusy(true)
+    setProblem('')
+    try {
+      const bill = await readBill(files, controller.signal)
+      if (controller.signal.aborted) return
+      dispatch({ type: 'bill', bill })
+      void navigate(routes.address)
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setProblem(
+        error instanceof BillProblem
+          ? error.message
+          : 'That didn’t work. Check your connection and try again.',
+      )
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Screen
+      tab="Add your SCE bill"
+      title="Find out why your electric bill is so high"
+      intro={`On SCE’s 4–9 pm plan, electricity costs ${extra}% more on summer weekday evenings than the rest of the day.`}
+    >
+      <h2>Add your Southern California Edison bill</h2>
+      <p>Your first bill is free. You don’t need an account.</p>
+      {busy ? (
+        <div className="reading">
+          <label htmlFor="reading">Reading your bill</label>
+          <progress id="reading" />
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              reading.current?.abort()
+              setBusy(false)
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <label className="action file">
+          Choose a PDF or photo
+          <input
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            multiple
+            aria-describedby="reader"
+            onChange={(event) => {
+              const files = [...(event.currentTarget.files ?? [])]
+              event.currentTarget.value = ''
+              if (files.length) void read(files)
+            }}
+          />
+        </label>
+      )}
+      <p role="alert" className="problem">
+        {problem}
+      </p>
+      <p className="hint" id="reader">
+        Photos and scanned PDFs are read by OpenAI. Other PDFs are read on your
+        device. We never store the file.
+      </p>
+    </Screen>
+  )
+}
+
+function ReturningGuest() {
+  const [draft, dispatch] = useDraft()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const address = draft.address ?? draft.bill?.facts.address
+  return (
+    <Screen title="Your last analysis is still here" intro={address}>
+      {draft.bill?.facts.period && (
+        <p>SCE bill for {draft.bill.facts.period}</p>
+      )}
+      <div className="actions">
+        <Link className="action" to={stepRoute[nextStep(draft)]}>
+          Continue
+        </Link>
+        <Link className="quiet" to={routes.signIn}>
+          Save this home
+        </Link>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => dialog.current?.showModal()}
+        >
+          Start over
+        </button>
+      </div>
+      <dialog ref={dialog} aria-labelledby="startOver">
+        <h2 id="startOver">Start over?</h2>
+        <p>
+          This removes your bill and answers from this browser. Adding a
+          different bill needs a free account.
+        </p>
+        <div className="actions">
+          <button
+            type="button"
+            className="action"
+            onClick={() => dispatch({ type: 'reset' })}
+          >
+            Start over
+          </button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => dialog.current?.close()}
+          >
+            Keep my analysis
+          </button>
+        </div>
+      </dialog>
+    </Screen>
+  )
+}
