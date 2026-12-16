@@ -1,4 +1,4 @@
-import type { Home } from '../shared/contracts/bill.ts'
+import type { Home } from '../../shared/contracts/bill.ts'
 
 const number = (value?: string) =>
   value ? Number(value.replaceAll(',', '')) : undefined

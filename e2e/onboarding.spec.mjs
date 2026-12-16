@@ -266,6 +266,13 @@ test('Steps and pages without their data open the right one', async ({
   await audit(page)
 })
 
+test('The old journeys open the start page', async ({ page }) => {
+  for (const path of ['/outage', '/grid', '/ev', '/solar', '/report/goals']) {
+    await page.goto(path)
+    await expect(page).toHaveURL('/')
+  }
+})
+
 test('Signing in opens the homes page, and signing out ends it', async ({
   page,
 }) => {

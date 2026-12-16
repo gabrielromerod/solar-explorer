@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Profile } from '../../shared/contracts/profile'
-import { session, sessionChannel } from '../session'
+import { session, sessionChannel } from './session'
 import { SessionContext } from './useSession'
 
 export function SessionProvider({ children }: { children: ReactNode }) {

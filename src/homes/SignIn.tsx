@@ -8,7 +8,7 @@ import {
   type Profile,
 } from '../../shared/contracts/profile'
 import { authPaths, routes } from '../../shared/routes'
-import { session } from '../session'
+import { session } from './session'
 import Screen from '../ui/Screen'
 import { useSession } from './useSession'
 

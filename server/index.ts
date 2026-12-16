@@ -1,4 +1,4 @@
-import { paths, routes } from '../shared/routes.ts'
+import { retiredPaths, routes } from '../shared/routes.ts'
 import { extraction } from './extraction.ts'
 import { accounts, requireAccount, closeDatabase } from './account.ts'
 import { scan } from './scan.ts'
@@ -52,7 +52,8 @@ app.get(healthPath, (_req, res) => {
   res.json(healthResponseSchema.parse({ status: 'ok' }))
 })
 app.use(express.static('dist'))
-app.get([...Object.values(routes), ...Object.values(paths)], (_req, res) =>
+app.get(retiredPaths, (_req, res) => res.redirect(routes.bill))
+app.get(Object.values(routes), (_req, res) =>
   res.sendFile(resolve('dist/index.html')),
 )
 const server = app.listen(port, '127.0.0.1', () => {

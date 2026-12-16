@@ -1,10 +1,8 @@
-import { resolveBills } from './billQuestions.ts'
 import { inspectBill } from './billFiles.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseBill } from './parseBill.ts'
-import { homeSchema, documentRequest } from '../shared/contracts/bill.ts'
-import { defaults, estimateCharging } from './charging.ts'
+import { homeSchema, documentRequest } from '../../shared/contracts/bill.ts'
 const bill = `Service address: 123 Sample Rd, Los Angeles CA 90012
 Billing period: 05/01/26 to 05/31/26 Your rate: TOUD-4-9PM (SCE)
 Amount due $119.80 Net kWh: 300 On peak 120 -20 100 Off peak 250 -50 200`
@@ -48,32 +46,6 @@ test('Reject malformed documents and more than ten photos', () => {
     false,
   )
 })
-test('EV cost uses supplied rates', () => {
-  const result = estimateCharging(defaults, { peak: 21, regular: 21 })
-  assert.equal(result.selected.monthly, result.night.monthly)
-})
-
-test('Complete uploads skip editing, including zero amounts and multiple months', () => {
-  const first = parseBill(bill)
-  const second = { ...first, month: '2026-06', cost: 0 }
-  const result = resolveBills([first, second], [])
-  assert.equal(result.homes.length, 2)
-  assert.equal(result.homes[1].cost, 0)
-  assert.equal(result.homes[0].rate, 'TOUD-4-9PM')
-})
-test('Ask only for missing or inconsistent fields', () => {
-  const row = parseBill(bill)
-  const incomplete = { ...row, exports: undefined, periods: [] }
-  for (const field of ['zip', 'month', 'kwh', 'cost', 'rate']) {
-    assert.equal(
-      resolveBills([{ ...incomplete, [field]: undefined }], []).question.field,
-      field,
-    )
-  }
-  assert.equal(resolveBills([row, row], []).question.index, 1)
-  assert.equal(resolveBills([{ ...row, peak: 999 }], []).question.field, 'peak')
-  assert.equal(resolveBills([{ ...row, rate: '' }], []).homes.length, 1)
-})
 test('A PDF at the limit gets one concise message without the filename', async () => {
   const file = new File([new Uint8Array(1000000)], 'long-document-name.pdf', {
     type: 'application/pdf',
@@ -88,7 +60,7 @@ test('Pair seasonal energy charges only when both delivery and generation are kn
     { season: 'Summer', period: 'on peak', delivery: 0.32, generation: 0.25 },
   ])
 })
-test('Photo text with a valid purchase total bypasses the kWh question', () => {
+test('A printed purchase total is read in each wording', () => {
   for (const [text, value] of [
     ['Grid purchases (kWh): 370', 370],
     ['Electricity purchased: 0 kWh', 0],
@@ -99,25 +71,5 @@ test('Photo text with a valid purchase total bypasses the kWh question', () => {
         text,
     )
     assert.equal(photo.kwh, value)
-    assert.equal(
-      resolveBills([{ ...photo, rate: undefined }], []).question.field,
-      'rate',
-    )
   }
-})
-test('Missing purchases require a question unless both net and exports are known', () => {
-  const row = {
-    ...parseBill(bill),
-    kwh: undefined,
-    net: -10,
-    exports: undefined,
-    periods: [],
-  }
-  assert.equal(resolveBills([row], []).question.field, 'kwh')
-  const result = resolveBills(
-    [{ ...row, net: 300, exports: 70, peakWindow: '', rate: 'TOU-D-4-9PM' }],
-    [],
-  )
-  assert.equal(result.homes[0].kwh, 370)
-  assert.equal(result.homes[0].peakWindow, '4–9 pm')
 })

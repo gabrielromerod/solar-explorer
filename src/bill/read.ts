@@ -6,8 +6,8 @@ import {
   type Home,
 } from '../../shared/contracts/bill.ts'
 import type { DraftBill } from '../draft/draft'
-import { inspectBill } from '../billFiles'
-import { parseBill } from '../parseBill'
+import { inspectBill } from './billFiles'
+import { parseBill } from './parseBill'
 import { billProblems, identifyBill, isSceProvider } from './identify'
 import { solarOnBill } from './solar'
 

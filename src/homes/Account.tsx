@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { routes } from '../../shared/routes'
-import { signOut } from '../session'
+import { signOut } from './session'
 import Screen from '../ui/Screen'
 import { useSession } from './useSession'
 
