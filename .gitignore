@@ -40,3 +40,7 @@ playwright-report/
 
 # Private copies made when old data is moved
 backups/
+
+# Screenshots taken for reviews
+screenshots/
+review*/
