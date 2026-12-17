@@ -8,6 +8,15 @@ export const notABill =
 export const readerDown =
   'We can’t read photos or scans right now. Try the PDF from sce.com.'
 
+/** What to do instead while a service can't be reached. */
+export const unavailable = {
+  photo: readerDown,
+  roof: 'We can’t check roofs right now. Enter your panel count to continue.',
+  address: 'We can’t look up addresses right now. Try again in a few minutes.',
+  production:
+    'We can’t estimate your solar right now. The rest of your report still works.',
+} as const
+
 /** Every way a request can fail: its status, and what the person reads. */
 export const failures = {
   invalid_request: {

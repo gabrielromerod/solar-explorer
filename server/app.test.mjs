@@ -15,7 +15,7 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     MAIL_FROM: '',
   })
   const { createApp } = await import('./app.ts')
-  const { closeDatabase } = await import('./account.ts')
+  const { closeDatabase } = await import('./store.ts')
   const { AppError, sendError } = await import('./errors.ts')
   const server = createApp().listen(0, '127.0.0.1')
   t.after(async () => {

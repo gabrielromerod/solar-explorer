@@ -1,10 +1,9 @@
 import { signedInPath, signInMinutes, authBase } from '../shared/routes.ts'
-import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
 import { magicLink } from 'better-auth/plugins'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
-import express, { type Express } from 'express'
+import express, { type Express, type Request, type Response } from 'express'
 import {
   accountMode,
   modePath,
@@ -15,35 +14,23 @@ import {
   profileUpdate,
 } from '../shared/contracts/profile.ts'
 import { AppError } from './errors.ts'
-import { appOrigin as url } from './origin.ts'
-const key = process.env.RESEND_API_KEY
-const sender = process.env.MAIL_FROM
-if (Boolean(key) !== Boolean(sender))
-  throw Error('Configure both RESEND_API_KEY and MAIL_FROM for email sign-in.')
-const local =
-  !key &&
-  process.env.NODE_ENV !== 'production' &&
-  new URL(url).hostname === 'localhost'
-if (
-  process.env.NODE_ENV === 'production' &&
-  (!key ||
-    !sender ||
-    !process.env.BETTER_AUTH_SECRET ||
-    !process.env.BETTER_AUTH_URL ||
-    !url.startsWith('https://'))
-)
-  throw Error(
-    'Configure HTTPS, Better Auth and email before starting production.',
-  )
+import { guestOf } from './guest.ts'
+import type { Visitor } from './limits.ts'
+import {
+  appOrigin as url,
+  localAccounts as local,
+  mail,
+  production,
+  secret,
+} from './settings.ts'
+import { adapter, profiles } from './store.ts'
+
 const links = new Map<string, string>()
-const store = await openDatabase(local)
-const { profiles, database } = store
-export const closeDatabase = store.close
 const auth = betterAuth({
   baseURL: url,
   basePath: authBase,
-  secret: process.env.BETTER_AUTH_SECRET || randomBytes(32).toString('hex'),
-  database,
+  secret,
+  database: adapter,
   plugins: [
     magicLink({
       storeToken: 'hashed',
@@ -53,16 +40,16 @@ const auth = betterAuth({
           links.set(email, url)
           return
         }
-        if (!key || !sender) throw new Error('Email delivery is not configured')
+        if (!mail) throw new Error('Email delivery is not configured')
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           signal: AbortSignal.timeout(10000),
           headers: {
-            Authorization: 'Bearer ' + key,
+            Authorization: 'Bearer ' + mail.key,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: sender,
+            from: mail.from,
             to: [email],
             subject: 'Sign in to Solar Explorer',
             text: `Open this link in the browser where you asked for it. It works once, for ${signInMinutes} minutes. If you didn’t ask for it, ignore this email.\n\nSign in to Solar Explorer: ${url}`,
@@ -73,14 +60,24 @@ const auth = betterAuth({
     }),
   ],
 })
+
+const sessionOf = (req: Request) =>
+  auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
+
+/** The signed-in account making a request, or a guest. */
+export async function visitorOf(req: Request, res: Response): Promise<Visitor> {
+  const session = await sessionOf(req)
+  return session
+    ? { kind: 'account', id: session.user.id, address: req.ip ?? '' }
+    : guestOf(req, res, { secret, secure: production })
+}
+
 export const requireAccount: express.RequestHandler = async (
   req,
   res,
   next,
 ) => {
-  const session = await auth.api.getSession({
-    headers: fromNodeHeaders(req.headers),
-  })
+  const session = await sessionOf(req)
   if (!session && req.method === 'GET') return void res.json(null)
   if (!session) throw new AppError('signed_out')
   res.locals.identity = {

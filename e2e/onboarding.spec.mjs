@@ -297,6 +297,15 @@ test('Start over asks first and clears this browser', async ({ page }) => {
   await heading(page, /Find out why/)
   await page.reload()
   await heading(page, /Find out why/)
+  // The same bill can be analyzed again, but another one needs an account.
+  await upload(page, bills.nem2)
+  await expect(page.getByRole('alert')).toHaveText(
+    'Create a free account to add more bills.',
+  )
+  await audit(page)
+  await fits(page)
+  await upload(page, bills.noSolar)
+  await heading(page, 'Is this your address?')
 })
 
 test('Steps and pages without their data open the right one', async ({

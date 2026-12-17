@@ -4,9 +4,10 @@ import { resolve } from 'node:path'
 import { healthPath, healthResponseSchema } from '../shared/contracts/health.ts'
 import { authBase, retiredPaths, routes } from '../shared/routes.ts'
 import { accounts } from './account.ts'
+import { analyses } from './analysis.ts'
 import { AppError, sendError, unknownPath } from './errors.ts'
 import { extraction } from './extraction.ts'
-import { appOrigin } from './origin.ts'
+import { appOrigin, production } from './settings.ts'
 
 /** Refuses changes sent by a page on another site. */
 const sameOrigin: RequestHandler = (req, _res, next) => {
@@ -33,7 +34,7 @@ const minuteLimit = rateLimit({
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
-  if (process.env.NODE_ENV === 'production') {
+  if (production) {
     app.set('trust proxy', 'loopback')
     app.use((_req, res, next) => {
       res.set({
@@ -53,6 +54,7 @@ export function createApp() {
     res.json(healthResponseSchema.parse({ status: 'ok' }))
   })
   accounts(app)
+  app.use(analyses)
   app.use(extraction)
   app.use('/api', unknownPath)
   app.use(express.static('dist'))

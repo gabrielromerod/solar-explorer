@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { analysis, analysisPath } from '../../shared/contracts/analysis'
 import { failures } from '../../shared/contracts/error'
 import { timePrices } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
-import { ApiFailure } from '../api'
+import { api, ApiFailure } from '../api'
 import { billDates } from '../bill/describe'
 import { BillProblem, readBill } from '../bill/read'
 import { nextStep } from '../draft/steps'
@@ -33,6 +34,7 @@ function BillPicker() {
   const reading = useRef<AbortController>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const [needsAccount, setNeedsAccount] = useState(false)
   useEffect(() => () => reading.current?.abort(), [])
 
   async function read(files: File[]) {
@@ -40,8 +42,14 @@ function BillPicker() {
     reading.current = controller
     setBusy(true)
     setProblem('')
+    setNeedsAccount(false)
     try {
       const bill = await readBill(files, controller.signal)
+      // The server decides whether this visitor can analyze another bill.
+      await api.request(analysisPath, analysis, {
+        body: { bill, earlierBills: [] },
+        signal: controller.signal,
+      })
       if (controller.signal.aborted) return
       dispatch({ type: 'bill', bill })
       void navigate(routes.address)
@@ -51,6 +59,9 @@ function BillPicker() {
         error instanceof BillProblem || error instanceof ApiFailure
           ? error.message
           : failures.unexpected.message,
+      )
+      setNeedsAccount(
+        error instanceof ApiFailure && error.code === 'guest_limit',
       )
       setBusy(false)
     }
@@ -111,6 +122,11 @@ function BillPicker() {
       <p role="alert" className="problem">
         {problem}
       </p>
+      {needsAccount && (
+        <Link className="quiet" to={routes.signIn}>
+          Create a free account
+        </Link>
+      )}
       <p>Your first bill is free. You don’t need an account.</p>
       <p className="hint" id="reader">
         Photos and scanned PDFs are read by OpenAI. Other PDFs are read on your
