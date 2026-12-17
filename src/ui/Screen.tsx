@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { touSource } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
+import { useDraft } from '../draft/useDraft'
+import { loadDraft } from '../draft/storage'
 import { useSession } from '../homes/useSession'
 import Icon from './Icon'
 import PriceNow from './PriceNow'
@@ -39,6 +41,7 @@ export default function Screen({
   children,
 }: Props) {
   const { account } = useSession()
+  const [draft, dispatch] = useDraft()
   return (
     <>
       <title>{tab + ' | Solar Explorer'}</title>
@@ -59,6 +62,23 @@ export default function Screen({
           </Link>
         </nav>
       </header>
+      {draft.sample && (
+        <div className="sampleNotice">
+          <span>You're viewing a sample home.</span>
+          <Link
+            to={routes.bill}
+            replace
+            onClick={() =>
+              dispatch({
+                type: 'exit-sample',
+                previous: loadDraft(localStorage),
+              })
+            }
+          >
+            Exit sample
+          </Link>
+        </div>
+      )}
       <div className="frame">
         <div className={house ? 'studio' : 'plain'}>
           {house}

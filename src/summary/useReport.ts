@@ -8,7 +8,7 @@ import { useHomeCenter, useProduction, useRoof } from '../homes/useProduction'
 
 /** Bills saved for this home before the one on the screen. */
 function useEarlierBills(homeId: string, bill: BillReading | null) {
-  const { data: homes } = useHomes()
+  const { data: homes } = useHomes(Boolean(bill))
   return useMemo(
     () =>
       bill
@@ -23,6 +23,7 @@ function useEarlierBills(homeId: string, bill: BillReading | null) {
 /** Runs the same rules as the server, so an edited answer shows at once. */
 export function useReport() {
   const [draft] = useDraft()
+  const sample = draft.sample?.roof
   const { center, finding } = useHomeCenter(draft)
   // Homes without panels skip the roof step, so the roof is checked here.
   const { check, planes } = useRoof(center, draft.roof === null)
@@ -31,9 +32,12 @@ export function useReport() {
     planes,
     draft.roof !== null || check.isError,
   )
-  const earlierBills = useEarlierBills(draft.homeId, draft.bill)
+  const earlierBills = useEarlierBills(
+    draft.homeId,
+    draft.sample ? null : draft.bill,
+  )
   const answers = answersOf(draft)
-  const production = solar.data
+  const production = sample?.production ?? solar.data
   const insights = draft.bill
     ? analyze({
         bill: draft.bill,
@@ -49,7 +53,7 @@ export function useReport() {
     answers,
     solar: hasSolar(draft),
     earlierBills,
-    center,
+    center: sample?.center ?? center,
     production,
     planes: planes ?? undefined,
     insights,

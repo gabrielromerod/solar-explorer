@@ -735,6 +735,7 @@ test('Two tabs save one home, and deleting the account ends both', async ({
 }) => {
   await finishWithoutSolar(page, bills.noSolar)
   const other = await page.context().newPage()
+  await standInForGoogle(other)
   await other.goto('/summary')
   await page.goto('/sign-in')
   await openTestAccount(page)

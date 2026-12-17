@@ -61,7 +61,8 @@ export function Homes() {
       <LoadingHomes problem={error?.message} retry={() => void refetch()} />
     )
   // A home that isn't finished exists only in this browser.
-  const unsaved = draft.bill && !homes.some(({ id }) => id === draft.homeId)
+  const unsaved =
+    !draft.sample && draft.bill && !homes.some(({ id }) => id === draft.homeId)
   if (!homes.length && !unsaved)
     return (
       <Screen

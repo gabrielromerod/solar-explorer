@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { sampleHome, samplePath } from '../../shared/contracts/sample'
 import { analysis, analysisPath } from '../../shared/contracts/analysis'
 import { failures } from '../../shared/contracts/error'
 import { timePrices } from '../../shared/rates/sce'
@@ -27,6 +28,8 @@ export default function AddBill() {
   const { account } = useSession()
   const { state } = useLocation()
   const adding = Boolean((state as typeof addingBill | null)?.adding)
+  if (draft.sample && !adding)
+    return <Navigate replace to={stepRoute[nextStep(draft)]} />
   if (account && !adding) return <Navigate replace to={routes.homes} />
   return draft.bill && !adding ? <ReturningGuest /> : <BillPicker />
 }
@@ -41,13 +44,23 @@ function BillPicker() {
   const [needsAccount, setNeedsAccount] = useState(false)
   useEffect(() => () => reading.current?.abort(), [])
 
-  async function read(files: File[]) {
+  async function read(files?: File[]) {
     const controller = new AbortController()
     reading.current = controller
     setBusy(true)
     setProblem('')
     setNeedsAccount(false)
     try {
+      if (!files) {
+        const home = await api.request(samplePath, sampleHome, {
+          method: 'POST',
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        dispatch({ type: 'sample', home })
+        void navigate(routes.roof)
+        return
+      }
       const bill = await readBill(files, controller.signal)
       // The server decides whether this visitor can analyze another bill.
       await api.request(analysisPath, analysis, {
@@ -128,14 +141,16 @@ function BillPicker() {
         </label>
       )}
       <p role="alert" className="problem">
-        {problem}
+        {needsAccount ? <Link to={routes.signIn}>{problem}</Link> : problem}
       </p>
-      {needsAccount && (
-        <Link className="quiet" to={routes.signIn}>
-          Create a free account
-        </Link>
+      {!busy && (
+        <button className="quiet" type="button" onClick={() => void read()}>
+          Try a sample bill
+        </button>
       )}
-      <p>Your first bill is free. You don’t need an account.</p>
+      {!needsAccount && !account && (
+        <p>Your first bill is free. You don’t need an account.</p>
+      )}
       <p className="hint" id="reader">
         Photos and scanned PDFs are read by Meta. Other PDFs are read on your
         device. We never store the file.

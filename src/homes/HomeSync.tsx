@@ -55,7 +55,8 @@ export function HomeSync({ children }: { children: ReactNode }) {
     },
   })
 
-  const finished = Boolean(account) && nextStep(draft) === 'summary'
+  const finished =
+    !draft.sample && Boolean(account) && nextStep(draft) === 'summary'
   const changed = draft.saved?.at !== draft.savedAt
   const failed = save.isError && save.variables.savedAt === draft.savedAt
   const due = finished && changed && !failed && !save.isPending

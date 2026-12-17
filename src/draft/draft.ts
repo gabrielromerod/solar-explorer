@@ -1,3 +1,4 @@
+import { sampleRoof, type SampleHome } from '../../shared/contracts/sample.ts'
 import { z } from 'zod'
 import {
   homeAnswers,
@@ -36,6 +37,8 @@ const quotesSchema = z.strictObject({
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
   version: z.literal(3),
+  // null means the visitor chose their own roof while using the example bill.
+  sample: z.strictObject({ roof: sampleRoof.nullable() }).optional(),
   savedAt: z.iso.datetime(),
   /** The home's ID from the start, so two tabs can't save it twice. */
   homeId: z.uuid(),
@@ -90,6 +93,9 @@ export const emptyDraft = (): Draft => ({
 })
 
 export type DraftAction =
+  | { type: 'sample'; home: SampleHome }
+  | { type: 'own-roof' }
+  | { type: 'exit-sample'; previous: Draft | null }
   | { type: 'bill'; bill: BillReading }
   | { type: 'type-address'; text: string | null }
   | {
@@ -156,6 +162,25 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
             saved: { revision: action.home.revision, at: action.at },
           }
         : draft
+    case 'sample':
+      return {
+        ...emptyDraft(),
+        sample: { roof: action.home.roof },
+        bill: action.home.bill,
+        address: action.home.bill.address ?? null,
+        hasPanels: 'yes',
+      }
+    case 'exit-sample':
+      return action.previous ?? emptyDraft()
+    case 'own-roof':
+      if (!draft.sample || !draft.bill) return draft
+      return {
+        ...emptyDraft(),
+        sample: { roof: null },
+        bill: { ...draft.bill, address: undefined, zip: undefined },
+        hasPanels: 'yes',
+        habits: draft.habits,
+      }
     case 'bill':
       return {
         ...emptyDraft(),

@@ -105,7 +105,7 @@ export default function SignIn() {
     }
   }
 
-  const { bill } = draft
+  const bill = draft.sample ? null : draft.bill
   const address = draft.address ?? bill?.address
   const unavailable = local === undefined && problem !== ''
   return (
@@ -115,9 +115,11 @@ export default function SignIn() {
       centered
       house={house}
       intro={
-        bill
-          ? 'Then add next month’s bill to see if your changes worked.'
-          : 'New here? The same link creates your free account.'
+        draft.sample
+          ? 'Your sample stays separate. Sign in to add your own bills.'
+          : bill
+            ? 'Then add next month’s bill to see if your changes worked.'
+            : 'New here? The same link creates your free account.'
       }
     >
       <ul className="menu" role="list">
@@ -196,7 +198,11 @@ export default function SignIn() {
             </button>
           )}
           <Link className="quiet" to={stepRoute[nextStep(draft)]}>
-            {bill ? 'Keep going without an account' : 'Try it with one bill'}
+            {draft.sample
+              ? 'Back to sample'
+              : bill
+                ? 'Keep going without an account'
+                : 'Try it with one bill'}
           </Link>
         </div>
       </form>

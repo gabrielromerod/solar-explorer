@@ -87,7 +87,7 @@ export default function Frame({
     >
       {children}
       <SaveStatus />
-      {account === null && (
+      {!draft.sample && account === null && (
         <p className="save">
           <Link to={routes.signIn}>Save this home</Link> to a free account to
           add next month’s bill.
@@ -133,7 +133,7 @@ function useAnswers(view: SummaryView) {
       icon: 'pin',
       name: 'Address',
       value: address,
-      to: editLink('address', view),
+      to: editLink(draft.sample?.roof ? 'roof' : 'address', view),
     },
   ]
   if (hasPanels !== 'no')

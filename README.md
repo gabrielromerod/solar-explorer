@@ -46,3 +46,13 @@ Tests create and remove their own MongoDB database. Set `TEST_MONGODB_URI` to us
 ## Deploy
 
 Follow the [launch guide](docs/launch.md) for settings, Google quotas, HTTPS, backups, price checks, and rollback.
+
+## Sample home
+
+Choose **Try a sample bill** to explore the [anonymized SCE bill](samples/sce-sample-bill.pdf). The app uses the [parsed bill](samples/sce-sample-bill.json) and an illustrated 20-panel roof. Sample starts are limited to five per minute per IP and leave the guest allowance intact. Sample answers stay in the current tab and are never saved to an account.
+
+The [Riverside example](samples/riverside-solar.json) uses [PVWatts V8](https://developer.nlr.gov/docs/solar/pvwatts/v8/) hourly output retrieved December 17, 2026 near central Riverside (33.98, −117.38). The app scales a 1 kW model to the example array, with a 20° south-facing roof and 14% losses. The fictional address is never looked up. **Check your own roof** uses the normal address and roof services while keeping the example bill separate.
+
+## License
+
+The software is available under the [MIT License](LICENSE). Google data, PVWatts data and SCE tariffs are excluded from the software license. Each provider’s own terms apply.

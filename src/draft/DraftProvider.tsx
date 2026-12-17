@@ -7,10 +7,14 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const [draft, dispatch] = useReducer(
     reduceDraft,
     null,
-    () => loadDraft(localStorage) ?? emptyDraft(),
+    () => loadDraft(sessionStorage) ?? loadDraft(localStorage) ?? emptyDraft(),
   )
   useEffect(() => {
-    saveDraft(localStorage, draft)
+    if (draft.sample) saveDraft(sessionStorage, draft)
+    else {
+      saveDraft(sessionStorage, null)
+      saveDraft(localStorage, draft)
+    }
   }, [draft])
   return <DraftContext value={[draft, dispatch]}>{children}</DraftContext>
 }

@@ -7,6 +7,7 @@ import { analyses } from './analysis.ts'
 import { AppError, sendError, unknownPath } from './errors.ts'
 import { homesRouter } from './homes.ts'
 import { pages, securityHeaders } from './pages.ts'
+import { sampleRouter } from './sample.ts'
 import { services } from './services.ts'
 import { appOrigin, production } from './settings.ts'
 import { homes } from './store.ts'
@@ -48,6 +49,7 @@ export function createApp() {
   app.get(healthPath, (_req, res) => {
     res.json(healthResponseSchema.parse({ status: 'ok' }))
   })
+  app.use(sampleRouter())
   accounts(app)
   app.use(homesRouter(homes, requireAccount))
   app.use(analyses)

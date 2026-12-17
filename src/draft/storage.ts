@@ -43,9 +43,9 @@ export function loadDraft(storage: Storage, now = Date.now()): Draft | null {
 }
 
 /** Returns false when the browser refuses to store the draft. */
-export function saveDraft(storage: Storage, draft: Draft) {
+export function saveDraft(storage: Storage, draft: Draft | null) {
   try {
-    if (draft.bill) storage.setItem(key, JSON.stringify(draft))
+    if (draft?.bill) storage.setItem(key, JSON.stringify(draft))
     else storage.removeItem(key)
     return true
   } catch {

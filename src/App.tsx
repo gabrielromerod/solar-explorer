@@ -14,6 +14,7 @@ import SignIn, { SignedIn } from './homes/SignIn'
 import AddBill from './start/AddBill'
 import Address from './start/Address'
 import Habits from './start/Habits'
+import SampleRoof from './start/SampleRoof'
 import Roof from './start/Roof'
 import SolarDate from './start/SolarDate'
 import { stepRoute } from './start/useStep'
@@ -47,6 +48,10 @@ const pages = [
 /** Opens a step, or the first one that still needs an answer. */
 function Needs({ step }: { step: Step }) {
   const [draft] = useDraft()
+  if (draft.sample?.roof) {
+    if (step === 'address') return <Navigate replace to={routes.roof} />
+    if (step === 'roof') return <SampleRoof />
+  }
   return canOpen(draft, step) ? (
     <Outlet />
   ) : (

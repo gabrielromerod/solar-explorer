@@ -62,7 +62,9 @@ export default function Address() {
     <Screen
       title={typing ? 'Where is your home?' : 'Is this your address?'}
       intro={
-        typing ? (
+        draft.sample ? (
+          'We’ll use your roof with the sample bill. Upload your own bill for a personal report.'
+        ) : typing ? (
           'The address finds your roof and the weather your panels get.'
         ) : (
           <strong>{onBill}</strong>

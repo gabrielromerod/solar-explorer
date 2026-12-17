@@ -7,6 +7,10 @@ Each screen must tell the user something the bill doesn't. Progress never moves 
 ```mermaid
 flowchart TD
   A["/ Add your SCE bill"] --> B{"What file is it?"}
+  A -->|Try a sample bill| Sample[Illustrated Riverside roof with 20 panels]
+  Sample -->|Use this sample roof| P
+  Sample -->|Check your own roof| Own[Enter your address]
+  Own --> L
   B -->|PDF with text| C["Read on the device"]
   B -->|Photo or scan| D["Read by the AI provider"]
   C --> E{"SCE electricity bill?"}
@@ -33,11 +37,14 @@ flowchart TD
   Q -->|No| R["/start/solar When was it approved?"]
   R --> P
   P --> S["/summary"]
-  S --> T{"Signed in?"}
+  S -->|Sample| Exit[Exit sample and restore the previous draft]
+  S -->|Personal bill| T{"Signed in?"}
   T -->|Guest| U["Offer an account"]
   T -->|Account| V["/homes dashboard"]
   V -->|Update or add a bill| A
 ```
+
+**Sample mode.** The sample banner and **Exit sample** stay visible through the questions and report. The example uses a stored Riverside production estimate. **Check your own roof** opens the normal blank address field and keeps the sample usage separate. Sample data stays in tab storage, never in account history.
 
 1. **Add your bill (`/`).** The user picks a PDF or photo. The page says the first bill is free, the file is not stored, and photos are read by Meta. Guests add one bill. Accounts can add several for the same home. Captured: the values read from the bill.
 2. **Reading, on the same page.** The button becomes a progress line with **Cancel**.

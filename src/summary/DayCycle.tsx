@@ -299,7 +299,9 @@ export default function DayCycle({
             )}
             {sun && (
               <li>
-                Sunrise and sunset are calculated for your roof’s location.
+                {report.draft.sample?.roof
+                  ? 'Sunrise and sunset use central Riverside for this example.'
+                  : 'Sunrise and sunset are calculated for your roof’s location.'}
               </li>
             )}
           </ul>

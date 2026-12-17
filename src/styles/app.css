@@ -1663,3 +1663,49 @@ dialog::backdrop {
     height: auto;
   }
 }
+
+.sampleNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  background: var(--solar);
+  color: var(--stage);
+  font-size: var(--note);
+  font-weight: 600;
+  padding-inline: var(--gap);
+}
+.sampleNotice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+.sampleNotice a:focus-visible {
+  outline-color: var(--stage);
+  outline-offset: -3px;
+}
+.stage.sampleRoof {
+  display: grid;
+  place-items: center;
+}
+.sampleRoof svg {
+  width: min(90%, 40rem);
+  max-height: 100cqh;
+  fill: var(--stage-raised);
+  stroke: var(--steel);
+}
+.sampleRoof .roofTiles {
+  fill: var(--stage-selected);
+  stroke: var(--on-stage-muted);
+}
+.sampleRoof .roofRidge {
+  fill: none;
+  stroke: var(--on-stage-muted);
+}
+.sampleRoof rect {
+  stroke: var(--on-stage);
+}
+.sampleRoof g path {
+  stroke-width: 0.5;
+}

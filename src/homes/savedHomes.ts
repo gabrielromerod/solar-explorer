@@ -20,12 +20,12 @@ import { useSession } from './useSession'
 export const homesKey = (accountId: string | undefined) => ['homes', accountId]
 
 /** The homes saved to the signed-in account. */
-export function useHomes() {
+export function useHomes(enabled = true) {
   const { account } = useSession()
   return useQuery({
     queryKey: homesKey(account?.id),
     queryFn: ({ signal }) => api.request(homesPath, homeList, { signal }),
-    enabled: Boolean(account),
+    enabled: enabled && Boolean(account),
   })
 }
 
