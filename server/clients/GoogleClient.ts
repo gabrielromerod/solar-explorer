@@ -172,14 +172,27 @@ export function readRoof(payload: unknown, center: Position): RoofResult {
   }
 }
 
-/** Google sometimes refuses a request and accepts it a moment later. */
-const pauses = [500, 1500]
+/**
+ * Google sometimes refuses a request and accepts it a moment later. Each wait
+ * doubles from half a second, and up to a fifth more is added at random so
+ * that many visitors don't all try again at once. Google's advice:
+ * https://developers.google.com/maps/documentation/geocoding/web-service-best-practices#exponential-backoff
+ */
+export function pause(attempt: number, random: () => number) {
+  return Math.round(500 * 2 ** attempt * (1 + random() / 5))
+}
+const retries = 3
+/** Never wait longer than this for one try, whatever Google asks. */
+const longestPause = 5000
 
 type Service = 'address' | 'roof'
 type Options = {
   key: string | undefined
   /** Counts a request against the whole app's limit, or refuses it. */
   reserve: (service: Service) => Promise<void>
+  /** Replaced in tests so they don't wait. */
+  sleep?: (milliseconds: number) => Promise<void>
+  random?: () => number
 }
 
 /** Finds homes and their solar panels with Google Maps Platform. */
@@ -279,10 +292,19 @@ export class GoogleClient {
       })
     }
     try {
+      const {
+        sleep = (milliseconds: number) =>
+          new Promise((resolve) => setTimeout(resolve, milliseconds)),
+        random = Math.random,
+      } = this.#options
+      // Every try goes through reserve, so it counts against the daily limit.
       let response = await send()
-      for (const pause of pauses) {
+      for (let attempt = 0; attempt < retries; attempt++) {
         if (response.status !== 429) break
-        await new Promise((resolve) => setTimeout(resolve, pause))
+        const asked = Number(response.headers.get('retry-after')) * 1000 || 0
+        await sleep(
+          Math.min(longestPause, Math.max(asked, pause(attempt, random))),
+        )
         response = await send()
       }
       // Google Solar answers 404 where it has no imagery.

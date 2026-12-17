@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { GoogleClient, readRoof } from './GoogleClient.ts'
+import { GoogleClient, pause, readRoof } from './GoogleClient.ts'
 
 // A square 10 meters wide in Murrieta, with a hole 2 meters wide.
 const latitude = 33.55
@@ -47,14 +47,17 @@ const place = {
 
 function clientFor(t, ...responses) {
   const reserved = []
+  const waits = []
   const { mock } = t.mock.method(globalThis, 'fetch', async () =>
     responses.length > 1 ? responses.shift() : responses[0].clone(),
   )
   const client = new GoogleClient({
     key: 'mock-key',
     reserve: async (service) => void reserved.push(service),
+    sleep: async (milliseconds) => void waits.push(milliseconds),
+    random: () => 0,
   })
-  return { client, mock, reserved }
+  return { client, mock, reserved, waits }
 }
 
 test('Found panels become an area and an estimated count', () => {
@@ -175,11 +178,39 @@ test('A busy answer is tried again, and every try is counted', async (t) => {
   assert.equal((await client.findPanels(center)).estimatedCount, 49)
   assert.equal(reserved.length, 3)
   mock.restore()
-  const { client: blocked, reserved: tries } = clientFor(t, busy)
+  const { client: blocked, reserved: tries, waits } = clientFor(t, busy)
   await assert.rejects(blocked.findPanels(center), {
     code: 'service_unavailable',
   })
-  assert.equal(tries.length, 3)
+  assert.equal(tries.length, 4, 'the first try and three more')
+  assert.deepEqual(waits, [500, 1000, 2000])
+})
+
+test('Waits double, with a little chance, and follow Retry-After', async (t) => {
+  assert.equal(
+    pause(0, () => 0),
+    500,
+  )
+  assert.equal(
+    pause(2, () => 0),
+    2000,
+  )
+  assert.equal(
+    pause(1, () => 0.999),
+    1200,
+  )
+  const told = new Response('', {
+    status: 429,
+    headers: { 'retry-after': '3' },
+  })
+  const { client, waits, reserved } = clientFor(
+    t,
+    told,
+    Response.json(provider),
+  )
+  await client.findPanels(center)
+  assert.deepEqual(waits, [3000])
+  assert.equal(reserved.length, 2)
 })
 
 test('No imagery is an answer, and provider errors stay on the server', async (t) => {
