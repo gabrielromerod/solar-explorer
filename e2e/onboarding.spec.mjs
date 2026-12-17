@@ -317,6 +317,23 @@ test('Photos and scans go to the reader as images', async ({ page }) => {
   }
 })
 
+test('Reading says who sees a photo, and can be canceled', async ({ page }) => {
+  // The notice is there before anyone chooses a file.
+  await expect(
+    page.getByLabel('Choose a PDF or photo'),
+  ).toHaveAccessibleDescription(/Photos and scanned PDFs are read by Meta/)
+  await page.route('**/api/bills/photo', () => {})
+  await upload(page, bills.photo)
+  await expect(page.getByLabel('Reading your bill')).toBeVisible()
+  await audit(page)
+  await click(page, 'Cancel')
+  await expect(page.getByLabel('Choose a PDF or photo')).toBeEnabled()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  // Canceling keeps the free analysis.
+  await upload(page, bills.noSolar)
+  await heading(page, 'Is this your address?')
+})
+
 test('Start over asks first and clears this browser', async ({ page }) => {
   await finishWithoutSolar(page)
   await page.goto('/')
