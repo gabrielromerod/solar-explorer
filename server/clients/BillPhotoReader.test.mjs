@@ -46,9 +46,9 @@ test('Photos and PDFs of one bill give the same reading', async (t) => {
     assert.equal(reserved(), 1)
     const [url, options] = mock.calls[0].arguments
     const body = JSON.parse(options.body)
-    assert.equal(url, 'https://api.openai.com/v1/responses')
+    assert.equal(url, 'https://api.meta.ai/v1/responses')
     assert.equal(body.store, false)
-    assert.equal(body.model, 'gpt-6-luna')
+    assert.equal(body.model, 'muse-ember-1.1')
     assert.equal(body.text.format.strict, true)
     assert.equal(body.input[0].content.length, 2)
     mock.restore()

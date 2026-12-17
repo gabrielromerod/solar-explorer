@@ -35,7 +35,7 @@ export default defineConfig({
       PORT: '4174',
       BETTER_AUTH_URL: baseURL,
       NODE_ENV: 'test',
-      OPENAI_API_KEY: '',
+      META_API_KEY: '',
       RESEND_API_KEY: '',
       BETTER_AUTH_SECRET: '',
     },

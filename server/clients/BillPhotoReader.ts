@@ -41,7 +41,10 @@ type Options = {
   reserve: () => Promise<void>
 }
 
-/** Reads photos of a bill with OpenAI, which doesn't store the request. */
+/**
+ * Reads photos of a bill with Meta Model API, without saving the response
+ * there. The request follows dev.meta.ai/docs/api-reference/responses.
+ */
 export class BillPhotoReader {
   #options: Options
 
@@ -66,10 +69,10 @@ export class BillPhotoReader {
   }
 
   async #copy(images: string[]) {
-    const { key, model = 'gpt-6-luna', reserve } = this.#options
+    const { key, model = 'muse-ember-1.1', reserve } = this.#options
     await reserve()
     try {
-      const response = await fetch('https://api.openai.com/v1/responses', {
+      const response = await fetch('https://api.meta.ai/v1/responses', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + key,
@@ -102,7 +105,7 @@ export class BillPhotoReader {
           },
         }),
       })
-      if (!response.ok) throw Error(`OpenAI answered ${response.status}`)
+      if (!response.ok) throw Error(`Meta answered ${response.status}`)
       const { status, output } = answer.parse(await response.json())
       const text = output
         .flatMap((item) => item.content ?? [])

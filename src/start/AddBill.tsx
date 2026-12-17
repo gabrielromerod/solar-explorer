@@ -137,7 +137,7 @@ function BillPicker() {
       )}
       <p>Your first bill is free. You don’t need an account.</p>
       <p className="hint" id="reader">
-        Photos and scanned PDFs are read by OpenAI. Other PDFs are read on your
+        Photos and scanned PDFs are read by Meta. Other PDFs are read on your
         device. We never store the file.
       </p>
     </Screen>

@@ -14,7 +14,7 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     BETTER_AUTH_URL: origin,
     RESEND_API_KEY: '',
     MAIL_FROM: '',
-    OPENAI_API_KEY: '',
+    META_API_KEY: '',
   })
   const { createApp } = await import('./app.ts')
   const { closeDatabase } = await import('./store.ts')

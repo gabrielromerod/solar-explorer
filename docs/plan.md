@@ -123,7 +123,7 @@
 | Do Google's Solar terms cover panels people already own?    | Yes. The app recommends panels and batteries, so it serves design and installation        | Use Google Solar as planned. This is the owner's reading of the terms, not a legal review. No launch condition. |
 | Keep "Start without a bill"?                                | Only the bill, if typing the numbers would cost accuracy. It would                        | A bill is required. No manual entry and no sample analysis.                                                     |
 | What uses up a guest's one bill?                            | One successful analysis                                                                   | Rejected or unreadable files don't count. "Start over" doesn't give another.                                    |
-| What if a value can't be read?                              | PDFs: extract everything from the text. Photos: use an AI provider, accepted in the terms | Local reading for PDFs, OpenAI for photos. No form. A missing value hides only the advice that needs it.        |
+| What if a value can't be read?                              | PDFs: extract everything from the text. Photos: use an AI provider, accepted in the terms | Local reading for PDFs, Meta for photos. No form. A missing value hides only the advice that needs it.          |
 | Support community power customers?                          | Yes                                                                                       | Use the prices printed on the bill and explain the second company.                                              |
 | Which look?                                                 | A mix of the Tesla app and Home Depot, after direction C was rejected                     | See section 5.3.                                                                                                |
 | When does a saving get its own recommendation?              | $5 a month or more                                                                        | Smaller savings share one line.                                                                                 |
@@ -132,16 +132,16 @@
 
 ### Decided here, as engineering or sensible defaults
 
-| Topic                         | Decision                                                                      | Reason                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| AI provider                   | OpenAI, `gpt-6-luna`, behind one class                                        | The code already uses OpenAI. The model accepts images and structured output. Changing provider touches one file. |
-| Photo consent                 | Terms cover it, and a one-line notice sits beside the photo button            | People should know before the photo leaves their phone.                                                           |
-| Scanned PDF without text      | Treated as a photo                                                            | Same reader, same notice.                                                                                         |
-| Bill files                    | Never stored                                                                  | Only the values needed for advice are kept, and only with an account.                                             |
-| Address outside SCE territory | Warn and offer the bill's address. An SCE bill is stronger proof than the map | Utility boundaries are approximate.                                                                               |
-| Tiered, CARE and older plans  | Accepted. Advice uses the prices printed on the bill                          | It is still an SCE bill. Time-of-use advice stays hidden on tiered plans.                                         |
-| Sign-in                       | Keep Better Auth                                                              | The team behind Auth.js now recommends Better Auth for new projects.                                              |
-| Several bills from one home   | 24 per home, 5 homes per account                                              | Enough for two years of history, with a limit on abuse.                                                           |
+| Topic                         | Decision                                                                      | Reason                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| AI provider                   | Meta Model API, `muse-ember-1.1`, behind one class                            | Chosen by the product owner on December 16, 2026, in place of OpenAI. The model accepts images and structured output. |
+| Photo consent                 | Terms cover it, and a one-line notice sits beside the photo button            | People should know before the photo leaves their phone.                                                               |
+| Scanned PDF without text      | Treated as a photo                                                            | Same reader, same notice.                                                                                             |
+| Bill files                    | Never stored                                                                  | Only the values needed for advice are kept, and only with an account.                                                 |
+| Address outside SCE territory | Warn and offer the bill's address. An SCE bill is stronger proof than the map | Utility boundaries are approximate.                                                                                   |
+| Tiered, CARE and older plans  | Accepted. Advice uses the prices printed on the bill                          | It is still an SCE bill. Time-of-use advice stays hidden on tiered plans.                                             |
+| Sign-in                       | Keep Better Auth                                                              | The team behind Auth.js now recommends Better Auth for new projects.                                                  |
+| Several bills from one home   | 24 per home, 5 homes per account                                              | Enough for two years of history, with a limit on abuse.                                                               |
 
 ### Contradictions resolved
 
@@ -190,7 +190,7 @@ flowchart TD
   V -->|Update or add a bill| A
 ```
 
-1. **Add your bill (`/`).** The user picks a PDF or photo. The page says the first bill is free, the file is not stored, and photos are read by OpenAI. Guests add one bill. Accounts can add several for the same home. Captured: the values read from the bill.
+1. **Add your bill (`/`).** The user picks a PDF or photo. The page says the first bill is free, the file is not stored, and photos are read by Meta. Guests add one bill. Accounts can add several for the same home. Captured: the values read from the bill.
 2. **Reading, on the same page.** The button becomes a progress line with **Cancel**.
    - Another utility: "We currently support Southern California Edison only. More utilities are coming soon."
    - Not a bill, or unreadable: say which, and suggest the PDF from sce.com. This uses no allowance.
@@ -237,7 +237,7 @@ flowchart TD
 | `/homes/:id`             | Open a saved home               | Summary components, `BillHistoryChart`, `OwnPrices` | → `SavedHome`                  | Not found, changed in another tab, one bill only, missing months     | How use, cost and peak share move together, and whether the price or the habits changed |
 | `/sign-in`, `/signed-in` | Email link                      | `SignIn`                                            | email → session                | Link sent, expired, wrong browser                                    | None. This is a utility screen.                                                         |
 | `/account`               | Email, sign out, delete account | `AccountSettings`                                   | session                        | Deleting, failed                                                     | None. This is a utility screen.                                                         |
-| `/terms`                 | Terms and privacy               | Static text                                         | None                           | None                                                                 | Names every service that receives data, including OpenAI                                |
+| `/terms`                 | Terms and privacy               | Static text                                         | None                           | None                                                                 | Names every service that receives data, including Meta                                  |
 
 Every result shows **How we got this**: the inputs, the formula and the source. Estimated values carry the word "Estimated" beside the number, not only a color.
 
@@ -443,7 +443,7 @@ Every shape is a Zod schema in `shared/contracts/`. Types are inferred.
 | `AnalysisRequest`, `Analysis`, `Insight`                                                                     | New                                                                   | Inputs → insights with values, range, sources and estimate label                                                                                                                                    |
 | `SavedHome`, `HomeList`, `HomeUpdate`                                                                        | New, replaces `profileSchema`, `savedHousehold` and `savedReport`     | Location, panels, answers, bills, revision                                                                                                                                                          |
 | `ApiError`                                                                                                   | New, replaces the four failure schemas                                | `code`, `message`, `retryable`, optional `retryAfter`                                                                                                                                               |
-| Provider schemas                                                                                             | New, server only                                                      | Google Solar, Google Geocoding, PVWatts, OpenAI output                                                                                                                                              |
+| Provider schemas                                                                                             | New, server only                                                      | Google Solar, Google Geocoding, PVWatts, Meta output                                                                                                                                                |
 | `accountMode`, `localLink`, health                                                                           | Kept                                                                  | Local sign-in in development                                                                                                                                                                        |
 | `locationRequest`, `countRequest`, `suggestRequest`, `googleMapsEmbedUrl`, `reviewWrite` and their responses | Removed                                                               | No longer used                                                                                                                                                                                      |
 
@@ -467,7 +467,7 @@ Every shape is a Zod schema in `shared/contracts/`. Types are inferred.
 - **`ApiClient`** (browser): one `request(path, schema, body, signal)` function. It sets headers, parses success and error bodies, and turns a lost connection into a retryable error. No component calls `fetch`.
 - **`GoogleClient`**: geocoding and roof detection with one server key, a timeout and the shared daily quota. It returns the panel estimate: outlined area ÷ 1.96 m², rounded.
 - **`PvwattsClient`**: production, key, hourly quota and cache. It fails at startup in production if the key is missing.
-- **`BillPhotoReader`**: one OpenAI request with a strict output schema and storage turned off. It first decides whether the document is an SCE bill. Results must pass arithmetic checks: period kWh add up to the total, and lines add up to the charge. Values that fail are dropped.
+- **`BillPhotoReader`**: one Meta Model API request with a strict output schema and storage turned off. It first decides whether the document is an SCE bill. Results must pass arithmetic checks: period kWh add up to the total, and lines add up to the charge. Values that fail are dropped.
 
 Each is a class because it holds a key, a quota and a timeout. Everything else stays a function.
 
@@ -516,7 +516,7 @@ One Express middleware turns every failure into `ApiError`. Unknown `/api` paths
 - **Whole-app limits** keep Google under its free monthly allowance of 10,000 events per service. The same caps are set in Google Cloud.
 - **Keys.** The browser key allows only Maps JavaScript and Places, from this site's addresses. The server key allows only Solar and Geocoding, from the server's IP address. They live in separate Google Cloud projects.
 - **Headers.** A Content Security Policy allows this site, Google Maps and nothing else. Security headers apply in every environment.
-- **Privacy.** Outlines from Google are never stored. The user's confirmed count is. Google location data is refreshed after 30 days. OpenAI keeps request logs for up to 30 days and doesn't train on API data by default, and the terms say so.
+- **Privacy.** Outlines from Google are never stored. The user's confirmed count is. Google location data is refreshed after 30 days. Meta doesn't train on API content. **UNVERIFIED:** how long it keeps request logs without its zero data retention plan.
 
 ## 8. Removals
 
@@ -635,7 +635,7 @@ Proposed text only. None of it is applied.
 +- Don't add co-author trailers, "generated by" notes, badges, or signatures to commits, code, docs, or the interface.
 ```
 
-In `.agents/skills/solar-api-contracts/SKILL.md`, change step 3 from "For PVWatts" to "For PVWatts, Google, and OpenAI".
+In `.agents/skills/solar-api-contracts/SKILL.md`, change step 3 from "For PVWatts" to "For PVWatts, Google, and Meta".
 
 ### 10.2 `README.md`
 
@@ -664,7 +664,7 @@ PDF bills work without any keys. Address search, roof detection, photo reading, 
 
 ## How it works
 
-1. The browser reads a PDF bill. The server sends photos to OpenAI to be read. Files are never stored.
+1. The browser reads a PDF bill. The server sends photos to Meta to be read. Files are never stored.
 2. Google finds the home and outlines its panels. The user confirms the count.
 3. PVWatts estimates solar production.
 4. Fixed rules in `shared/insights/` turn those values into advice. Each number shows its source.
@@ -784,7 +784,7 @@ All providers are called from the server, except the Google map and address sear
 | Google Maps JavaScript, Places | Map, address search       | `VITE_GOOGLE_MAPS_KEY`                  | Daily quota in Google Cloud |
 | Google Geocoding, Solar        | Building location, panels | `GOOGLE_SERVER_KEY`                     | 300 a day each              |
 | PVWatts V8                     | Solar production          | `PVWATTS_API_KEY`                       | 1,000 an hour per key       |
-| OpenAI                         | Reading bill photos       | `OPENAI_API_KEY`, `OPENAI_MODEL`        | 300 a day                   |
+| Meta Model API                 | Reading bill photos       | `META_API_KEY`, `META_MODEL`            | 300 a day                   |
 | Resend                         | Sign-in email             | `RESEND_API_KEY`, `MAIL_FROM`           | 100 a day on the free plan  |
 | MongoDB                        | Accounts, homes, limits   | `MONGODB_URI`, `MONGODB_DB`             | None                        |
 | Better Auth                    | Sessions                  | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | None                        |
@@ -801,7 +801,7 @@ Requests use the confirmed roof location, panel count × 400 W, 20° tilt, 180°
 
 ## Bill photos
 
-Photos and scanned PDFs go to OpenAI with storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. OpenAI may keep request logs for up to 30 days. The terms page says so. Check the model's [retirement date](https://developers.openai.com/api/docs/deprecations) each quarter.
+Photos and scanned PDFs go to Meta with response storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. Meta doesn't train on [API content](https://dev.meta.ai/docs/pricing-rate-limits#standard-mode). Check the [model list](https://dev.meta.ai/docs/models) each quarter.
 
 ## Errors
 
@@ -818,7 +818,7 @@ Keep the file and make these changes.
 
 ````diff
 -| PVWatts → server | Validate with a server-only provider schema. Map validated fields into the public response. See the [integration plan](api-integration.md).                        |
-+| Provider → server | Validate Google, PVWatts, and OpenAI responses with server-only schemas. Map validated fields into the public response. See [API setup](api-integration.md). |
++| Provider → server | Validate Google, PVWatts, and Meta responses with server-only schemas. Map validated fields into the public response. See [API setup](api-integration.md). |
 +| Bill → app        | Validate parsed bills with `BillReading`, whether they come from the browser's PDF reader or the photo reader. A missing value stays missing. Never guess it. |
 +| Browser storage → app | Validate the saved draft and its version. Discard it if it doesn't match. |
 @@
@@ -889,6 +889,7 @@ Read on December 16, 2026.
 
 - [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) lists, in order, shutdown date, model, status, replacement and announcement date: "Jan 14, 2027", "gpt-4.1-mini, gpt-4.1-mini-2025-04-14", "Deprecated", "gpt-6-luna", "Oct 14, 2026".
 - [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), under Modalities: "Image Input only". Under Features: "Structured outputs Supported".
+- Meta Model API replaced OpenAI on December 16, 2026: [models](https://dev.meta.ai/docs/choose-a-model), [structured output](https://dev.meta.ai/docs/structured-output), [images](https://dev.meta.ai/docs/media-understanding#images), [prices and data use](https://dev.meta.ai/docs/pricing-rate-limits), [zero data retention](https://dev.meta.ai/help/policies-and-privacy/zero-data-retention).
 
 ### Google Solar spike (S01)
 
@@ -924,7 +925,7 @@ Three roofs without mapped panels (Temecula library, Murrieta and Menifee city h
 | Item                                                                                                                                                        | What the plan does                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **UNVERIFIED:** the panel count on houses. S01 proved that arrays are found on large public roofs, not that area ÷ 1.96 m² gives the right number on a home | Always ask the user to confirm. Never use the estimate without that answer            |
-| **UNVERIFIED:** `gpt-6-luna` reading a synthetic bill photo. The request is tested with a simulated answer, because no OpenAI key is set                    | Run the live check from T01 when a key is available. Real bills need separate consent |
+| **UNVERIFIED:** `muse-ember-1.1` reading a synthetic bill photo. The request is tested with a simulated answer, because no Meta key is set                  | Run the live check from T01 when a key is available. Real bills need separate consent |
 | **UNVERIFIED:** telling NEM 1 from NEM 2 by nonbypassable charges. Based on one sample of each                                                              | Confirm NEM 1 with the date question                                                  |
 | **UNVERIFIED:** how SCE prints the 5–8 pm plan's name                                                                                                       | Accept known variants. Treat others as unknown and use printed prices                 |
 | **UNVERIFIED:** SCE's average evening export price. Its own hourly file gives a higher figure                                                               | Use the lower published average                                                       |

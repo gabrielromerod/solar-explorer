@@ -8,8 +8,8 @@ const { env } = process
 
 /** One client for each provider, sharing the app's limits. */
 export const photoReader = new BillPhotoReader({
-  key: env.OPENAI_API_KEY,
-  model: env.OPENAI_MODEL || undefined,
+  key: env.META_API_KEY,
+  model: env.META_MODEL || undefined,
   reserve: () => limits.reserve('photo'),
 })
 

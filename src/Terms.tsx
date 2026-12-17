@@ -10,8 +10,8 @@ export default function Terms() {
         <h2>Your bill</h2>
         <p>
           We never store the file. A PDF with text is read on your device.
-          Photos and scanned PDFs are sent to OpenAI, which reads the numbers
-          for us.
+          Photos and scanned PDFs are sent to Meta, which reads the numbers for
+          us.
         </p>
         <p>
           Without an account, the numbers and your answers stay in this browser
@@ -25,7 +25,7 @@ export default function Terms() {
       <section>
         <h2>Companies that receive data</h2>
         <ul>
-          <li>OpenAI reads bill photos and scanned PDFs.</li>
+          <li>Meta reads bill photos and scanned PDFs.</li>
           <li>Google finds your address and the panels on your roof.</li>
           <li>
             The National Laboratory of the Rockies estimates solar production
