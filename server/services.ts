@@ -5,9 +5,15 @@ import {
   photoReadRequest,
   photoReadResponse,
 } from '../shared/contracts/reading.ts'
+import {
+  addressPath,
+  addressRequest,
+  homeLocation,
+} from '../shared/contracts/home.ts'
+import { roofPath, roofRequest, roofResult } from '../shared/contracts/roof.ts'
 import { visitorOf } from './account.ts'
 import { AppError } from './errors.ts'
-import { photoReader } from './providers.ts'
+import { google, photoReader } from './providers.ts'
 import { limits } from './store.ts'
 
 /** Endpoints that call a provider. Each uses one of the visitor's tries. */
@@ -26,3 +32,23 @@ services.post(
     res.json(photoReadResponse.parse(await photoReader.read(input.data.images)))
   },
 )
+
+services.use([addressPath, roofPath], express.json({ limit: '4kb' }))
+
+services.post(addressPath, async (req, res) => {
+  const input = addressRequest.safeParse(req.body)
+  if (!input.success) throw new AppError('invalid_request')
+  if (!google.available)
+    throw new AppError('service_unavailable', { message: unavailable.address })
+  await limits.spend('address', await visitorOf(req, res))
+  res.json(homeLocation.parse(await google.locate(input.data.address)))
+})
+
+services.post(roofPath, async (req, res) => {
+  const input = roofRequest.safeParse(req.body)
+  if (!input.success) throw new AppError('invalid_request')
+  if (!google.available)
+    throw new AppError('service_unavailable', { message: unavailable.roof })
+  await limits.spend('roof', await visitorOf(req, res))
+  res.json(roofResult.parse(await google.findPanels(input.data.center)))
+})
