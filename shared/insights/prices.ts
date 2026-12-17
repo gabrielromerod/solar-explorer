@@ -3,16 +3,19 @@ import { timePrices, type TimePlan } from '../rates/sce.ts'
 
 const california = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
+  year: 'numeric',
   month: 'numeric',
   day: 'numeric',
   weekday: 'short',
   hour: 'numeric',
+  minute: 'numeric',
   hourCycle: 'h23',
 })
 const hour = 60 * 60 * 1000
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-function californiaTime(date: Date) {
+/** A date and an hour on a clock in California. */
+export function californiaTime(date: Date) {
   const parts = Object.fromEntries(
     california.formatToParts(date).map(({ type, value }) => [type, value]),
   )
@@ -21,9 +24,16 @@ function californiaTime(date: Date) {
     day: Number(parts.day),
     weekday: weekdays.indexOf(parts.weekday!),
     hour: Number(parts.hour),
+    minute: Number(parts.minute),
+    date: [parts.year, parts.month, parts.day]
+      .map((part) => part!.padStart(2, '0'))
+      .join('-'),
   }
 }
-type LocalTime = ReturnType<typeof californiaTime>
+type LocalTime = Pick<
+  ReturnType<typeof californiaTime>,
+  'month' | 'day' | 'weekday' | 'hour'
+>
 
 /** SCE's summer runs from June 1 to September 30. */
 export const seasonOf = (month: number): Season =>
