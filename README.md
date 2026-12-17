@@ -45,4 +45,4 @@ Tests create and remove their own MongoDB database. Set `TEST_MONGODB_URI` to us
 
 ## Deploy
 
-Build, set the variables in [API setup](docs/architecture/api-integration.md), and run `NODE_ENV=production npm start` behind one HTTPS proxy. Before launch, check email delivery, key restrictions, daily quotas, and the date on the SCE price tables.
+Follow the [launch guide](docs/launch.md) for settings, Google quotas, HTTPS, backups, price checks, and rollback.

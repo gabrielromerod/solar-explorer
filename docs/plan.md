@@ -914,6 +914,8 @@ Ten public or commercial roofs were checked. Their panels were first mapped by O
 
 Three roofs without mapped panels (Temecula library, Murrieta and Menifee city halls) returned none. They still had potential layouts, so potential and existing panels are clearly separate.
 
+A second check on December 17 asked about ten roofs and canopies at public schools around Irvine, again with panels mapped by volunteers. Google reported installed arrays for all ten. Eight were on the building at that point, with 1 to 14 arrays each. The other two answers were about a neighboring building, which the app refuses. All eight came with a slope and direction.
+
 **What this changes in the build**
 
 - At Palm Desert, Google returned a different building, 18 × 24 m, that doesn't contain the store. "No panels" is shown only when the confirmed point is inside the building Google returned. Otherwise the app says it couldn't check that roof and asks for the count.
