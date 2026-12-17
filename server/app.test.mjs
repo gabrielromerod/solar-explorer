@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import test from 'node:test'
+import { apiError } from '../shared/contracts/error.ts'
+import { profilePath, testPath } from '../shared/contracts/profile.ts'
+import { isolateMongo } from './testDatabase.mjs'
+
+test('Every API failure has one shape and never shows its cause', async (t) => {
+  const cleanup = isolateMongo(true)
+  const origin = 'http://localhost:5173'
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    BETTER_AUTH_URL: origin,
+    RESEND_API_KEY: '',
+    MAIL_FROM: '',
+  })
+  const { createApp } = await import('./app.ts')
+  const { closeDatabase } = await import('./account.ts')
+  const { AppError, sendError } = await import('./errors.ts')
+  const server = createApp().listen(0, '127.0.0.1')
+  t.after(async () => {
+    server.close()
+    await closeDatabase()
+    await cleanup()
+  })
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + server.address().port
+  const failure = async (path, options) => {
+    const response = await fetch(url + path, options)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    return [response.status, apiError.parse(await response.json()).code]
+  }
+  const post = (headers, body = '{}') => ({
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body,
+  })
+
+  assert.deepEqual(await failure('/api/nothing'), [404, 'not_found'])
+  assert.deepEqual(await failure('/api/nothing', post({ origin })), [
+    404,
+    'not_found',
+  ])
+  assert.deepEqual(await failure(testPath, post({})), [400, 'invalid_request'])
+  assert.deepEqual(
+    await failure(testPath, post({ origin: 'https://evil.example' })),
+    [400, 'invalid_request'],
+  )
+  assert.deepEqual(
+    await failure(profilePath, { ...post({ origin }), method: 'PUT' }),
+    [401, 'signed_out'],
+  )
+  assert.deepEqual(await failure('/api/bill/extract', post({ origin }, '{')), [
+    400,
+    'invalid_request',
+  ])
+
+  const logged = t.mock.method(console, 'error', () => {})
+  const sent = {}
+  const response = {
+    status: (code) => Object.assign(response, { code }),
+    set: () => response,
+    json: (body) => Object.assign(sent, body),
+  }
+  sendError(
+    Error('key sk-123 refused'),
+    { method: 'GET', path: '/x' },
+    response,
+  )
+  assert.equal(response.code, 500)
+  assert.equal(sent.code, 'unexpected')
+  assert.doesNotMatch(JSON.stringify(sent), /sk-123/)
+  assert.equal(logged.mock.callCount(), 1)
+  assert.equal(new AppError('guest_limit').code, 'guest_limit')
+})

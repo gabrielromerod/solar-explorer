@@ -105,8 +105,5 @@ export const profileSchema = profileUpdate.extend({
   email: z.email(),
   local: z.boolean(),
 })
-export const profileFailure = z.strictObject({
-  code: z.enum(['invalid', 'expired', 'conflict', 'unavailable']),
-})
 export type Profile = z.infer<typeof profileSchema>
 export type Preferences = z.infer<typeof preferences>

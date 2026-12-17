@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  billProblems,
-  identifyBill,
-  isSceProvider,
-  sceOnly,
-} from './identify.ts'
+import { sceOnly } from '../../shared/contracts/error.ts'
+import { billProblems, identifyBill, isSceProvider } from './identify.ts'
 
 // Synthetic documents. None of this text comes from a real customer.
 const sce = `Southern California Edison Your electricity bill Amount due $119.80

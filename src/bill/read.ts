@@ -1,10 +1,10 @@
 import {
   billDraft,
   documentRequest,
-  extractionFailure,
   extractPath,
   type Home,
 } from '../../shared/contracts/bill.ts'
+import { api } from '../api'
 import type { DraftBill } from '../draft/draft'
 import { inspectBill } from './billFiles'
 import { parseBill } from './parseBill'
@@ -13,9 +13,6 @@ import { solarOnBill } from './solar'
 
 /** A problem the person can act on. Its message is shown as written. */
 export class BillProblem extends Error {}
-
-const readerDown =
-  'We can’t read photos or scans right now. Try the PDF from sce.com.'
 
 async function pdfText(file: File, signal: AbortSignal) {
   const { getDocument } = await import('pdfjs-dist')
@@ -68,26 +65,10 @@ async function shrinkPhoto(file: File) {
 
 /** Sends photos or a scanned PDF to the bill reader on our server. */
 async function readScan(payload: unknown, signal: AbortSignal) {
-  const response = await fetch(extractPath, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(documentRequest.parse(payload)),
+  const facts = await api.request(extractPath, billDraft, {
+    body: documentRequest.parse(payload),
     signal,
   })
-  if (!response.ok) {
-    const failure = extractionFailure.safeParse(
-      await response.json().catch(() => null),
-    )
-    const code = failure.data?.code
-    throw new BillProblem(
-      code === 'not-bill'
-        ? billProblems['not-a-bill']
-        : code === 'unreadable'
-          ? billProblems.unreadable
-          : readerDown,
-    )
-  }
-  const facts = billDraft.parse(await response.json())
   if (!isSceProvider(facts.provider))
     throw new BillProblem(billProblems['other-utility'])
   return toBill('', facts)

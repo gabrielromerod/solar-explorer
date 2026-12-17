@@ -59,6 +59,7 @@ export async function openDatabase(local: boolean) {
     return {
       database: mongodbAdapter(db, { client, transaction: false }),
       profiles: mongoProfiles(db),
+      reserveRoofLookup: roofQuota(client.db(name)),
       close: () => client.close(),
     }
   } catch (error) {

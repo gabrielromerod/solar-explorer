@@ -1,9 +1,3 @@
-import {
-  reviewHome,
-  reviewWrite,
-  reviewPath,
-  reviewResult,
-} from '../shared/contracts/roofReview.ts'
 import { signedInPath, signInMinutes, authBase } from '../shared/routes.ts'
 import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
@@ -19,8 +13,8 @@ import {
   profilePath,
   profileSchema,
   profileUpdate,
-  profileFailure,
 } from '../shared/contracts/profile.ts'
+import { AppError } from './errors.ts'
 import { appOrigin as url } from './origin.ts'
 const key = process.env.RESEND_API_KEY
 const sender = process.env.MAIL_FROM
@@ -84,13 +78,11 @@ export const requireAccount: express.RequestHandler = async (
   res,
   next,
 ) => {
-  res.set('Cache-Control', 'no-store')
   const session = await auth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   })
   if (!session && req.method === 'GET') return void res.json(null)
-  if (!session)
-    return void res.status(401).json(profileFailure.parse({ code: 'expired' }))
+  if (!session) throw new AppError('signed_out')
   res.locals.identity = {
     owner: session.user.id,
     email: session.user.email,
@@ -102,7 +94,6 @@ export function accounts(app: Express) {
   app.get(modePath, (_req, res) => res.json(accountMode.parse({ local })))
   if (local)
     app.post(testPath, async (req, res) => {
-      if (req.get('origin') !== url) return void res.sendStatus(403)
       // A browser-local identity keeps different developers' test data separate.
       const token =
         req.headers.cookie?.match(
@@ -110,7 +101,7 @@ export function accounts(app: Express) {
         )?.[1] ?? randomBytes(32).toString('hex')
       const email =
         createHash('sha256').update(token).digest('hex') + '@example.com'
-      if (links.has(email)) return void res.sendStatus(409)
+      if (links.has(email)) throw new AppError('changed_elsewhere')
       links.set(email, '')
       try {
         await auth.api.signInMagicLink({
@@ -123,9 +114,7 @@ export function accounts(app: Express) {
           maxAge: 30 * 86400000,
           path: testPath,
         })
-        res
-          .set('Cache-Control', 'no-store')
-          .json(localLink.parse({ url: links.get(email) }))
+        res.json(localLink.parse({ url: links.get(email) }))
       } finally {
         links.delete(email)
       }
@@ -143,20 +132,14 @@ export function accounts(app: Express) {
       )
     })
     .put(express.json({ limit: '512kb' }), async (req, res) => {
-      if (req.get('origin') !== url) return void res.sendStatus(403)
       const parsed = profileUpdate.safeParse(req.body)
-      if (!parsed.success)
-        return void res
-          .status(400)
-          .json(profileFailure.parse({ code: 'invalid' }))
+      if (!parsed.success) throw new AppError('invalid_request')
       const { owner, revision, data } = parsed.data
       if (
         owner !== res.locals.identity.owner ||
         !(await profiles.save(owner, revision, data))
       )
-        return void res
-          .status(409)
-          .json(profileFailure.parse({ code: 'conflict' }))
+        throw new AppError('changed_elsewhere')
       res.json(
         profileSchema.parse({
           ...res.locals.identity,

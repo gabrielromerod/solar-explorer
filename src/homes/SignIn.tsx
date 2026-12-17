@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
+import { z } from 'zod'
 import {
   accountMode,
   localLink,
@@ -7,6 +8,7 @@ import {
   testPath,
 } from '../../shared/contracts/profile'
 import { authPaths, routes, signInMinutes } from '../../shared/routes'
+import { api, ApiFailure } from '../api'
 import { nextStep } from '../draft/steps'
 import { stepRoute } from '../start/useStep'
 import Icon from '../ui/Icon'
@@ -18,36 +20,31 @@ import Screen from '../ui/Screen'
 import { useDraft } from '../draft/useDraft'
 import { useSession } from './useSession'
 
-const post = (path: string, body: unknown) =>
-  fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-
 async function signInLocally() {
-  const response = await post(testPath, {})
-  if (!response.ok) throw Error('Local sign-in failed')
-  const url = new URL(localLink.parse(await response.json()).url)
+  const link = await api.request(testPath, localLink, { body: {} })
+  const url = new URL(link.url)
   if (url.origin !== location.origin || url.pathname !== authPaths.verify)
     throw Error('Unexpected sign-in link')
-  await fetch(url)
+  await api.request(url.href, z.unknown())
   return session()
 }
 
 async function sendLink(email: string) {
-  const response = await post(authPaths.signIn, {
-    email,
-    callbackURL: routes.signedIn,
-  }).catch(() => null)
-  if (response?.ok) return
-  throw Error(
-    response?.status === 429
-      ? 'That’s a lot of links. Wait a minute and try again.'
-      : response
-        ? 'We couldn’t send the link. Try again in a few minutes.'
-        : 'We couldn’t send the link. Check your connection and try again.',
-  )
+  try {
+    await api.request(authPaths.signIn, z.unknown(), {
+      body: { email, callbackURL: routes.signedIn },
+    })
+  } catch (error) {
+    const code = error instanceof ApiFailure && error.code
+    throw Error(
+      code === 'too_many_requests'
+        ? 'That’s a lot of links. Wait a minute and try again.'
+        : code === 'service_unavailable'
+          ? 'We couldn’t send the link. Check your connection and try again.'
+          : 'We couldn’t send the link. Try again in a few minutes.',
+      { cause: error },
+    )
+  }
 }
 
 export default function SignIn() {
@@ -61,9 +58,9 @@ export default function SignIn() {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    fetch(modePath, { signal: controller.signal })
-      .then((response) => response.json())
-      .then((data) => setLocal(accountMode.parse(data).local))
+    api
+      .request(modePath, accountMode, { signal: controller.signal })
+      .then((mode) => setLocal(mode.local))
       .catch(() => {
         if (!controller.signal.aborted)
           setProblem('Sign-in isn’t available right now.')

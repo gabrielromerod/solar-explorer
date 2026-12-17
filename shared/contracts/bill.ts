@@ -1,6 +1,15 @@
 import { z } from 'zod'
-export const ocrPath = '/api/bill/scan'
-export const scanResult = z.object({ text: z.string().max(100000) })
+export const billRanges = [
+  'Under $100',
+  '$100–$199',
+  '$200–$299',
+  '$300 or more',
+] as const
+const nemSeason = z.object({
+  baseline: z.number().nonnegative(),
+  netFees: z.number().nonnegative(),
+  importFees: z.number().nonnegative(),
+})
 export const homeSchema = z.object({
   address: z.string().trim(),
   zip: z.string().regex(/^\d{5}$/),
@@ -42,7 +51,6 @@ export const homeSchema = z.object({
 export type Home = z.infer<typeof homeSchema>
 
 export const extractPath = '/api/bill/extract'
-export const readerSettings = z.object({ cloud: z.boolean() })
 export const documentRequest = z.union([
   z.object({ pdf: z.base64().min(4).max(1333336) }),
   z.object({ images: z.array(z.base64().min(4).max(2666668)).min(1).max(10) }),

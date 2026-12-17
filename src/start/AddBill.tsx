@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { failures } from '../../shared/contracts/error'
 import { tou49 } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
+import { ApiFailure } from '../api'
 import { BillProblem, readBill } from '../bill/read'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
@@ -45,9 +47,9 @@ function BillPicker() {
     } catch (error) {
       if (controller.signal.aborted) return
       setProblem(
-        error instanceof BillProblem
+        error instanceof BillProblem || error instanceof ApiFailure
           ? error.message
-          : 'That didn’t work. Check your connection and try again.',
+          : failures.unexpected.message,
       )
       setBusy(false)
     }

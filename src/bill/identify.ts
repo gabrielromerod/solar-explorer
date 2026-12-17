@@ -1,5 +1,4 @@
-export const sceOnly =
-  'We currently support Southern California Edison only. More utilities are coming soon.'
+import { failures, notABill, sceOnly } from '../../shared/contracts/error.ts'
 
 export type BillCheck = 'sce' | 'other-utility' | 'not-a-bill' | 'unreadable'
 
@@ -46,7 +45,6 @@ export function isSceProvider(provider = '') {
 
 export const billProblems: Record<Exclude<BillCheck, 'sce'>, string> = {
   'other-utility': sceOnly,
-  'not-a-bill':
-    'This doesn’t look like an electricity bill. Choose your SCE bill as a PDF or photo.',
-  unreadable: 'We couldn’t read this bill. Try the PDF from sce.com.',
+  'not-a-bill': notABill,
+  unreadable: failures.unreadable_bill.message,
 }
