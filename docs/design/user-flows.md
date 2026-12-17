@@ -1,35 +1,68 @@
-# Solar Explorer flows
+# User flow
 
-Open the [local website](http://localhost:5173/). The first screen asks what you want to do. Sign-in opens over the current screen. Escape or the close icon returns to the current selection.
+Everyone follows one path. Screens that don't apply to a home are skipped.
 
-## Lower my bill or just review my bill
+Each screen must tell the user something the bill doesn't. Progress never moves backward unless the user chooses to edit an answer.
 
-The bill journey has three screens. **Your bill** handles file selection and reading. **Questions** collects missing details and household preferences. **Report** shows the results. Photos with a readable grid purchase total, including zero, skip that question. The optional rate selector accepts a named SCE plan, a general plan type, another utility’s plan name or **I’m not sure**.
+```mermaid
+flowchart TD
+  A["/ Add your SCE bill"] --> B{"What file is it?"}
+  B -->|PDF with text| C["Read on the device"]
+  B -->|Photo or scan| D["Read by the AI provider"]
+  C --> E{"SCE electricity bill?"}
+  D --> E
+  E -->|Not a bill or unreadable| A
+  E -->|Other utility| F["SCE only message"]
+  F --> A
+  E -->|Yes| G{"Guest allowance left?"}
+  G -->|No| H["Create an account"]
+  H --> I
+  G -->|Yes| I["/start/address Is this your address?"]
+  I --> J{"Solar on the bill?"}
+  J -->|Yes| L["/start/roof This is my roof"]
+  J -->|No| K{"Do you have solar panels?"}
+  K -->|Yes or not sure| L
+  K -->|No| P
+  L --> M{"Panels found?"}
+  M -->|Yes| N["We found about N panels"]
+  M -->|No| O["Enter a count or say no panels"]
+  N --> Q{"NEM version known from the bill?"}
+  O -->|Has panels| Q
+  O -->|No panels| P
+  Q -->|Yes| P["/start/habits EV and evening use"]
+  Q -->|No| R["/start/solar When was it approved?"]
+  R --> P
+  P --> S["/summary"]
+  S --> T{"Signed in?"}
+  T -->|Guest| U["Offer an account"]
+  T -->|Account| V["/homes dashboard"]
+  V -->|Update or add a bill| A
+```
 
-1. Choose a PDF under 1 MB with up to 10 pages, take or select photos, or select **Start without a bill** to go straight to the home and usage questions. The upper-left arrow returns to goals or to the report when adding another month.
-2. Review up to five files at a time. Use the eye to preview a file and the trash icon to remove it. Use the arrows to move between PDF pages and the X to close. Up to ten photos represent one bill. Each PDF represents another bill. Sign in to compare multiple bills.
-3. Select **Analyze bill**. PDF.js reads digital text. The local API runs Tesseract on compressed photos and scanned pages. If configured, a separate opt-in sends files to OpenAI for structured extraction.
-4. The scan animation runs during reading. Reduced motion skips the animation and its minimum display time. Answer only missing or inconsistent fields, one at a time. Skip an unknown rate plan. Use **Edit details** on the report to correct the latest bill. For manual entry, start with the dollar amount. Confirm the full address in **Questions** before entering usage. For an upload, the address starts with the extracted details. Mark the roof on the map and select **Confirm home**. If imagery is unavailable, continue with the address alone.
-5. **Lower my bill** goes straight to appliance questions. **Just review my bill** skips household questions and opens the report. The savings flow asks which appliance runs most, for how long and when. Skip any time. Comparing the same 10 kWh across periods uses matching prices from the same season.
-6. Check the amount due, grid purchases, exports, peak share and net usage where available. The local SCE parser derives monthly net use from the differences between cumulative settlement readings. It never treats exports as total solar production. Enter both time-of-use prices and peak usage to estimate savings from shifting demand.
-7. Add another month, edit the current bill or explore other goals. Unsaved work stays in the current tab until reset or reload. Save a report to keep it across sessions.
+1. **Add your bill (`/`).** The user picks a PDF or photo. The page says the first bill is free, the file is not stored, and photos are read by Meta. Guests add one bill. Accounts can add several for the same home. Captured: the values read from the bill.
+2. **Reading, on the same page.** The button becomes a progress line with **Cancel**.
+   - Another utility: "We currently support Southern California Edison only. More utilities are coming soon."
+   - Not a bill, or unreadable: say which, and suggest the PDF from sce.com. This uses no allowance.
+   - Allowance used: "Create a free account to add more bills."
+3. **Is this your address? (`/start/address`).** The bill's address is filled in with **Yes, continue** and **Use a different address**. If none was found, the Google address field is already open. Captured: address and building location.
+4. **Do you have solar panels?** Shown on the address screen, only if the bill has no solar charges. **No** skips to step 7.
+5. **This is my roof (`/start/roof`).** A Google satellite map is centered on the building. The user drags the map if needed and selects **This is my roof**. A short animation outlines the panels, then "We found about 18 panels. Is that right?" with minus and plus buttons. If nothing is found, the user enters a count or selects **No panels**. Captured: roof location and panel count.
+6. **When was your solar approved? (`/start/solar`).** Shown only if the bill doesn't reveal the NEM version.
+   - Choices: before July 2017 (NEM 1), July 2017 to April 14, 2023 (NEM 2), after April 14, 2023, not sure.
+   - After April 14, 2023 asks "Did your installer apply before April 15, 2023?" Yes means NEM 2, because the rule follows the application date. No means the Solar Billing Plan.
+   - **Not sure** asks "Did you move in before the panels were installed?", then "When did you move in?"
+   - Still unknown: use NEM 2 and say so on every result it affects.
+7. **What runs in the evening? (`/start/habits`).** One screen. Air conditioning from 4 to 9 pm, dryer loads and dishwasher runs a week in those hours, and an EV: **Yes**, **Planning to** or **No**. Yes and planning ask for weekly miles and usual charging time. Solar homes are asked whether they have a battery.
+8. **Summary (`/summary`).** Four views: **Today**, **Bill**, **Solar** and **Upgrades**. Solar is hidden for homes without panels.
+9. **Account offer.** Guests see **Save this home** after the summary. Signing in moves the browser's draft into the account.
+10. **Dashboard (`/homes`).** Signed-in visits start here: each home, its latest insight, its bill history and **Add this month's bill**.
 
-## Other goals
+**Returning guest.** `/` shows "Your last analysis is still here" with **Continue**, **Start over** and **Save this home**. Start over clears the draft after a confirmation and explains that a new bill needs an account.
 
-- **Check my roof for solar** reuses the confirmed roof pin. If there is no saved location, confirm the address first. Use a single full US address with ZIP. Suggestions support arrow keys, Enter and Escape. Select **Continue** and mark the roof. Center the home, zoom in and choose **Capture roof photo**. Mark one spot per existing panel or switch to planning a new installation and optionally mark the downhill edge to set direction. Keyboard users can pan with arrow keys and select **Mark center**. Review system size, tilt and direction. On a local photo, tap each panel to mark it and use **Undo** to remove the most recent mark. Enter a count directly to replace the marks. The sketch cannot measure the roof. PVWatts returns annual and monthly estimates. Compare actual monthly generation when available.
-- **Check another appliance** under **Lower my bill** totals device watts and hours per day. Continue to solar with the device list retained.
-- **Plan electric car charging at home** compares charging times, household outlet types, battery ranges and weekly frequency. It uses confirmed 4–9 pm rates when available. Other cases show labeled sample prices. Set your own prices in **Electricity rates**. Use search for long make and model lists, or use the arrows to page through five choices at a time. Continue to the roof step to compare annual solar generation with charging demand.
-- **Keep essentials running during an outage** totals essential devices and hours. This is an energy estimate. It does not size batteries.
+**Going back without losing data**
 
-## My profile
-
-**Sign in** is always in the header. With local settings, choose **Use local account**. With email enabled, follow the link in the same browser. Sign-in resumes a pending upload or an additional month.
-
-- **Edit name** changes the display name. **Add home** or **Edit home** saves the address and optional roof pin. A matching home skips repeat location questions.
-- **Save report** opens the profile. Confirm to save the current set of months, bill details and household answers. The landing page offers **Open saved report**. A different report replaces the saved set only when explicitly selected.
-- From EV charging, choose **My profile** and **Save charging plan**. Reopen it with **Open plan**.
-- **Remove saved data** clears the saved home, report and charging plan after confirmation. The display name and active work remain. **Sign out** resets the current workspace.
-
-## Recovery
-
-Invalid files leave valid selections intact. Unreadable inputs offer manual completion. Test bad ZIP codes and retry a solar estimate with [simulated provider failure](http://localhost:5173/?view=solar&retry=1). See [API integration](../architecture/api-integration.md) for provider settings.
+- Every answer is saved to the draft when it changes. Browser Back, a reload and a closed tab all restore it.
+- Progress counts only the steps this home needs and never moves backward after a forward step.
+- Editing an answer from the summary opens that one step with **Save and return**. It doesn't replay later steps.
+- A step opened without the data it needs redirects to the first incomplete step, never to an empty page.
+- If a changed answer affects another, such as switching to **No panels**, the app removes the dependent results and says so.

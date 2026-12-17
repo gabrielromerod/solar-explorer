@@ -20,18 +20,20 @@ business types separate from transport data.
 
 ## Validate where data crosses a boundary
 
-| Boundary         | Responsibility                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| React → Express  | Validate for immediate feedback. Express independently runs `safeParse` on incoming data and returns a 400 for invalid input. Pass only parsed values to services. |
-| PVWatts → server | Validate with a server-only provider schema. Map validated fields into the public response. See the [integration plan](api-integration.md).                        |
-| Express → React  | Validate the mapped response before sending it. In the client, check the HTTP status and parse the JSON with the matching shared schema before rendering.          |
+| Boundary              | Responsibility                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| React → Express       | Validate for immediate feedback. Express independently runs `safeParse` on incoming data and returns a 400 for invalid input. Pass only parsed values to services. |
+| Provider → server     | Validate Google, PVWatts, and Meta responses with server-only schemas. Map validated fields into the public response. See [API setup](api-integration.md).         |
+| Bill → app            | Validate parsed bills with `BillReading`, whether they come from the browser's PDF reader or the photo reader. A missing value stays missing. Never guess it.      |
+| Browser storage → app | Validate the saved draft and its version. Discard it if it doesn't match.                                                                                          |
+| Express → React       | Validate the mapped response before sending it. In the client, check the HTTP status and parse the JSON with the matching shared schema before rendering.          |
 
-For example, a client can consume the health response with the shared module.
+The browser uses one client for every request. It checks the status, parses
+the body with the shared schema, and turns failures into `ApiFailure`, which
+carries the fields of `ApiError`.
 
 ```ts
-const response = await fetch(healthPath)
-if (!response.ok) throw new Error('Health check failed')
-const health = healthResponseSchema.parse(await response.json())
+const health = await api.request(healthPath, healthResponseSchema)
 ```
 
 Keep raw provider errors and credentials on the server. Treat invalid provider
@@ -52,5 +54,10 @@ when the caller needs to distinguish upstream errors from mapping bugs.
 
 Infer the public DTO from the shared schema. Use `z.input<typeof mapper>` and
 `z.output<typeof mapper>` for the mapper's input and output types when needed.
-Use a [codec](https://zod.dev/codecs) only for reversible conversions. The
-[PVWatts example](api-integration.md#example-mapping) deliberately drops fields.
+Use a [codec](https://zod.dev/codecs) only for reversible conversions.
+
+## One error contract
+
+Every endpoint fails with `ApiError`: a stable `code`, a plain-English
+`message`, and `retryable`. Throw `AppError` in a route and let the error
+middleware respond. Don't add failure schemas per feature.

@@ -1,82 +1,121 @@
 ---
-version: alpha
 name: Solar Explorer
-description: Web theme. Penpot review pending.
+description: A home people build with their answers, beside a narrow panel of questions.
 colors:
-  surface: '#FFFFFF'
-  on-surface: '#202124'
-  primary: '#AA3900'
-  on-primary: '#FFFFFF'
-  solar: '#FF791B'
-  on-solar: '#202124'
-  error: '#A32424'
+  orange: '#F96302'
+  stage: '#17191B'
+  stage-raised: '#212427'
+  page: '#FFFFFF'
+  wash: '#F4F1EC'
+  ink: '#17191B'
+  muted: '#5C5F62'
+  solar: '#F2B705'
+  steel: '#7D8A94'
+  error: '#B3261E'
 typography:
   body:
-    fontFamily: system-ui
+    fontFamily: Archivo Variable
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
-  estimate:
-    fontFamily: system-ui
-    fontSize: 32px
-    fontWeight: 700
-    lineHeight: 1.25
-spacing:
-  small: 8px
-  medium: 16px
-  large: 32px
+  title:
+    fontFamily: Archivo Variable
+    fontSize: 36px
+    fontWeight: 650
+    lineHeight: 1.12
+  price:
+    fontFamily: Archivo Variable
+    fontSize: 40px
+    fontWeight: 800
+    lineHeight: 0.95
 rounded:
-  control: 3px
+  control: 4px
 components:
-  month-selected:
-    backgroundColor: '{colors.solar}'
-    textColor: '{colors.on-solar}'
   button-primary:
-    backgroundColor: '{colors.primary}'
-    textColor: '{colors.on-primary}'
+    backgroundColor: '{colors.orange}'
+    textColor: '#FFFFFF'
     rounded: '{rounded.control}'
-    padding: '{spacing.medium}'
+  price-tag:
+    backgroundColor: '{colors.orange}'
+    textColor: '{colors.stage}'
+    typography: '{typography.price}'
 ---
 
-## Overview
+# Design guide
 
-Draft for [Penpot review](docs/design.md). Help homeowners answer two questions
-at a glance. How much electricity could this system generate in a year? How
-does that change from month to month?
+The look mixes the calm of the Tesla app with the directness of a Home Depot
+shelf. It borrows ideas only. Never copy their logos, photos, fonts or text.
 
-## Colors
+[`src/styles/tokens.css`](src/styles/tokens.css) holds every color and size for
+light and dark mode. Change it and this file together.
 
-Use [global CSS tokens](src/styles/tokens.css) for both themes. Pair burnt orange actions with white labels, and use bright orange for the solar mark, rules and peak usage. Use a charcoal header and condensed uppercase page titles. Explain errors in words alongside the field. Mark selected controls with text, shape or a native checked state.
+## The home
 
-Import styles through [the global entry point](src/index.css). Share component rules in the base stylesheet. Keep screen layout in the report and EV stylesheets. Keep literal breakpoints in media queries and calculate chart dimensions from data.
+A 3D house sits on a dark stage. Panels, a car and a battery appear on it as
+people answer. The pictures are in `src/assets/home/`, one for each combination,
+by day and in the evening. On the summary, thin lines connect the house to real
+answers and the current SCE price.
 
-## Typography
-
-Use the estimate style for the annual total. Keep the unit next to the value.
-Use body text for inputs, assumptions, and monthly values.
+On the roof step, a Google satellite map takes the place of the house. An orange
+box marks the roof to check, and yellow outlines show the panels Google found.
+Never cover Google's logo or credits.
 
 ## Layout
 
-Group labels and fields with small gaps. Use medium gaps between fields and
-large gaps between sections. On narrow screens, stack the annual estimate,
-system assumptions, and monthly breakdown in that order.
+- Every question and report tab fits without scrolling from 360 × 640 up. Tests
+  check 1280 × 720, 1024 × 768 and 375 × 667. Cut words before shrinking text.
+- The header, with the current price, and the footer stay put. Long text, such as
+  the terms, scrolls between them.
+- Wide screens put the house on the left. The questions or the report are on the
+  right. On the summary, the address sits above a smaller house and the other
+  answers sit on it or below it.
+- Phones put the house above the questions, and it shrinks to make room for them.
+  On the summary, the house and the answers have their own Home tab.
+- The button that continues is always visible. Put short answers side by side, and
+  explain an answer after it is chosen.
+- Below 480 px of height, such as a phone on its side or 400% zoom, the whole
+  page scrolls instead.
 
-## Shapes
+## Color
 
-Use the control radius for fields and buttons. Keep chart bars square at the
-baseline so their starting point is easy to compare.
+- Orange marks the main action, the current price, peak hours and savings. Use one
+  main action per screen.
+- White on orange is 3.08:1, so only use it for bold text of 19 px or more. Use
+  the stage color for smaller text on orange, at 5.72:1.
+- Yellow is only for solar, and steel is for cheaper hours. Always add a label.
 
-## Voice & Content Strategy
+## Type
 
-Describe production as an estimate. Distinguish system capacity (kW) from
-electricity generated (kWh). For example, “Estimated annual production for
-a 5 kW system” introduces an output measured in kWh.
+Archivo is the only typeface. Titles use its normal width. Prices and offers use
+its condensed width at 800, like a store sign.
 
-## Components
+## Controls
 
-- **Primary button** — Use “Calculate production” for the first estimate and
-  “Recalculate” after edits. Keep keyboard focus visible.
-- **Monthly chart** — Label the months and units. Provide the same values in
-  a table so users can read exact figures without hovering.
-- **Error message** — Preserve inputs and offer a specific next step, such as
-  “We couldn’t find that location. Check the spelling and try again.”
+- Corners are 4 px. Buttons, boxes and fields are at least 44 px tall.
+- A chosen answer gets a dark border and an orange corner with a check.
+- Use native radios, checkboxes, number fields and dialogs.
+- Savings appear as price tags, with the math one tap away.
+- **How we got this** opens the inputs, the formula and the sources of a result.
+- When a report tab has more than fits, a row of buttons switches between its
+  parts. Wide screens show the first part all the time.
+
+## Charts
+
+- Charts are plain SVG or HTML in `src/summary/Charts.tsx` and `DayCycle.tsx`.
+  Each one has its numbers as text too, in labels, a table or a description.
+- Orange is the expensive part or the result to look at. Steel is everything
+  else. Yellow is only for solar.
+- Estimates are dashed or say "Estimated". A month without a bill is an empty
+  slot marked "No bill", and lines never cross it.
+- The day chart is one slider. Arrow keys move it 15 minutes at a time.
+
+## Words and numbers
+
+- Say what happened and what to do next. Use sentence case.
+- Every screen tells the user something the bill doesn't.
+- Label estimates and assumptions on the screen itself.
+
+## Motion
+
+A new picture of the house fades in over 450 ms. Skip motion when the user asks
+for less.

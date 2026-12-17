@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-e2e
 *.local
 
 # Editor directories and files
@@ -36,3 +37,12 @@ playwright-report/
 *.sqlite
 *.sqlite-*
 *.tsbuildinfo
+
+# Private copies made when old data is moved
+backups/
+
+# Screenshots taken for reviews
+screenshots/
+review*/
+output/playwright/
+.playwright-cli/
