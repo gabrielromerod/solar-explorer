@@ -1,27 +1,29 @@
 import { useId, useRef, type ReactNode } from 'react'
-import type { Insight } from '../../shared/contracts/analysis'
-import { dollars, noteText, wordsFor } from '../../shared/insights/wording'
-import Icon from '../ui/Icon'
+import type { Insight, Source } from '../../shared/contracts/analysis'
+import { between, noteText, wordsFor } from '../../shared/insights/wording'
 
-type DialogProps = {
-  title: string
+/** A button that opens the math and the sources behind a result. */
+export function Evidence({
+  about,
+  title = 'How we got this',
+  children,
+}: {
+  /** What it explains, for people who can't see the page around it. */
+  about: string
+  title?: string
   children: ReactNode
-  /** What the button that opens it says. */
-  button: ReactNode
-  className?: string
-}
-
-function Dialog({ title, button, className, children }: DialogProps) {
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   return (
     <>
       <button
         type="button"
-        className={className}
+        className="link"
+        aria-label={'How we got this: ' + about}
         onClick={() => dialog.current?.showModal()}
       >
-        {button}
+        How we got this
       </button>
       <dialog ref={dialog} aria-labelledby={id}>
         <h2 id={id}>{title}</h2>
@@ -34,104 +36,86 @@ function Dialog({ title, button, className, children }: DialogProps) {
   )
 }
 
-/** A button that opens the math and the sources behind a result. */
-export function Evidence({
-  name = 'How we got this',
-  children,
-}: {
-  name?: string
-  children: ReactNode
-}) {
-  return (
-    <Dialog title={name} button={name} className="link">
-      {children}
-    </Dialog>
-  )
-}
-
 const day = (date: string) =>
   new Date(date).toLocaleDateString('en-US', {
     dateStyle: 'medium',
     timeZone: 'UTC',
   })
 
+export const Sources = ({ sources }: { sources: readonly Source[] }) => (
+  <p className="hint">
+    Sources:{' '}
+    {sources.map(({ label, url, effectiveDate, checkedDate }, i) => (
+      <span key={label}>
+        {i > 0 && ', '}
+        <a href={url} target="_blank" rel="noreferrer">
+          {label}
+        </a>{' '}
+        (
+        {effectiveDate
+          ? 'from ' + day(effectiveDate)
+          : 'checked ' + day(checkedDate)}
+        )
+      </span>
+    ))}
+    .
+  </p>
+)
+
 /** The formula, the assumptions and the sources of one insight. */
 export function Proof({ insight }: { insight: Insight }) {
-  const { how } = wordsFor(insight)
   return (
     <>
       <ul>
-        {how.map((line) => (
+        {wordsFor(insight).how.map((line) => (
           <li key={line}>{line}</li>
         ))}
         {insight.notes?.map((note) => (
           <li key={note}>{noteText[note]}</li>
         ))}
       </ul>
-      <p className="hint">
-        {insight.estimated ? 'Estimated. ' : ''}Sources:{' '}
-        {insight.sources.map(
-          ({ label, url, effectiveDate, checkedDate }, i) => (
-            <span key={label}>
-              {i > 0 && ', '}
-              <a href={url} target="_blank" rel="noreferrer">
-                {label}
-              </a>{' '}
-              (
-              {effectiveDate
-                ? 'from ' + day(effectiveDate)
-                : 'checked ' + day(checkedDate)}
-              )
-            </span>
-          ),
-        )}
-        .
-      </p>
+      <Sources sources={insight.sources} />
     </>
   )
 }
 
-/** The number to show beside an insight, if it has one. */
-function tagOf({ values }: Insight) {
-  if (values.saving !== undefined) return dollars(values.saving)
-  return undefined
+/** One insight in a sentence, with its proof one tap away. */
+export function InsightText({ insight }: { insight: Insight }) {
+  const { title, text } = wordsFor(insight)
+  return (
+    <p>
+      {text}{' '}
+      {insight.notes?.includes('nem2-assumed') && (
+        <strong>Assuming NEM 2. </strong>
+      )}
+      <Evidence about={title}>
+        <Proof insight={insight} />
+      </Evidence>
+    </p>
+  )
 }
 
-/** Insights as rows. Each one opens its math and sources. */
-export function InsightList({ items }: { items: Insight[] }) {
+/** Things to do, each with a price tag for what it saves in a month. */
+export function Savings({ items }: { items: Insight[] }) {
   return (
-    <ul className="insights" role="list">
+    <ul className="savings" role="list">
       {items.map((insight) => {
         const { title, text } = wordsFor(insight)
-        const tag = tagOf(insight)
         return (
           <li key={insight.id}>
-            <Dialog
-              title={title}
-              button={
-                <>
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{text}</small>
-                    {insight.notes?.includes('nem2-assumed') && (
-                      <em>Assuming NEM 2</em>
-                    )}
-                  </span>
-                  {tag && (
-                    <b className="tag">
-                      <span className="hidden">Save about </span>
-                      {tag}
-                      <span className="hidden"> a month</span>
-                    </b>
-                  )}
-                  <Icon name="next" />
-                </>
-              }
-            >
-              <p>{text}</p>
-              <h3>How we got this</h3>
-              <Proof insight={insight} />
-            </Dialog>
+            <span>
+              <strong>{title}</strong>
+              <Evidence about={title} title={title}>
+                <p>{text}</p>
+                <h3>How we got this</h3>
+                <Proof insight={insight} />
+              </Evidence>
+            </span>
+            <b className="tag">
+              <span className="hidden">Saves </span>
+              {between(insight.range!).replace('about ', '')}
+              <span className="hidden"> a month</span>
+            </b>
           </li>
         )
       })}

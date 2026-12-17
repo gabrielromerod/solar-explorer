@@ -14,7 +14,7 @@ import { exportValue, mainSeason, priceNotes, pricesOn } from './home.ts'
 import { billOutput } from './solar.ts'
 import { billSource } from './why.ts'
 
-const pvwatts = {
+export const pvwatts = {
   label: 'PVWatts, National Laboratory of the Rockies',
   url: 'https://pvwatts.nlr.gov/',
   checkedDate: '2026-12-16',

@@ -1,4 +1,4 @@
-import type { BillReading } from '../../shared/contracts/bill.ts'
+import { billMonth, type BillReading } from '../../shared/contracts/bill.ts'
 
 const day = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -11,15 +11,17 @@ const day = new Intl.DateTimeFormat('en-US', {
 export const billDates = ({ startsOn, endsOn }: BillReading) =>
   day.formatRange(new Date(startsOn), new Date(endsOn))
 
-const month = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+/** Part of a month such as "2026-07". */
+export const monthText = (month: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(month + '-01').toLocaleDateString('en-US', {
+    ...options,
+    timeZone: 'UTC',
+  })
+export const fullMonth = (month: string) =>
+  monthText(month, { month: 'long', year: 'numeric' })
 
 /** The month a bill ends in, such as "July 2026". */
-export const monthName = ({ endsOn }: BillReading) =>
-  month.format(new Date(endsOn))
+export const monthName = (bill: BillReading) => fullMonth(billMonth(bill))
 
 /** Bought from SCE, or the net use when the bill doesn't separate it. */
 export function billUse({ imports, net }: BillReading) {
@@ -29,6 +31,5 @@ export function billUse({ imports, net }: BillReading) {
     return { label: 'Bought minus sent', value: Math.round(net) + ' kWh' }
 }
 
-export const cents = (price: number) => (price * 100).toFixed(1) + '¢'
 export const kwh = (value: number) =>
   value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kWh'

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { BillReading } from '../../shared/contracts/bill'
 import { analyze } from '../../shared/insights/analyze'
-import { answersOf } from '../draft/draft'
+import { answersOf, hasSolar } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
 import { useHomes } from '../homes/savedHomes'
 import { useHomeCenter, useProduction } from '../homes/useProduction'
@@ -35,6 +35,7 @@ export function useReport() {
     draft,
     bill: draft.bill,
     answers,
+    solar: hasSolar(draft),
     earlierBills,
     center,
     production,

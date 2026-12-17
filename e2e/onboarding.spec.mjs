@@ -646,10 +646,9 @@ test('Signing in saves the home and its next bills', async ({
   await page.goto('/homes')
   await page.getByRole('link', { name: address }).click()
   await heading(page, address)
-  await expect(page.getByRole('row')).toHaveCount(3)
-  await expect(
-    page.getByRole('row', { name: 'July 2026 812 kWh' }),
-  ).toContainText('38%')
+  await expect(page.getByRole('img', { name: /^Bought/ })).toHaveAccessibleName(
+    /July 2026: 812 kWh, August 2026: 812 kWh/,
+  )
   await audit(page)
   await fits(page)
 

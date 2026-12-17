@@ -318,7 +318,7 @@ export default function Upgrades() {
                 <div className="basis">
                   {notes[0] && <span>{noteText[notes[0]]}</span>}
                   {insight && (
-                    <Evidence>
+                    <Evidence about="this comparison">
                       <p>
                         It saves about {dollars(shown.firstYear)} in the first
                         year.

@@ -85,27 +85,45 @@ export async function audit(page) {
   await page.emulateMedia({ colorScheme: 'light' })
 }
 
-/** Checks that a screen shows everything at once, without any scrolling. */
+/** The page needs a moment to switch between one and two columns. */
+const settle = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  )
+
+/**
+ * Checks that a screen shows everything at once, without any scrolling. A page
+ * with parts that take turns is checked with each of them open.
+ */
 export async function fits(page) {
   const size = page.viewportSize()
+  const parts = page.getByRole('group', { name: 'Show' }).getByRole('button')
   for (const [width, height] of [
     [1280, 720],
     [1024, 768],
     [375, 667],
   ]) {
     await page.setViewportSize({ width, height })
-    // The page needs a moment to switch between one and two columns.
-    await expect.soft
-      .poll(
-        () =>
-          page
-            .locator('.studio')
-            .evaluate((frame) => frame.scrollHeight - frame.clientHeight),
-        { message: [page.url(), width, height].join(' '), timeout: 1000 },
-      )
-      .toBeLessThanOrEqual(0)
+    await settle(page)
+    for (let part = 0; part < Math.max(1, await parts.count()); part++) {
+      const name = (await parts.count())
+        ? await parts.nth(part).innerText()
+        : ''
+      if (name) await parts.nth(part).click()
+      const hidden = await page
+        .locator('.studio')
+        .evaluate((frame) => frame.scrollHeight - frame.clientHeight)
+      expect
+        .soft(hidden, [page.url(), name, width, height].join(' '))
+        .toBeLessThanOrEqual(0)
+    }
   }
   await page.setViewportSize(size)
+  await settle(page)
+  if (await parts.count()) await parts.first().click()
 }
 
 /** Answers everything for a home without panels or a car. */

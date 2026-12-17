@@ -10,7 +10,8 @@ const kwh = (value: number) =>
   Math.round(value).toLocaleString('en-US') + ' kWh'
 const kilowatts = (value: number) =>
   value.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' kW'
-const between = ({ low, high }: { low: number; high: number }) =>
+/** "$12–$24", or "about $12" when both ends round to the same. */
+export const between = ({ low, high }: { low: number; high: number }) =>
   Math.round(low) === Math.round(high)
     ? 'about ' + dollars(low)
     : `${dollars(low)}–${dollars(high)}`

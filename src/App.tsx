@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { routes } from '../shared/routes'
 import { ApiFailure } from './api'
@@ -8,7 +8,7 @@ import { canOpen, nextStep, type Step } from './draft/steps'
 import { useDraft } from './draft/useDraft'
 import Account from './homes/Account'
 import { HomeSync } from './homes/HomeSync'
-import { HomeDetail, Homes, SignedInOnly } from './homes/Homes'
+import SignedInOnly from './homes/SignedInOnly'
 import { SessionProvider } from './homes/SessionProvider'
 import SignIn, { SignedIn } from './homes/SignIn'
 import AddBill from './start/AddBill'
@@ -18,14 +18,31 @@ import Roof from './start/Roof'
 import SolarDate from './start/SolarDate'
 import { stepRoute } from './start/useStep'
 import Terms from './Terms'
+import { loadedPage } from './ui/loadedPage'
+import Recover from './ui/Recover'
+import Screen from './ui/Screen'
 
-// The report has most of the app's charts, so it loads when it's needed.
+// The report has most of the app's charts, so it has its own files.
 const report = () => import('./summary/Summary')
-const Today = lazy(async () => ({ default: (await report()).Today }))
-const YourHome = lazy(async () => ({ default: (await report()).YourHome }))
-const YourBill = lazy(async () => ({ default: (await report()).YourBill }))
-const YourSolar = lazy(async () => ({ default: (await report()).YourSolar }))
-const Upgrades = lazy(() => import('./summary/Upgrades'))
+const homes = () => import('./homes/Homes')
+const Today = loadedPage(async () => (await report()).Today)
+const YourHome = loadedPage(async () => (await report()).YourHome)
+const YourBill = loadedPage(async () => (await report()).YourBill)
+const YourSolar = loadedPage(async () => (await report()).YourSolar)
+const Upgrades = loadedPage(
+  async () => (await import('./summary/Upgrades')).default,
+)
+const Homes = loadedPage(async () => (await homes()).Homes)
+const HomeDetail = loadedPage(async () => (await homes()).HomeDetail)
+const pages = [
+  Today,
+  YourHome,
+  YourBill,
+  YourSolar,
+  Upgrades,
+  Homes,
+  HomeDetail,
+]
 
 /** Opens a step, or the first one that still needs an answer. */
 function Needs({ step }: { step: Step }) {
@@ -53,9 +70,20 @@ function HeadingFocus() {
   return null
 }
 
+/** Shows while a page that wasn't loaded yet arrives. */
+const Opening = () => (
+  <Screen title="Opening your report">
+    <p role="status">One moment…</p>
+  </Screen>
+)
+
 function Pages() {
+  // Ready before anyone gets there. A failure shows up when they open it.
+  useEffect(() => {
+    for (const page of pages) page.preload()
+  }, [])
   return (
-    <Suspense>
+    <Suspense fallback={<Opening />}>
       <Routes>
         <Route path={routes.bill} element={<AddBill />} />
         <Route element={<Needs step="address" />}>
@@ -107,7 +135,9 @@ export default function App() {
       <SessionProvider>
         <DraftProvider>
           <HomeSync>
-            <Pages />
+            <Recover>
+              <Pages />
+            </Recover>
           </HomeSync>
         </DraftProvider>
       </SessionProvider>
