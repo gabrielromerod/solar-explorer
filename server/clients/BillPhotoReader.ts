@@ -29,6 +29,7 @@ For an SCE bill, copy these lines exactly as printed, in the order they appear, 
 - The service address, written as "Service address: 123 MAIN ST ANYTOWN, CA 91234".
 - The amount due, the due date, the balance forward, and any adjustment or settlement amount.
 - The electricity used, exported and net this month, and the daily averages for last year and this year.
+- Every year-to-date total, such as net energy or tracked charges since the solar year began.
 - Every section called "Details of your new charges" or "Details of your tracked charges": its headings, "Your rate", "Billing period", and each charge with its kWh, price and amount, such as "Off peak 110 kWh x $0.30381 $33.42".
 - The supply or generation page of a community power provider, starting with "SUPPLY/GENERATION" and the provider's name.
 
