@@ -1,12 +1,12 @@
 import express, { type RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { resolve } from 'node:path'
 import { healthPath, healthResponseSchema } from '../shared/contracts/health.ts'
-import { authBase, retiredPaths, routes } from '../shared/routes.ts'
+import { authBase } from '../shared/routes.ts'
 import { accounts, requireAccount } from './account.ts'
 import { analyses } from './analysis.ts'
 import { AppError, sendError, unknownPath } from './errors.ts'
 import { homesRouter } from './homes.ts'
+import { pages, securityHeaders } from './pages.ts'
 import { services } from './services.ts'
 import { appOrigin, production } from './settings.ts'
 import { homes } from './store.ts'
@@ -36,16 +36,9 @@ const minuteLimit = rateLimit({
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  app.use(securityHeaders)
   if (production) {
     app.set('trust proxy', 'loopback')
-    app.use((_req, res, next) => {
-      res.set({
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-        'X-Frame-Options': 'DENY',
-      })
-      next()
-    })
     app.use('/api', minuteLimit)
   }
   app.use('/api', sameOrigin, (_req, res, next) => {
@@ -60,11 +53,7 @@ export function createApp() {
   app.use(analyses)
   app.use(services)
   app.use('/api', unknownPath)
-  app.use(express.static('dist'))
-  app.get(retiredPaths, (_req, res) => res.redirect(routes.bill))
-  app.get(Object.values(routes), (_req, res) =>
-    res.sendFile(resolve('dist/index.html')),
-  )
+  app.use(pages)
   app.use(sendError)
   return app
 }

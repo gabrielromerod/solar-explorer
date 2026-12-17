@@ -6,6 +6,7 @@ import { address, makeBills } from './bills.mjs'
 
 let bills
 const errors = new WeakMap()
+const blockedByPolicy = /content.security.policy/i
 test.beforeAll(async () => {
   bills = await makeBills()
 })
@@ -13,6 +14,9 @@ test.beforeEach(async ({ page }) => {
   const failures = []
   errors.set(page, failures)
   page.on('pageerror', (error) => failures.push(error.message))
+  page.on('console', (message) => {
+    if (blockedByPolicy.test(message.text())) failures.push(message.text())
+  })
   await page.goto('/')
 })
 test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]))
@@ -355,6 +359,50 @@ test('Steps and pages without their data open the right one', async ({
   await page.goto('/signed-in?error=expired')
   await heading(page, 'This sign-in link has expired')
   await audit(page)
+})
+
+test('Injected scripts never run', async ({ page, request }) => {
+  const policies = []
+  for (let i = 0; i < 2; i++) {
+    const response = await request.get('/')
+    const policy = response.headers()['content-security-policy']
+    const [, nonce] = policy.match(/script-src 'nonce-([^']+)'/)
+    expect(await response.text()).toContain(`nonce="${nonce}"`)
+    policies.push(policy)
+  }
+  expect(policies[0]).not.toBe(policies[1])
+  expect((await request.get('/index.html')).status()).toBe(404)
+
+  // A script that reached the page's HTML, and a handler added by markup.
+  await page.route('/', async (route) => {
+    const response = await route.fetch()
+    const html = await response.text()
+    await route.fulfill({
+      response,
+      body: html.replace(
+        '<body>',
+        '<body><script>window.injected = "script"</script>',
+      ),
+    })
+  })
+  await page.reload()
+  await heading(page, /Find out why/)
+  const reached = await page.evaluate(async () => {
+    const box = document.createElement('div')
+    box.innerHTML =
+      '<img src="/missing.png" onerror="window.injected = \'handler\'">'
+    document.body.append(box)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return fetch('https://example.com', { mode: 'no-cors' }).then(
+      () => true,
+      () => false,
+    )
+  })
+  expect(await page.evaluate(() => window.injected)).toBeUndefined()
+  expect(reached).toBe(false)
+  // These were on purpose. Every other test fails if the policy blocks us.
+  expect(errors.get(page).length).toBeGreaterThanOrEqual(3)
+  errors.get(page).length = 0
 })
 
 test('The old journeys open the start page', async ({ page }) => {
