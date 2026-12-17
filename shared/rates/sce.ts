@@ -23,23 +23,24 @@ type TimePrices = {
 
 /**
  * Full prices in dollars per kWh: delivery, generation and per-kWh surcharges,
- * before the baseline credit. Winter days start at 8 am on every plan.
+ * before the baseline credit. Winter days start at 8 am on every plan. Round
+ * them only on screen.
  */
 export const timePrices = {
   'TOU-D-4-9PM': {
     evening: [16, 21],
-    summer: { weekdayPeak: 0.604, weekendPeak: 0.461, other: 0.344 },
-    winter: { evening: 0.519, night: 0.376, day: 0.334 },
+    summer: { weekdayPeak: 0.60429, weekendPeak: 0.46066, other: 0.34375 },
+    winter: { evening: 0.5194, night: 0.37614, day: 0.3336 },
   },
   'TOU-D-5-8PM': {
     evening: [17, 20],
-    summer: { weekdayPeak: 0.737, weekendPeak: 0.53, other: 0.354 },
-    winter: { evening: 0.571, night: 0.388, day: 0.334 },
+    summer: { weekdayPeak: 0.73715, weekendPeak: 0.5304, other: 0.35416 },
+    winter: { evening: 0.57097, night: 0.38803, day: 0.33421 },
   },
   'TOU-D-PRIME': {
     evening: [16, 21],
-    summer: { weekdayPeak: 0.624, weekendPeak: 0.409, other: 0.278 },
-    winter: { evening: 0.463, night: 0.315, day: 0.262 },
+    summer: { weekdayPeak: 0.62377, weekendPeak: 0.40853, other: 0.27798 },
+    winter: { evening: 0.46311, night: 0.3147, day: 0.26191 },
   },
 } as const satisfies Record<TimePlan, TimePrices>
 
@@ -61,6 +62,16 @@ export const fixedPrices = {
 export const nonbypassable = {
   value: 0.01164,
   source: { ...touSource, label: 'SCE Schedule NEM-ST and Statement H' },
+} as const
+
+/** How long net metering rules last, even when the home is sold. */
+export const netMeteringYears = {
+  value: 20,
+  source: {
+    label: 'SCE net energy metering',
+    url: 'https://www.sce.com/clean-energy-efficiency/solar-generating-your-own-power/billing-incentives/net-energy-metering',
+    checkedDate: '2026-12-17',
+  },
 } as const
 
 /** Average dollars the Solar Billing Plan pays for each kWh sent. */

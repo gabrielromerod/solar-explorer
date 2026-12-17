@@ -45,6 +45,20 @@ export const sourceSchema = z.strictObject({
 })
 export type Source = z.infer<typeof sourceSchema>
 
+/** What a number assumes. The app shows each one beside the result. */
+export const note = z.enum([
+  'nem2-assumed',
+  'usual-miles',
+  'night-charging-assumed',
+  'sce-prices',
+  'before-discount',
+  'one-season',
+  'year-unknown',
+  'panels-estimated',
+  'example-size',
+])
+export type Note = z.infer<typeof note>
+
 export const insight = z.strictObject({
   id: insightId,
   /** Named numbers for the rule's sentence, unrounded. */
@@ -53,6 +67,9 @@ export const insight = z.strictObject({
     .strictObject({ low: z.number(), high: z.number() })
     .refine(({ low, high }) => low <= high)
     .optional(),
+  /** Words for the sentence, such as a month or a season. */
+  labels: z.record(z.string(), z.string()).optional(),
+  notes: z.array(note).optional(),
   estimated: z.boolean(),
   sources: z.array(sourceSchema),
 })
@@ -63,6 +80,7 @@ export const analysisRequest = z.strictObject({
   bill: billReading,
   earlierBills: z.array(billReading).max(119),
   answers: homeAnswers.optional(),
+  /** What 1 kW of panels on this roof makes. */
   production: production.optional(),
 })
 export type AnalysisRequest = z.infer<typeof analysisRequest>

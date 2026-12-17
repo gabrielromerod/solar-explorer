@@ -361,7 +361,7 @@ Using 35 fewer kWh changes the cost by −35 × $248.64 ÷ 620 = −$14.04. Timi
 |                           |                    |                   | Lease saves below | $5 a month           | $5                   | $4                   |
 |                           | Add a battery      | $1,310            | Cash              | +$162                | +$8,392              | +$12,734             |
 |                           |                    |                   | Loan              | −$5,308 to −$13,544  | +$2,092 to −$7,834   | +$6,434 to −$3,492   |
-|                           |                    |                   | Lease saves below | $109 a month         | $108                 | $108                 |
+|                           |                    |                   | Lease saves below | $109 a month         | $109                 | $108                 |
 |                           | Both               | $1,377            | Cash              | −$2,488              | +$6,049              | +$10,686             |
 |                           |                    |                   | Loan              | −$9,236 to −$19,396  | −$1,724 to −$13,968  | +$2,914 to −$9,330   |
 |                           |                    |                   | Lease saves below | $114 a month         | $113                 | $113                 |

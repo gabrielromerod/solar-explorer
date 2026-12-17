@@ -44,6 +44,15 @@ export const planning = {
   applianceRange: 0.15,
   shiftedCoolingHours: [1, 2],
   ownSaving: 5,
+  /** The share of evening use that a small change could move. */
+  shiftedShare: 0.1,
+  /** A typical year by SCE price: holidays count as weekend days. */
+  yearDays: { weekday: 86, weekend: 36, winter: 243 },
+  /** The yearly increase used to compare leases. */
+  leaseIncrease: 0.02,
+  loanYears: 15,
+  /** Added panels compared when the size limit doesn't apply, in kW. */
+  addedKilowatts: 1,
   priceGrowthAfter2029: [0.03, 0.05],
   batteryWear: 0.02,
   panelWear: 0.0075,

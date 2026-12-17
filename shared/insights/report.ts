@@ -1,29 +1,7 @@
 import type { BillReading, Season, RatePeriod } from '../contracts/bill.ts'
-import type { Insight } from '../contracts/analysis.ts'
 import { timePrices, touSource } from '../rates/sce.ts'
 import { eveningShare } from './bill.ts'
-
-/** Compare like units on the bill, even if the billing cycles differ in length. */
-export function billInsights(bill: BillReading): Insight[] {
-  const daily = bill.dailyUse
-  if (!daily || daily.lastYear <= 0 || daily.thisYear < 0) return []
-  const change = (daily.thisYear - daily.lastYear) / daily.lastYear
-  if (Math.abs(change) + Number.EPSILON < 0.05) return []
-  return [
-    {
-      id: 'W5',
-      values: { ...daily, change },
-      estimated: false,
-      sources: [
-        {
-          label: 'SCE bill · daily average electricity usage',
-          url: 'https://www.sce.com/customer-service-center/help-center/solar/net-energy-metering/understanding-nem-bill',
-          checkedDate: touSource.checkedDate,
-        },
-      ],
-    },
-  ]
-}
+import { whyRules } from './why.ts'
 
 /** Compare the same two printed components. Fees and baseline adjustments
  * cannot reliably be assigned to an hour on a mixed-season statement. */
@@ -58,8 +36,8 @@ export function reportFor(bill: BillReading) {
   const known =
     share !== undefined &&
     (bill.imports === undefined || Math.abs(bill.imports - bought) < 0.01)
-  const change = billInsights(bill).find((item) => item.id === 'W5')?.values
-    .change
+  const change = whyRules(bill, undefined).find((item) => item.id === 'W5')
+    ?.values.change
   const rates = seasonalRates(bill)
   const shift = rates.length > 0 && rates.every((row) => row.gap > 0)
   const exports = bill.exports

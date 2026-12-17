@@ -2,30 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseBill } from '../bill/parseBill.ts'
 import { textOf } from '../bill/samples.mjs'
-import { analysis } from '../contracts/analysis.ts'
-import { billInsights, reportFor } from './report.ts'
+import { reportFor } from './report.ts'
 
 const bill = parseBill(textOf('noSolar'))
-test('W5 compares daily readings at the threshold in either direction', () => {
-  const insights = (lastYear, thisYear) =>
-    analysis.parse({
-      insights: billInsights({ ...bill, dailyUse: { lastYear, thisYear } }),
-    }).insights
-  for (const [old, now] of [
-    [100, 95],
-    [100, 105],
-  ])
-    assert.equal(insights(old, now)[0].values.change, (now - old) / old)
-  for (const [old, now] of [
-    [100, 96],
-    [100, 104],
-    [0, 12],
-    [10, -2],
-  ])
-    assert.deepEqual(insights(old, now), [])
-  assert.deepEqual(billInsights({ ...bill, dailyUse: undefined }), [])
-})
-
 test('Prices never mix seasons or substitute a missing supplier price', () => {
   const row = (season, period, delivery) => ({
     season,

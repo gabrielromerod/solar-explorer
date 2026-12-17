@@ -4,7 +4,7 @@ import {
   analysisPath,
   analysisRequest,
 } from '../shared/contracts/analysis.ts'
-import { billInsights } from '../shared/insights/report.ts'
+import { analyze } from '../shared/insights/analyze.ts'
 import { visitorOf } from './account.ts'
 import { AppError } from './errors.ts'
 import { guests } from './store.ts'
@@ -23,6 +23,6 @@ analyses.post(
       )
     const visitor = await visitorOf(req, res)
     if (visitor.kind === 'guest') await guests.claim(visitor, input.data.bill)
-    res.json(analysis.parse({ insights: billInsights(input.data.bill) }))
+    res.json(analysis.parse({ insights: analyze(input.data) }))
   },
 )

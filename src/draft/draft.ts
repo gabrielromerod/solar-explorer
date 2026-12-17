@@ -4,16 +4,17 @@ import {
   homeLocation,
   type Approval,
   type Habits,
+  type HomeAnswers,
   type PanelEstimate,
   type Position,
   type SavedHome,
-  type SolarProgram,
 } from '../../shared/contracts/home.ts'
 import { billReading, type BillReading } from '../../shared/contracts/bill.ts'
 import {
-  decideProgram,
+  hasPanels,
   noApproval,
   noHabits,
+  programFor,
 } from '../../shared/insights/nem.ts'
 import { samePlace } from '../homes/samePlace.ts'
 
@@ -179,14 +180,14 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
   }
 }
 
-/** Whether this home has panels, as far as the answers say. */
-export const hasSolar = (draft: Draft) =>
-  draft.hasPanels !== 'no' && draft.panelEstimate?.count !== 0
+export const hasSolar = (draft: Draft) => hasPanels(draft)
 
-/** The credit rules for this home. The bill wins over a remembered date. */
-export function programOf(draft: Draft): SolarProgram | null {
-  if (!hasSolar(draft)) return null
-  return draft.bill?.program
-    ? { version: draft.bill.program, decidedBy: 'bill' }
-    : decideProgram(draft.approval)
-}
+export const answersOf = (draft: Draft): HomeAnswers => ({
+  hasPanels: draft.hasPanels,
+  panelEstimate: draft.panelEstimate,
+  approval: draft.approval,
+  habits: draft.habits,
+})
+
+export const programOf = (draft: Draft) =>
+  programFor(draft.bill, answersOf(draft))

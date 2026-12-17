@@ -1,5 +1,10 @@
-import type { Approval, Habits, SolarProgram } from '../contracts/home.ts'
-import type { SolarVersion } from '../contracts/bill.ts'
+import type {
+  Approval,
+  Habits,
+  HomeAnswers,
+  SolarProgram,
+} from '../contracts/home.ts'
+import type { BillReading, SolarVersion } from '../contracts/bill.ts'
 
 export const noApproval: Approval = {
   approved: null,
@@ -42,4 +47,22 @@ export function decideProgram(answers: Approval): SolarProgram | null {
   // Panels are older than the move, so an early move means early panels.
   if (!movedInFirst && livedHereSince === 'before-2017') return known('nem1')
   return { version: 'nem2', decidedBy: 'assumed' }
+}
+
+/** Whether a home has panels, as far as the answers say. */
+export const hasPanels = ({
+  hasPanels,
+  panelEstimate,
+}: Pick<HomeAnswers, 'hasPanels' | 'panelEstimate'>) =>
+  hasPanels !== 'no' && panelEstimate?.count !== 0
+
+/** The credit rules for a home. The bill wins over a remembered date. */
+export function programFor(
+  bill: BillReading | null,
+  answers: HomeAnswers,
+): SolarProgram | null {
+  if (!hasPanels(answers)) return null
+  return bill?.program
+    ? { version: bill.program, decidedBy: 'bill' }
+    : decideProgram(answers.approval)
 }

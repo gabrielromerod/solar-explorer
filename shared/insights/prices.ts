@@ -57,6 +57,19 @@ function rateFor(time: LocalTime, plan: TimePlan) {
     : rate('off-peak', winter.night)
 }
 
+/** Summer weekdays, summer weekends with holidays, and winter days. */
+export type DayKind = 'weekday' | 'weekend' | 'winter'
+
+export function dayKind(date: Date): DayKind {
+  const month = date.getUTCMonth() + 1
+  if (seasonOf(month) === 'winter') return 'winter'
+  const day = date.getUTCDate()
+  const weekday = date.getUTCDay()
+  return isWeekendPrice({ month, day, weekday, hour: 0 })
+    ? 'weekend'
+    : 'weekday'
+}
+
 /** SCE's price period and full price, in dollars per kWh, at a moment. */
 export const rateAt = (date: Date, plan: TimePlan = 'TOU-D-4-9PM') =>
   rateFor(californiaTime(date), plan)
