@@ -135,6 +135,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         placeId: action.found?.placeId ?? null,
         center: action.found?.center ?? null,
         locatedAt: action.found ? next.savedAt : null,
+        panelEstimate: moved ? undefined : draft.panelEstimate,
         panelCount: moved ? null : draft.panelCount,
       }
     }
@@ -142,17 +143,24 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return next
     case 'panels':
       return action.hasPanels === 'no'
-        ? { ...next, hasPanels: 'no', panelCount: null, approval: noApproval }
+        ? {
+            ...next,
+            hasPanels: 'no',
+            panelEstimate: undefined,
+            panelCount: null,
+            approval: noApproval,
+          }
         : { ...next, hasPanels: action.hasPanels }
     case 'roof':
       return {
         ...next,
         center: action.center,
+        panelEstimate: undefined,
         locatedAt: draft.locatedAt ?? next.savedAt,
         panelCount: null,
       }
     case 'count':
-      return { ...next, panelCount: action.count }
+      return { ...next, panelEstimate: undefined, panelCount: action.count }
     case 'approval': {
       const restart =
         action.answers.approved !== undefined &&

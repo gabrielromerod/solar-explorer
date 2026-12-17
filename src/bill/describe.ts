@@ -28,3 +28,7 @@ export function billUse({ imports, net }: BillReading) {
   if (net !== undefined)
     return { label: 'Bought minus sent', value: Math.round(net) + ' kWh' }
 }
+
+export const cents = (price: number) => (price * 100).toFixed(1) + '¢'
+export const kwh = (value: number) =>
+  value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' kWh'

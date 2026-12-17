@@ -63,7 +63,13 @@ async function saveOnce(draft: Draft, bill: BillReading, address: string) {
   const details = {
     address,
     placeId: draft.placeId ?? undefined,
-    answers: { hasPanels, panelCount, approval, habits },
+    answers: {
+      hasPanels,
+      panelEstimate: draft.panelEstimate,
+      panelCount,
+      approval,
+      habits,
+    },
   }
   let home: SavedHome | undefined
   if (!saved) {

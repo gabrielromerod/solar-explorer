@@ -25,7 +25,7 @@ function isDone(draft: Draft, step: Step) {
     case 'address':
       return draft.address !== null && draft.hasPanels !== null
     case 'roof':
-      return draft.panelCount !== null
+      return draft.panelCount !== null || draft.panelEstimate !== undefined
     case 'solar':
       return programOf(draft) !== null
     case 'habits':

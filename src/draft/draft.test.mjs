@@ -248,3 +248,29 @@ test('The place Google found is kept, and cleared by a new address', () => {
   assert.equal(later.placeId, 'place')
   assert.equal(later.panelCount, 18)
 })
+
+test('A saved estimate opens the report without confirming the count', () => {
+  const draft = reduceDraft(emptyDraft(), {
+    type: 'open',
+    home: {
+      id: crypto.randomUUID(),
+      address: confirm.address,
+      revision: 2,
+      bills: [bill(true, 'nem2').bill],
+      answers: {
+        hasPanels: 'yes',
+        panelEstimate: 23,
+        panelCount: null,
+        habits: { ...emptyDraft().habits, ev: 'no', battery: false },
+      },
+    },
+  })
+  assert.equal(nextStep(draft), 'summary')
+  assert.equal(draft.panelCount, null)
+  assert.equal(draft.panelEstimate, 23)
+  assert.equal(reduceDraft(draft, count(24)).panelEstimate, undefined)
+  assert.equal(
+    reduceDraft(draft, { ...confirm, address: '2 Other Street' }).panelEstimate,
+    undefined,
+  )
+})

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDraft } from '../draft/useDraft'
 import { priceNow } from '../../shared/insights/prices'
 
 const cents = (price: number) => Math.round(price * 100) + '¢'
@@ -12,15 +13,26 @@ export default function PriceNow() {
     const timer = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(timer)
   }, [])
-  const { price, next, from } = priceNow(now)
+  const [{ bill }] = useDraft()
+  if (
+    bill &&
+    (bill.community || bill.discounted || !bill.plan || bill.plan === 'D')
+  )
+    return bill.plan ? (
+      <p className="price">
+        <strong>{bill.plan}</strong>
+      </p>
+    ) : null
+  const plan = bill?.plan ?? 'TOU-D-4-9PM'
+  const { price, next, from } = priceNow(now, plan === 'D' ? undefined : plan)
   return (
     <p className="price">
       <strong>
         {cents(price)} <span className="roomy">per kWh </span>now
       </strong>
       <span className="roomy">
-        {from !== null && `${cents(next)} from ${clock(from)} on `}SCE’s 4–9 pm
-        plan
+        {from !== null && `${cents(next)} from ${clock(from)} on `}
+        {plan}
       </span>
     </p>
   )

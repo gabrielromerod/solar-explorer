@@ -72,6 +72,7 @@ function explain(roof: RoofResult | undefined, failure: string | undefined) {
 export default function Roof() {
   const { draft, dispatch, finish, editing, progress } = useStep('roof')
   const [mapFailed, setMapFailed] = useState(false)
+  const [editedCount, setEditedCount] = useState<number | null>(null)
   const [seen, setSeen] = useState(false)
   const pointed = useRef<Position>(null)
   const [confirmed, setConfirmed] = useState(draft.panelCount !== null)
@@ -197,13 +198,18 @@ export default function Roof() {
 
   const { title, intro } = explain(roof, check.error?.message)
   const estimate = roof?.status === 'found' ? roof.estimatedCount : null
-  const count = draft.panelCount || estimate
+  const count =
+    editedCount ?? (draft.panelCount || draft.panelEstimate || estimate)
   const month = draft.bill && Number(billMonth(draft.bill).slice(5))
   return (
     <Screen
-      title={title}
+      title={draft.panelEstimate ? 'Check your panel estimate' : title}
       tab="Your panels"
-      intro={intro}
+      intro={
+        draft.panelEstimate
+          ? 'This is a saved estimate. Confirm only if you know the count.'
+          : intro
+      }
       house={picture}
       progress={progress}
     >
@@ -220,7 +226,7 @@ export default function Roof() {
           min={1}
           max={200}
           value={count}
-          onChange={(value) => dispatch({ type: 'count', count: value })}
+          onChange={setEditedCount}
         />
         {solar.data && count && month && (
           <p>
@@ -258,6 +264,7 @@ export default function Roof() {
               type="button"
               className="quiet"
               onClick={() => {
+                setEditedCount(null)
                 setConfirmed(false)
                 setAsked(false)
               }}

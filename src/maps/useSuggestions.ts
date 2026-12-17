@@ -9,7 +9,7 @@ const shortest = 4
 export function useSuggestions(text: string) {
   const places = useMapsLibrary('places')
   const [found, setFound] = useState<{ text: string; list: string[] }>()
-  // Google bills the searches that lead to one address as a session.
+  // Geocoding does not complete a Places session. Budget for each request.
   const session = useRef<google.maps.places.AutocompleteSessionToken>(null)
   const input = text.trim()
   const ready = places !== null && input.length >= shortest
@@ -46,7 +46,7 @@ export function useSuggestions(text: string) {
   }, [places, ready, input])
 
   return {
-    list: ready ? (found?.list ?? []) : [],
+    list: ready && found?.text === input ? found.list : [],
     endSession: () => {
       session.current = null
     },

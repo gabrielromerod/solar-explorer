@@ -1,7 +1,7 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink } from 'react-router'
 import { routes } from '../../shared/routes'
-import { billDates, billUse } from '../bill/describe'
+import { billDates, billUse, cents, kwh } from '../bill/describe'
 import { hasSolar, programOf } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
 import { SaveStatus } from '../homes/HomeSync'
@@ -12,15 +12,8 @@ import House, { type Callout } from '../ui/House'
 import { partsOf } from '../ui/parts'
 import Icon, { type IconName } from '../ui/Icon'
 import Screen from '../ui/Screen'
-import DayStrip from './DayStrip'
-import {
-  battery,
-  billChange,
-  changes,
-  evening,
-  solarMade,
-  solarUse,
-} from './sample'
+import { reportFor } from '../../shared/insights/report'
+import { Bars, Evidence, History, RateChart } from './ReportCharts'
 
 type Row = { title: string; value: string }
 
@@ -52,13 +45,14 @@ function Frame({
   const { account } = useSession()
   const [now] = useState(() => new Date())
   const answers = useAnswers(view)
-  const callouts: Callout[] = [
-    {
+  const plan = draft.bill?.plan
+  const callouts: Callout[] = []
+  if (plan && plan !== 'D' && !draft.bill?.community && !draft.bill?.discounted)
+    callouts.push({
       at: 'grid',
-      value: Math.round(priceNow(now).price * 100) + '¢',
+      value: Math.round(priceNow(now, plan).price * 100) + '¢',
       label: 'SCE, now',
-    },
-  ]
+    })
   for (const { to, spot } of answers) if (spot) callouts.push({ ...spot, to })
   return (
     <Screen
@@ -163,11 +157,18 @@ function useAnswers(view: SummaryView) {
     answers.push({
       icon: 'panels',
       name: 'Solar panels',
-      value: panelCount || 'None',
+      value:
+        panelCount ||
+        (draft.panelEstimate ? draft.panelEstimate + ' estimated' : 'None'),
       to: editLink('roof', view),
-      spot: panelCount
-        ? { at: 'panels', value: String(panelCount), label: 'Panels' }
-        : undefined,
+      spot:
+        panelCount || draft.panelEstimate
+          ? {
+              at: 'panels',
+              value: String(panelCount ?? draft.panelEstimate),
+              label: draft.panelEstimate ? 'Est. panels' : 'Panels',
+            }
+          : undefined,
     })
   if (program)
     answers.push({
@@ -191,7 +192,14 @@ function useAnswers(view: SummaryView) {
     {
       icon: 'car',
       name: 'Electric car',
-      value: ev === 'yes' ? 'Yes' : ev === 'planning' ? 'Planning to' : 'No',
+      value:
+        ev === null
+          ? 'Unknown'
+          : ev === 'yes'
+            ? 'Yes'
+            : ev === 'planning'
+              ? 'Planning to'
+              : 'No',
       to,
       spot:
         ev === 'yes' || ev === 'planning'
@@ -207,7 +215,7 @@ function useAnswers(view: SummaryView) {
     answers.push({
       icon: 'battery',
       name: 'Home battery',
-      value: battery ? 'Yes' : 'No',
+      value: battery === null ? 'Unknown' : battery ? 'Yes' : 'No',
       to,
       spot: battery
         ? { at: 'battery', value: 'Installed', label: 'Battery' }
@@ -266,127 +274,194 @@ export function YourHome() {
 
 export function Today() {
   const [draft] = useDraft()
-  const solar = hasSolar(draft)
+  const { bill } = draft
+  if (!bill) return <Navigate replace to={routes.bill} />
+  const { evening, hours, advice, rates, change } = reportFor(bill)
   return (
     <Frame
       view="today"
-      title="You used less and paid more. Here’s why."
-      intro="Using 35 fewer kWh saved about $14. Using more from 4 to 9 pm cost about $24."
+      title={
+        evening
+          ? `${Math.round(evening.share * 100)}% of grid purchases at ${hours}`
+          : 'Your electricity at a glance'
+      }
+      intro={
+        evening
+          ? `${kwh(evening.kwh)} of ${kwh(evening.bought)}. ${billDates(bill)}.`
+          : billDates(bill)
+      }
     >
+      <RateChart bill={bill} />
       <section>
-        <h2>Two changes worth about $18 a month</h2>
-        <ul className="savings" role="list">
-          {changes.map(({ icon, title, how, dollars }) => (
-            <li key={title}>
-              <Icon name={icon} />
-              <span>
-                <strong>{title}</strong>
-                <small>{how}</small>
-              </span>
-              <span className="tag">
-                <b>
-                  <sup>$</sup>
-                  {dollars}
-                </b>{' '}
-                <small>a month</small>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <h2>{advice ? 'Your next step' : 'Your daily average'}</h2>
+        {advice && <p>{advice}</p>}
+        {advice && (
+          <p>
+            At noon vs. 6 pm, each kWh costs{' '}
+            {rates
+              .map(({ gap, season }) => cents(gap) + ' less in ' + season)
+              .join(' and ')}
+            .
+          </p>
+        )}
+        {change !== undefined && bill.dailyUse ? (
+          <p>
+            Daily {bill.solar ? 'net ' : ''}use was{' '}
+            {Math.round(Math.abs(change) * 100)}%{' '}
+            {change < 0 ? 'lower' : 'higher'} than a year ago.
+          </p>
+        ) : (
+          !advice && (
+            <p>
+              {bill.dailyUse
+                ? `${bill.dailyUse.thisYear} kWh a day this period.`
+                : 'This bill doesn’t show a daily comparison.'}
+            </p>
+          )
+        )}
       </section>
-      <section>
-        <h2>
-          {solar ? '5 pm: top price, fading solar' : '5 pm: you pay the most'}
-        </h2>
-        <DayStrip solar={solar} />
-      </section>
-      <div className="actions">
-        <Link className="action" to={routes.upgrades}>
-          See if a battery pays off
-        </Link>
-      </div>
     </Frame>
   )
 }
 
 export function YourBill() {
-  const [draft] = useDraft()
-  const { bill } = draft
-  const use = bill && billUse(bill)
-  const read: Row[] = [
-    { title: 'Dates', value: bill ? billDates(bill) : '' },
-    { title: 'Plan', value: bill?.plan ?? '' },
+  const [{ bill }] = useDraft()
+  if (!bill) return <Navigate replace to={routes.bill} />
+  const { net } = reportFor(bill)
+  const use = billUse(bill)
+  const rows: Row[] = [
+    { title: 'Dates', value: billDates(bill) },
+    { title: 'Plan', value: bill.plan ?? '' },
     { title: use?.label ?? '', value: use?.value ?? '' },
     {
-      title: 'Sent to SCE',
-      value: bill?.exports ? Math.round(bill.exports) + ' kWh' : '',
-    },
-    {
-      title: 'Amount due',
-      value:
-        bill?.amountDue === undefined ? '' : '$' + bill.amountDue.toFixed(2),
+      title: 'Sent to grid',
+      value: bill.exports === undefined ? '' : kwh(bill.exports),
     },
   ].filter((row) => row.value)
   return (
     <Frame
       view="bill"
-      title="Your evening use raised this bill"
-      intro="Only 38% of your electricity was used from 4 to 9 pm, but it made up 52% of your energy cost."
+      title={
+        bill.amountDue === undefined
+          ? 'Your grid use'
+          : '$' + bill.amountDue.toFixed(2) + ' due'
+      }
+      intro={
+        net === undefined
+          ? 'From your SCE statement.'
+          : net === 0
+            ? 'Grid purchases and exports balanced.'
+            : `You ${net > 0 ? 'bought' : 'sent'} ${kwh(Math.abs(net))} more than you ${net > 0 ? 'sent' : 'bought'}.`
+      }
     >
       <section>
-        <h2>From 4 to 9 pm</h2>
-        <dl className="bars">
-          <div style={{ '--share': evening.use + '%' } as CSSProperties}>
-            <dt>Your electricity</dt>
-            <dd>{evening.use}%</dd>
-          </div>
-          <div
-            className="peak"
-            style={{ '--share': evening.cost + '%' } as CSSProperties}
-          >
-            <dt>Your energy cost</dt>
-            <dd>{evening.cost}%</dd>
-          </div>
-        </dl>
+        <h2>On your SCE statement</h2>
+        <Rows rows={rows} />
       </section>
-      <section>
-        <h2>What changed since last month</h2>
-        <Rows rows={billChange} />
-      </section>
-      {read.length > 0 && (
-        <section className="tall">
-          <h2>What we read from your bill</h2>
-          <Rows rows={read} />
-        </section>
-      )}
+      <History bill={bill} />
     </Frame>
   )
 }
 
 export function YourSolar() {
   const [draft] = useDraft()
-  if (!hasSolar(draft)) return <Navigate replace to={routes.today} />
+  const { bill } = draft
+  if (!bill || !hasSolar(draft)) return <Navigate replace to={routes.today} />
+  const { imports, exports } = bill
+  const { net, credits } = reportFor(bill)
+  const rows =
+    imports === undefined || exports === undefined
+      ? []
+      : [
+          {
+            label: 'Bought from grid',
+            value: imports,
+            display: kwh(imports),
+            highlight: true,
+          },
+          { label: 'Sent to grid', value: exports, display: kwh(exports) },
+        ]
   return (
     <Frame
       view="solar"
-      title="Your home used most of its solar first"
-      intro="Your panels made about 780 kWh. SCE only saw the 270 kWh you sent, so your bill doesn’t show the rest."
+      title={
+        exports === undefined
+          ? 'Your solar exports'
+          : `You sent ${kwh(exports)} to the grid`
+      }
+      intro="The meter can’t see solar power you used at home. Exports are only the surplus."
     >
-      <section className="wide">
-        <h2>Where your solar went</h2>
-        <p className="total">
-          <b>{solarMade}</b> kWh made by your panels
+      <section>
+        <h2>Grid exchange</h2>
+        {rows.length ? (
+          <Bars rows={rows} />
+        ) : (
+          <p>The bill doesn’t separate purchases and exports.</p>
+        )}
+        {net !== undefined && <p>Net electricity: {kwh(net)}</p>}
+      </section>
+      <section>
+        <h2>What your credits cover</h2>
+        <p>
+          {bill.exportCredit !== undefined
+            ? `Your average export credit was ${cents(bill.exportCredit)} per kWh.`
+            : bill.program === 'nem2'
+              ? 'SCE offsets energy by time period. Some fees still apply to every kWh you buy.'
+              : 'This bill doesn’t list a single price for solar exports.'}
         </p>
-        <ul className="flow" role="list">
-          {solarUse.map(({ icon, title, kwh }) => (
-            <li key={title}>
-              <Icon name={icon} />
-              <b>{Math.round((kwh / solarMade) * 100)}%</b>
-              <span>{title}</span>
-              <span>{kwh} kWh</span>
-            </li>
+        {credits.length === 1 &&
+          credits.map((credit) => (
+            <p key={credit.period}>
+              <strong>${credit.total.toFixed(2)} credit</strong> for{' '}
+              {kwh(credit.kwh)} of net exports during {credit.season}{' '}
+              {credit.period} hours.
+            </p>
           ))}
-        </ul>
+        {draft.panelEstimate && (
+          <p>
+            {draft.panelEstimate} panels estimated. Meter readings are
+            independent of this count.
+          </p>
+        )}
+        <Evidence>
+          <p>
+            {billDates(bill)}. We use the consumption and net generation columns
+            on your SCE bill. Net electricity is purchases minus exports.
+          </p>
+          {credits.map((credit) => (
+            <p key={credit.season + credit.period}>
+              {credit.season} {credit.period}: ${credit.delivery.toFixed(2)}{' '}
+              delivery + ${credit.generation.toFixed(2)} generation for{' '}
+              {kwh(credit.kwh)} of net exports. Other exports already offset
+              purchases within their time periods.
+            </p>
+          ))}
+          {bill.periods.length > 0 && (
+            <table>
+              <caption>Meter readings in kWh</caption>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Bought</th>
+                  <th>Sent</th>
+                  <th>Net</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bill.periods.map((r, i) => (
+                  <tr key={i}>
+                    <th scope="row">
+                      {r.season} {r.period}
+                    </th>
+                    <td>{r.imports ?? '—'}</td>
+                    <td>{r.exports ?? '—'}</td>
+                    <td>{r.net ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Evidence>
       </section>
     </Frame>
   )
@@ -394,50 +469,20 @@ export function YourSolar() {
 
 export function Upgrades() {
   const [draft] = useDraft()
-  const solar = hasSolar(draft)
   return (
     <Frame
       view="upgrades"
-      title="A battery wouldn’t pay for itself here"
-      intro={
-        solar
-          ? 'SCE already credits most of the solar you send back, so storing it saves little.'
-          : 'Without panels, a battery can only save the gap between cheap and expensive hours.'
-      }
+      title="Would a battery help?"
+      intro="A bill alone can’t tell us whether a battery would pay for itself."
     >
       <section className="wide">
-        <h2>Add a battery</h2>
-        <p className="verdict">
-          <b>
-            {(solar ? battery.solar : battery.noSolar)[0]![2]!.split(' ')[0]}
-          </b>
-          <span>behind after 15 years, if you pay cash</span>
+        <h2>What to compare</h2>
+        <p>
+          {hasSolar(draft)
+            ? 'Compare the value of solar credits you would give up with the cost of evening power a battery could replace.'
+            : 'Compare the cost of charging off peak with what you pay during peak hours.'}{' '}
+          Include installation costs and energy lost during charging.
         </p>
-        <div className="scroll" role="region" aria-label="Battery" tabIndex={0}>
-          <table>
-            <caption>Where you would stand after paying for it</caption>
-            <thead>
-              <tr>
-                <th scope="col">Payment</th>
-                <th scope="col">10 years</th>
-                <th scope="col">15 years</th>
-                <th scope="col">20 years</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(solar ? battery.solar : battery.noSolar).map(
-                ([payment, ...results]) => (
-                  <tr key={payment}>
-                    <th scope="row">{payment}</th>
-                    {results.map((result, index) => (
-                      <td key={index}>{result}</td>
-                    ))}
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
       </section>
     </Frame>
   )

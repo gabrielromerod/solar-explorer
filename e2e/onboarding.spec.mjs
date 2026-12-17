@@ -330,6 +330,7 @@ test('Address suggestions work with a keyboard', async ({ page }) => {
   await field.press('Escape')
   await expect(options).toHaveCount(0)
   await field.press('5')
+  expect(await options.filter({ hasText: '1200 Main St' }).count()).toBe(0)
   await field.press('Backspace')
   await expect(options).toHaveCount(2)
   await field.press('ArrowDown')

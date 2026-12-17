@@ -14,6 +14,7 @@ type Charge = {
   kwh: number
   price: number
   amount: number
+  inferredAmount?: boolean
   season?: Season
   period?: RatePeriod
   side: Side
@@ -146,6 +147,7 @@ function readSupply(text: string, delivery: Charge[]): Charge[] {
       label: period,
       kwh,
       price,
+      inferredAmount: !total,
       amount: total ? signed(sign, total) : kwh * price,
       season,
       period,
@@ -215,6 +217,23 @@ export function summarizeCharges(
         net: sum(delivery.length ? delivery : generation, 'kwh'),
         delivery: averagePrice(delivery),
         generation: averagePrice(generation),
+        ...(delivery.length &&
+        generation.length &&
+        lines.every(
+          (line) =>
+            line.kwh < 0 &&
+            line.amount < 0 &&
+            !line.inferredAmount &&
+            Math.abs(line.amount - line.kwh * line.price) <=
+              0.02 + Math.abs(line.kwh) * 0.00001,
+        )
+          ? {
+              netCredits: {
+                delivery: -sum(delivery, 'amount'),
+                generation: -sum(generation, 'amount'),
+              },
+            }
+          : {}),
       }
     },
   )

@@ -60,6 +60,7 @@ export type Habits = z.infer<typeof habitsSchema>
 /** Everything the person told us about the home. Null means not answered. */
 export const homeAnswers = z.strictObject({
   hasPanels: z.enum(['yes', 'no', 'unsure']).nullable(),
+  panelEstimate: z.int().min(1).max(200).optional(),
   panelCount: z.int().min(0).max(200).nullable(),
   approval: approvalSchema,
   habits: habitsSchema,

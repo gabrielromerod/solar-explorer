@@ -40,6 +40,13 @@ export const billPeriod = z.strictObject({
   net: netKwh.optional(),
   delivery: price.optional(),
   generation: price.optional(),
+  /** Credits printed for a net-export period, in dollars, before adjustments. */
+  netCredits: z
+    .strictObject({
+      delivery: dollars.nonnegative(),
+      generation: dollars.nonnegative(),
+    })
+    .optional(),
 })
 export type BillPeriod = z.infer<typeof billPeriod>
 
