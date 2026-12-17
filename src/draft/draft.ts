@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import {
   homeAnswers,
+  homeLocation,
   type Approval,
   type Habits,
+  type Position,
   type SavedHome,
   type SolarProgram,
 } from '../../shared/contracts/home.ts'
@@ -12,6 +14,7 @@ import {
   noApproval,
   noHabits,
 } from '../../shared/insights/nem.ts'
+import { samePlace } from '../homes/samePlace.ts'
 
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
@@ -26,6 +29,9 @@ export const draftSchema = z.strictObject({
   bill: billReading.nullable(),
   /** The address the person confirmed. */
   address: z.string().max(200).nullable(),
+  /** Where Google found it. Null when the person went on without a map. */
+  placeId: homeLocation.shape.placeId.nullable().default(null),
+  center: homeLocation.shape.center.nullable().default(null),
   /** A different address being typed, or null to use the one on the bill. */
   typedAddress: z.string().max(200).nullable(),
   ...homeAnswers.shape,
@@ -41,6 +47,8 @@ export const emptyDraft = (): Draft => ({
   saved: null,
   bill: null,
   address: null,
+  placeId: null,
+  center: null,
   typedAddress: null,
   hasPanels: null,
   panelCount: null,
@@ -52,7 +60,11 @@ export const emptyDraft = (): Draft => ({
 export type DraftAction =
   | { type: 'bill'; bill: BillReading }
   | { type: 'type-address'; text: string | null }
-  | { type: 'address'; address: string }
+  | {
+      type: 'address'
+      address: string
+      found?: { placeId: string; center: Position }
+    }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
   | { type: 'count'; count: number }
   | { type: 'approval'; answers: Partial<Approval> }
@@ -62,12 +74,9 @@ export type DraftAction =
   | { type: 'open'; home: SavedHome; bill?: BillReading }
   | { type: 'reset' }
 
-export const sameAddress = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase()
-
 /** Turns a saved home back into a draft, showing one of its bills. */
 function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
-  const { id, revision, address, answers } = home
+  const { id, revision, address, placeId, center, answers } = home
   // Panels added since the last bill still need to be counted.
   const added =
     bill?.solar && (answers.hasPanels === 'no' || answers.panelCount === 0)
@@ -76,6 +85,8 @@ function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
     homeId: id,
     bill,
     address,
+    placeId: placeId ?? null,
+    center: center ?? null,
     ...answers,
     ...(added && { hasPanels: 'yes', panelCount: null }),
     habitsConfirmed: true,
@@ -113,10 +124,12 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return { ...next, typedAddress: action.text }
     case 'address': {
       const moved =
-        draft.address !== null && !sameAddress(draft.address, action.address)
+        draft.address !== null && !samePlace(draft.address, action.address)
       return {
         ...next,
         address: action.address.trim(),
+        placeId: action.found?.placeId ?? null,
+        center: action.found?.center ?? null,
         panelCount: moved ? null : draft.panelCount,
       }
     }

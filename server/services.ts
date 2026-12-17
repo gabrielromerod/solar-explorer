@@ -8,7 +8,7 @@ import {
 import {
   addressPath,
   addressRequest,
-  homeLocation,
+  addressResult,
 } from '../shared/contracts/home.ts'
 import {
   production,
@@ -19,6 +19,7 @@ import { roofPath, roofRequest, roofResult } from '../shared/contracts/roof.ts'
 import { visitorOf } from './account.ts'
 import { AppError } from './errors.ts'
 import { google, photoReader, pvwatts } from './providers.ts'
+import { inSceArea } from './serviceArea.ts'
 import { limits } from './store.ts'
 
 /** Endpoints that call a provider. Each uses one of the visitor's tries. */
@@ -46,7 +47,8 @@ services.post(addressPath, async (req, res) => {
   if (!google.available)
     throw new AppError('service_unavailable', { message: unavailable.address })
   await limits.spend('address', await visitorOf(req, res))
-  res.json(homeLocation.parse(await google.locate(input.data.address)))
+  const home = await google.locate(input.data.address)
+  res.json(addressResult.parse({ ...home, inSceArea: inSceArea(home.center) }))
 })
 
 services.post(roofPath, async (req, res) => {

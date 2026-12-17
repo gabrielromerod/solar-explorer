@@ -1,5 +1,9 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { sameAddress } from '../draft/draft'
+import { addressPath, addressResult } from '../../shared/contracts/home'
+import { api } from '../api'
+import { samePlace } from '../homes/samePlace'
+import AddressField from '../maps/AddressField'
 import Choices from '../ui/Choices'
 import House from '../ui/House'
 import { partsOf } from '../ui/parts'
@@ -22,7 +26,40 @@ export default function Address() {
     draft.panelCount !== null &&
     draft.address !== null &&
     address.trim() !== '' &&
-    !sameAddress(draft.address, address)
+    !samePlace(draft.address, address)
+
+  const lookup = useMutation({
+    mutationFn: (text: string) =>
+      api.request(addressPath, addressResult, { body: { address: text } }),
+  })
+  const { data: found, error } = lookup
+  // A bill from SCE is better proof than the map, so only a typed one is checked.
+  const outside = typing && found?.inSceArea === false
+
+  function change(text: string | null) {
+    lookup.reset()
+    dispatch({ type: 'type-address', text })
+  }
+  function submit() {
+    const known =
+      draft.address && draft.placeId && draft.center
+        ? { placeId: draft.placeId, center: draft.center }
+        : undefined
+    if (known && samePlace(draft.address!, address))
+      finish({ type: 'address', address: draft.address!, found: known })
+    else if (found) finish({ type: 'address', address: found.address, found })
+    else
+      lookup.mutate(address, {
+        onSuccess: (home) => {
+          if (typing && !home.inSceArea) return
+          finish({
+            type: 'address',
+            address: typing ? home.address : address,
+            found: home,
+          })
+        },
+      })
+  }
 
   return (
     <Screen
@@ -40,29 +77,10 @@ export default function Address() {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          finish({ type: 'address', address })
+          if (!lookup.isPending) submit()
         }}
       >
-        {typing && (
-          <div className="field">
-            <label htmlFor="address">Home address</label>
-            <input
-              id="address"
-              name="address"
-              autoComplete="street-address"
-              required
-              minLength={8}
-              maxLength={200}
-              value={address}
-              onChange={(event) =>
-                dispatch({
-                  type: 'type-address',
-                  text: event.currentTarget.value,
-                })
-              }
-            />
-          </div>
-        )}
+        {typing && <AddressField value={address} onChange={change} />}
         {!draft.bill?.solar && (
           <Choices
             legend="Do you have solar panels?"
@@ -82,30 +100,51 @@ export default function Address() {
               ? 'A new address clears your panel count. You’ll check the roof again.'
               : ''}
         </p>
+        <p role="alert" className="problem">
+          {error?.message}
+          {outside &&
+            (onBill
+              ? 'SCE may not serve this address. Check it, or use the one on your bill.'
+              : 'SCE may not serve this address. Check it before you continue.')}
+        </p>
         <div className="actions">
-          <button className="action">
-            {editing
-              ? 'Save and return'
-              : typing
-                ? 'Use this address'
-                : 'Yes, continue'}
+          <button className="action" disabled={lookup.isPending}>
+            {lookup.isPending
+              ? 'Finding your home…'
+              : outside
+                ? 'Use it anyway'
+                : error
+                  ? 'Try again'
+                  : editing
+                    ? 'Save and return'
+                    : typing
+                      ? 'Use this address'
+                      : 'Yes, continue'}
           </button>
+          {error && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity())
+                  finish({ type: 'address', address })
+              }}
+            >
+              Continue without a map
+            </button>
+          )}
           {typing ? (
             onBill && (
               <button
                 type="button"
                 className="quiet"
-                onClick={() => dispatch({ type: 'type-address', text: null })}
+                onClick={() => change(null)}
               >
                 Use the address on my bill
               </button>
             )
           ) : (
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => dispatch({ type: 'type-address', text: '' })}
-            >
+            <button type="button" className="quiet" onClick={() => change('')}>
               Use a different address
             </button>
           )}

@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 
 const { env } = process
 export const production = env.NODE_ENV === 'production'
+/** Where the built website is. Browser tests use their own build. */
+export const pagesFolder = env.PAGES_FOLDER || 'dist'
 export const appOrigin = new URL(env.BETTER_AUTH_URL || 'http://localhost:5173')
   .origin
 

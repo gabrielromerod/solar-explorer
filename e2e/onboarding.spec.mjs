@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { parseBill } from '../shared/bill/parseBill.ts'
 import { textOf } from '../shared/bill/samples.mjs'
 import { address, makeBills } from './bills.mjs'
+import { center, useGoogle } from './google.mjs'
 
 let bills
 const errors = new WeakMap()
@@ -17,6 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (message) => {
     if (blockedByPolicy.test(message.text())) failures.push(message.text())
   })
+  await useGoogle(page)
   await page.goto('/')
 })
 test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]))
@@ -39,6 +41,9 @@ const step = async (page) => {
   )
   return value / max
 }
+
+const draft = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('solar-explorer-draft')))
 
 /** Checks access rules, page scrolling, overflow and the one primary action rule. */
 async function audit(page) {
@@ -209,6 +214,89 @@ test('The date question always leads to an answer', async ({ page }) => {
   await expect(
     page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
   ).toBeVisible()
+})
+
+test('Address suggestions work with a keyboard', async ({ page }) => {
+  await upload(page, bills.nem2)
+  await click(page, 'Use a different address')
+  const field = page.getByRole('combobox', { name: 'Home address' })
+  await field.pressSequentially('1200')
+  const options = page.getByRole('option')
+  await expect(options).toHaveText([
+    '1200 Main St, Corona, CA',
+    '1200 Main St, Covina, CA',
+  ])
+  await expect(page.getByText('Google Maps', { exact: true })).toBeVisible()
+  await audit(page)
+  expect((await page.evaluate(() => window.searches)).at(-1)).toMatchObject({
+    includedRegionCodes: ['us'],
+    locationRestriction: { west: -120.294, north: 38.491 },
+  })
+  await field.press('Escape')
+  await expect(options).toHaveCount(0)
+  await field.press('5')
+  await field.press('Backspace')
+  await expect(options).toHaveCount(2)
+  await field.press('ArrowDown')
+  await field.press('ArrowDown')
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true')
+  await field.press('Enter')
+  await expect(field).toHaveValue('1200 Main St, Covina, CA')
+  await expect(options).toHaveCount(0)
+  await field.press('Enter')
+  await heading(page, 'Is this your roof?')
+  expect(await draft(page)).toMatchObject({
+    address: '1200 Main St, Covina, CA',
+    placeId: 'test-place',
+    center,
+  })
+})
+
+test('An address outside SCE’s area offers the one on the bill', async ({
+  page,
+}) => {
+  const answer = (response) =>
+    page.route('**/api/address', (route) => route.fulfill(response))
+  await upload(page, bills.nem2)
+  await answer({
+    json: {
+      address: '1 World Way, Los Angeles, CA 90045',
+      placeId: 'elsewhere',
+      center,
+      inSceArea: false,
+    },
+  })
+  await click(page, 'Use a different address')
+  await page.getByLabel('Home address').fill('1 World Way, Los Angeles')
+  await click(page, 'Use this address')
+  await expect(page.getByRole('alert')).toContainText(
+    'SCE may not serve this address',
+  )
+  await expect(
+    page.getByRole('button', { name: 'Use it anyway' }),
+  ).toBeVisible()
+  await audit(page)
+  await fits(page)
+  await click(page, 'Use the address on my bill')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  // A home that Google can't find still gets its report.
+  await answer({
+    status: 404,
+    json: {
+      code: 'not_found',
+      message: 'We couldn’t find that home.',
+      retryable: false,
+    },
+  })
+  await click(page, 'Yes, continue')
+  await expect(page.getByRole('alert')).toHaveText(
+    'We couldn’t find that home.',
+  )
+  await audit(page)
+  await fits(page)
+  await click(page, 'Continue without a map')
+  await expect(page).toHaveURL('/start/roof')
+  expect(await draft(page)).toMatchObject({ address, center: null })
 })
 
 test('Reload and Back keep every answer', async ({ page }) => {

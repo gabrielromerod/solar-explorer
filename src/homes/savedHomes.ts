@@ -52,9 +52,21 @@ export async function addToSavedHome(bill: BillReading, signal: AbortSignal) {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+const detailsOf = ({ address, placeId, center, answers }: SavedHome) => ({
+  address,
+  placeId,
+  center,
+  answers,
+})
+
 async function saveOnce(draft: Draft, bill: BillReading, address: string) {
   const { homeId, saved, hasPanels, panelCount, approval, habits } = draft
-  const answers = { hasPanels, panelCount, approval, habits }
+  const details = {
+    address,
+    placeId: draft.placeId ?? undefined,
+    center: draft.center ?? undefined,
+    answers: { hasPanels, panelCount, approval, habits },
+  }
   let home: SavedHome | undefined
   if (!saved) {
     // This home can already be in the account, from another device or tab.
@@ -63,11 +75,10 @@ async function saveOnce(draft: Draft, bill: BillReading, address: string) {
       homes.find(({ id }) => id === homeId) ??
       homes.find((each) => samePlace(each.address, address))
   }
-  if (!home || home.address !== address || !same(home.answers, answers))
+  if (!home || !same(detailsOf(home), details))
     home = await putHome(home?.id ?? homeId, {
       revision: home?.revision ?? saved?.revision ?? 0,
-      address,
-      answers,
+      ...details,
     })
   return home.bills.some((each) => same(each, bill))
     ? home

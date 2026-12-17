@@ -206,3 +206,27 @@ test('Blocked storage never breaks the flow', () => {
   assert.equal(loadDraft(blocked), null)
   assert.equal(saveDraft(blocked, draft), false)
 })
+
+test('The place Google found is kept, and cleared by a new address', () => {
+  const found = {
+    placeId: 'place',
+    center: { latitude: 33.87, longitude: -117.56 },
+  }
+  const full = '1 Test Way, Corona, CA 92882'
+  const counted = [
+    bill(true, 'nem2'),
+    { type: 'address', address: full, found },
+    count(18),
+  ].reduce(reduceDraft, emptyDraft())
+  assert.deepEqual(counted.center, found.center)
+  // Google writes the same home differently, so its panels stay.
+  const again = { type: 'address', address: '1 Test Wy, Corona, CA 92882-1234' }
+  assert.equal(reduceDraft(counted, again).panelCount, 18)
+  const moved = reduceDraft(counted, {
+    type: 'address',
+    address: '2 Other St, Corona, CA 92882',
+  })
+  assert.equal(moved.panelCount, null)
+  assert.equal(moved.center, null)
+  assert.equal(moved.placeId, null)
+})

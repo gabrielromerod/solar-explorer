@@ -16,6 +16,14 @@ export const addressRequest = z.strictObject({
   address: z.string().trim().min(5).max(200),
 })
 
+/** The rectangle around SCE's area, for address suggestions. */
+export const sceBounds = {
+  west: -120.294,
+  south: 33.163,
+  east: -114.131,
+  north: 38.491,
+} as const
+
 /** A building Google found for an address. */
 export const homeLocation = z.strictObject({
   address: z.string().trim().min(5).max(200),
@@ -23,6 +31,9 @@ export const homeLocation = z.strictObject({
   center: positionSchema,
 })
 export type HomeLocation = z.infer<typeof homeLocation>
+
+/** Utility outlines are approximate, so this can only be a warning. */
+export const addressResult = homeLocation.extend({ inSceArea: z.boolean() })
 
 export const era = z.enum(['before-2017', '2017-2023', 'after-2023'])
 
