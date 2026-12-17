@@ -1,4 +1,4 @@
-import { failures, notABill, sceOnly } from '../../shared/contracts/error.ts'
+import { failures, notABill, sceOnly } from '../contracts/error.ts'
 
 export type BillCheck = 'sce' | 'other-utility' | 'not-a-bill' | 'unreadable'
 

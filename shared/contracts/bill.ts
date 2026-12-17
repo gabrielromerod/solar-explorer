@@ -49,10 +49,3 @@ export const homeSchema = z.object({
   history: z.array(z.object({ month: z.string(), kwh: z.number() })),
 })
 export type Home = z.infer<typeof homeSchema>
-
-export const extractPath = '/api/bill/extract'
-export const documentRequest = z.union([
-  z.object({ pdf: z.base64().min(4).max(1333336) }),
-  z.object({ images: z.array(z.base64().min(4).max(2666668)).min(1).max(10) }),
-])
-export const billDraft = homeSchema.partial()

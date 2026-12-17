@@ -6,7 +6,7 @@ import { authBase, retiredPaths, routes } from '../shared/routes.ts'
 import { accounts } from './account.ts'
 import { analyses } from './analysis.ts'
 import { AppError, sendError, unknownPath } from './errors.ts'
-import { extraction } from './extraction.ts'
+import { services } from './services.ts'
 import { appOrigin, production } from './settings.ts'
 
 /** Refuses changes sent by a page on another site. */
@@ -55,7 +55,7 @@ export function createApp() {
   })
   accounts(app)
   app.use(analyses)
-  app.use(extraction)
+  app.use(services)
   app.use('/api', unknownPath)
   app.use(express.static('dist'))
   app.get(retiredPaths, (_req, res) => res.redirect(routes.bill))

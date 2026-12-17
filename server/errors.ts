@@ -47,10 +47,10 @@ export const sendError: ErrorRequestHandler = (error, req, res, next) => {
   const { status, retryable } = failures[failure.code]
   if (status >= 500) {
     // Request bodies hold bills, so only the cause is logged.
-    const cause = failure.cause ?? failure
+    const { cause } = failure
     console.error(
       `${req.method} ${req.path}: ${failure.code}`,
-      cause instanceof Error ? (cause.stack ?? cause.message) : cause,
+      cause instanceof Error ? cause.stack : (cause ?? failure.message),
     )
   }
   if (res.headersSent) return next(error)

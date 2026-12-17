@@ -13,6 +13,7 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     BETTER_AUTH_URL: origin,
     RESEND_API_KEY: '',
     MAIL_FROM: '',
+    OPENAI_API_KEY: '',
   })
   const { createApp } = await import('./app.ts')
   const { closeDatabase } = await import('./store.ts')
@@ -50,10 +51,25 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     await failure(profilePath, { ...post({ origin }), method: 'PUT' }),
     [401, 'signed_out'],
   )
-  assert.deepEqual(await failure('/api/bill/extract', post({ origin }, '{')), [
+  assert.deepEqual(await failure('/api/bills/photo', post({ origin }, '{')), [
     400,
     'invalid_request',
   ])
+
+  assert.deepEqual(
+    await failure(
+      '/api/bills/photo',
+      post({ origin }, JSON.stringify({ images: ['/9j/AA=='] })),
+    ),
+    [503, 'service_unavailable'],
+  )
+  assert.deepEqual(
+    await failure(
+      '/api/analysis',
+      post({ origin }, JSON.stringify({ bill: { issuer: 'PG&E' } })),
+    ),
+    [422, 'not_sce_bill'],
+  )
 
   const logged = t.mock.method(console, 'error', () => {})
   const sent = {}

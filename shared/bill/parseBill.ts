@@ -4,8 +4,8 @@ import {
   type BillReading,
   type PlanId,
   type Season,
-} from '../../shared/contracts/reading.ts'
-import { seasonOf } from '../../shared/insights/prices.ts'
+} from '../contracts/reading.ts'
+import { seasonOf } from '../insights/prices.ts'
 import { summarizeCharges, toNumber } from './charges.ts'
 
 /** Turns 07/31/26 into 2026-07-31. */

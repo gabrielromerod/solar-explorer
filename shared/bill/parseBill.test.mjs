@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { inspectBill } from './billFiles.ts'
+import { inspectBill } from '../../src/bill/billFiles.ts'
 import { identifyBill } from './identify.ts'
 import { parseBill, planOf } from './parseBill.ts'
 import { address, bills, textOf } from './samples.mjs'

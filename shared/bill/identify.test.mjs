@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sceOnly } from '../../shared/contracts/error.ts'
+import { sceOnly } from '../contracts/error.ts'
 import { billProblems, identifyBill } from './identify.ts'
 
 // Synthetic documents. None of this text comes from a real customer.

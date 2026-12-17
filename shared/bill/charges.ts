@@ -1,8 +1,4 @@
-import type {
-  BillPeriod,
-  RatePeriod,
-  Season,
-} from '../../shared/contracts/reading.ts'
+import type { BillPeriod, RatePeriod, Season } from '../contracts/reading.ts'
 
 export const toNumber = (text: string) => Number(text.replaceAll(',', ''))
 const signed = (sign: string | undefined, text: string) =>

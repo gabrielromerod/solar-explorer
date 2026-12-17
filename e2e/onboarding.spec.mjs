@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { parseBill } from '../shared/bill/parseBill.ts'
+import { textOf } from '../shared/bill/samples.mjs'
 import { address, makeBills } from './bills.mjs'
 
 let bills
@@ -280,6 +282,35 @@ test('Other documents are refused with a reason', async ({ page }) => {
     await expect(page).toHaveURL('/')
   }
   await audit(page)
+})
+
+test('Photos and scans go to the reader as images', async ({ page }) => {
+  // The test server has no reader, so it says what to do instead.
+  await upload(page, bills.photo)
+  await expect(page.getByRole('alert')).toHaveText(
+    'We can’t read photos or scans right now. Try the PDF from sce.com.',
+  )
+  let sent
+  await page.route('**/api/bills/photo', (route) => {
+    sent = route.request().postDataJSON().images
+    return route.fulfill({ json: parseBill(textOf('noSolar')) })
+  })
+  for (const bill of [bills.photo, bills.scan]) {
+    await page.goto('/')
+    if (bill === bills.scan) {
+      await click(page, 'Start over')
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Start over' })
+        .click()
+    }
+    await upload(page, bill)
+    await heading(page, 'Is this your address?')
+    await expect(page.getByText(address)).toBeVisible()
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatch(/^\/9j\//)
+    expect(sent[0].length).toBeGreaterThan(20_000)
+  }
 })
 
 test('Start over asks first and clears this browser', async ({ page }) => {
