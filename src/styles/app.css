@@ -302,6 +302,9 @@ main {
   gap: 1.75rem;
   padding: 1.5rem var(--gutter) 1.25rem;
 }
+main.centered {
+  align-content: safe center;
+}
 main form,
 main section {
   display: grid;
@@ -432,6 +435,10 @@ main form .actions {
 .quiet {
   background: var(--wash);
   font-weight: 600;
+}
+.quiet:is(:disabled, [aria-disabled='true']) {
+  color: var(--muted);
+  cursor: default;
 }
 .quiet:hover {
   box-shadow: inset 0 0 0 2px var(--edge);
@@ -600,6 +607,10 @@ main fieldset legend {
 .field input {
   width: 100%;
   min-height: 3.25rem;
+}
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .field input:user-invalid {
   border: 2px solid var(--error);

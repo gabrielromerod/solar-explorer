@@ -20,6 +20,8 @@ type Props = {
   /** The picture beside the page. Without one, the page is a single column. */
   house?: ReactNode
   nav?: ReactNode
+  /** Centers a short page, such as a form, from top to bottom. */
+  centered?: boolean
   children: ReactNode
 }
 
@@ -30,6 +32,7 @@ export default function Screen({
   progress,
   house,
   nav,
+  centered,
   children,
 }: Props) {
   const { profile } = useSession()
@@ -58,7 +61,7 @@ export default function Screen({
           {house}
           <div className="panel">
             {nav}
-            <main>
+            <main className={centered ? 'centered' : undefined}>
               <div className="heading">
                 {progress && (
                   <div className="progress">

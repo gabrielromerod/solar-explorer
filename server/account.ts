@@ -1,4 +1,10 @@
-import { signedInPath, authBase } from '../shared/routes.ts'
+import {
+  reviewHome,
+  reviewWrite,
+  reviewPath,
+  reviewResult,
+} from '../shared/contracts/roofReview.ts'
+import { signedInPath, signInMinutes, authBase } from '../shared/routes.ts'
 import { openDatabase } from './database.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
@@ -47,6 +53,7 @@ const auth = betterAuth({
   plugins: [
     magicLink({
       storeToken: 'hashed',
+      expiresIn: signInMinutes * 60,
       sendMagicLink: async ({ email, url }) => {
         if (local && links.has(email)) {
           links.set(email, url)
@@ -64,7 +71,7 @@ const auth = betterAuth({
             from: sender,
             to: [email],
             subject: 'Sign in to Solar Explorer',
-            text: 'Use this link to sign in to Solar Explorer: ' + url,
+            text: `Open this link in the browser where you asked for it. It works once, for ${signInMinutes} minutes. If you didn’t ask for it, ignore this email.\n\nSign in to Solar Explorer: ${url}`,
           }),
         })
         if (!response.ok) throw new Error('Email delivery failed')

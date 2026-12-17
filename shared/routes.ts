@@ -1,4 +1,6 @@
 export const signedInPath = '/signed-in'
+/** How long an emailed sign-in link works. */
+export const signInMinutes = 5
 export const authBase = '/api/auth'
 export const authPaths = {
   signIn: authBase + '/sign-in/magic-link',

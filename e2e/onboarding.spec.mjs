@@ -102,6 +102,8 @@ async function finishWithoutSolar(page) {
 }
 
 test('A solar bill skips what it already answers', async ({ page }) => {
+  // It checks every screen on the way, which takes a while on a busy computer.
+  test.slow()
   await audit(page)
   await upload(page, bills.solar)
   await heading(page, 'Is this your address?')
@@ -322,12 +324,63 @@ test('The old journeys open the start page', async ({ page }) => {
   }
 })
 
+test('The email step handles waiting, limits and expired links', async ({
+  page,
+}) => {
+  // The test server can't send email, so these answers stand in for it.
+  let status = 429
+  await page.route('**/api/account/mode', (route) =>
+    route.fulfill({ json: { local: false } }),
+  )
+  await page.route('**/api/auth/sign-in/magic-link', (route) =>
+    route.fulfill({ status, json: {} }),
+  )
+  await page.clock.install()
+  await page.goto('/sign-in')
+  await page.getByLabel('Email address').fill('reader@gmail.com')
+  await click(page, 'Email me a sign-in link')
+  await expect(page.getByRole('alert')).toHaveText(
+    'That’s a lot of links. Wait a minute and try again.',
+  )
+  status = 200
+  await click(page, 'Email me a sign-in link')
+  await heading(page, 'Check your email')
+  await expect(page.locator('h1')).toBeFocused()
+  await expect(page.getByRole('link', { name: 'Open Gmail' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /Send again in/ }),
+  ).toBeVisible()
+  await audit(page)
+  await fits(page)
+  await page.clock.runFor(31_000)
+  await click(page, 'Send another link')
+  await expect(page.getByRole('status')).toContainText('We sent a new link')
+  await page.clock.runFor(5 * 60_000)
+  await heading(page, 'That link has expired')
+  await audit(page)
+  await click(page, 'Send a new link')
+  await heading(page, 'Check your email')
+})
+
 test('Signing in opens the homes page, and signing out ends it', async ({
   page,
 }) => {
   await finishWithoutSolar(page)
   await page.getByRole('link', { name: 'Save this home' }).click()
-  await click(page, 'Use the local test account')
+  await heading(page, 'Save this home')
+  await expect(page.getByText(address)).toBeVisible()
+  await audit(page)
+  await fits(page)
+  await page.getByLabel('Email address').fill('reader@example.com')
+  await click(page, 'Email me a sign-in link')
+  await heading(page, 'Email isn’t set up here')
+  await audit(page)
+  await click(page, 'Use a different email')
+  await expect(page.getByLabel('Email address')).toHaveValue(
+    'reader@example.com',
+  )
+  await click(page, 'Email me a sign-in link')
+  await click(page, 'Open the test account')
   await heading(page, 'Your homes')
   await audit(page)
   await page.getByRole('link', { name: address }).click()

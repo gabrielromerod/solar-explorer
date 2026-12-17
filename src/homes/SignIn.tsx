@@ -1,13 +1,16 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import {
   accountMode,
   localLink,
   modePath,
   testPath,
-  type Profile,
 } from '../../shared/contracts/profile'
-import { authPaths, routes } from '../../shared/routes'
+import { authPaths, routes, signInMinutes } from '../../shared/routes'
+import { nextStep } from '../draft/steps'
+import { stepRoute } from '../start/useStep'
+import Icon from '../ui/Icon'
+import CheckEmail from './CheckEmail'
 import { session } from './session'
 import House from '../ui/House'
 import { partsOf } from '../ui/parts'
@@ -32,31 +35,27 @@ async function signInLocally() {
   return session()
 }
 
-/** Checks for the session while the person opens the link from their email. */
-function useSignedIn(waiting: boolean, done: (profile: Profile) => void) {
-  const onSignedIn = useEffectEvent(done)
-  useEffect(() => {
-    if (!waiting) return
-    const controller = new AbortController()
-    let timer = setTimeout(check, 2500)
-    async function check() {
-      const active = await session(controller.signal).catch(() => null)
-      if (controller.signal.aborted) return
-      if (active) onSignedIn(active)
-      else timer = setTimeout(check, 2500)
-    }
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-    }
-  }, [waiting])
+async function sendLink(email: string) {
+  const response = await post(authPaths.signIn, {
+    email,
+    callbackURL: routes.signedIn,
+  }).catch(() => null)
+  if (response?.ok) return
+  throw Error(
+    response?.status === 429
+      ? 'That’s a lot of links. Wait a minute and try again.'
+      : response
+        ? 'We couldn’t send the link. Try again in a few minutes.'
+        : 'We couldn’t send the link. Check your connection and try again.',
+  )
 }
 
 export default function SignIn() {
   const { profile, setProfile } = useSession()
   const [draft] = useDraft()
   const [local, setLocal] = useState<boolean>()
-  const [sentTo, setSentTo] = useState('')
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -71,115 +70,156 @@ export default function SignIn() {
       })
     return () => controller.abort()
   }, [attempt])
-  useSignedIn(sentTo !== '', setProfile)
 
   if (profile) return <Navigate replace to={routes.homes} />
   const house = <House evening {...partsOf(draft)} />
-  if (sentTo)
+  if (sent)
     return (
-      <Screen
-        title="Check your email"
+      <CheckEmail
+        email={email}
         house={house}
-        intro={`We sent a sign-in link to ${sentTo}.`}
-      >
-        <p role="status">Open the link in this browser to continue.</p>
-        <button type="button" className="quiet" onClick={() => setSentTo('')}>
-          Send another link
-        </button>
-      </Screen>
+        openLocally={
+          local
+            ? async () => {
+                const active = await signInLocally().catch(() => null)
+                if (!active) throw Error('The test account didn’t open.')
+                setProfile(active)
+              }
+            : undefined
+        }
+        resend={() => sendLink(email)}
+        changeEmail={() => setSent(false)}
+        onSignedIn={setProfile}
+      />
     )
 
-  async function submit(form: FormData) {
+  async function submit() {
+    if (busy || local === undefined) return
     setBusy(true)
     setProblem('')
     try {
-      if (local) {
-        const active = await signInLocally()
-        if (!active) throw Error('No session')
-        setProfile(active)
-        return
-      }
-      const email = String(form.get('email'))
-      const response = await post(authPaths.signIn, {
-        email,
-        callbackURL: routes.signedIn,
-      })
-      if (!response.ok) throw Error('Link not sent')
-      setSentTo(email)
-    } catch {
-      setProblem(
-        'We couldn’t sign you in. Check your connection and try again.',
-      )
+      if (!local) await sendLink(email)
+      setSent(true)
+    } catch (error) {
+      setProblem((error as Error).message)
     } finally {
       setBusy(false)
     }
   }
 
+  const { bill } = draft
+  const address = draft.address ?? bill?.facts.address
+  const unavailable = local === undefined && problem !== ''
   return (
     <Screen
-      title="Save your home"
+      title={bill ? 'Save this home' : 'Sign in'}
       tab="Sign in"
+      centered
       house={house}
-      intro="Add a bill each month and see whether your changes are working."
+      intro={
+        bill
+          ? 'Then add next month’s bill to see if your changes worked.'
+          : 'New here? The same link creates your free account.'
+      }
     >
-      {local === undefined ? (
-        problem && (
-          <button
-            type="button"
-            className="action"
-            onClick={() => {
-              setProblem('')
-              setAttempt(attempt + 1)
-            }}
-          >
-            Try again
-          </button>
-        )
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!busy) void submit(new FormData(event.currentTarget))
-          }}
-        >
-          {!local && (
-            <div className="field">
-              <label htmlFor="email">Email address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-              />
-              <p className="hint">
-                We’ll email you a link. There’s no password.
-              </p>
+      <ul className="menu" role="list">
+        {(bill
+          ? ([
+              ['home', address ?? 'Your home', 'With the answers you gave'],
+              [
+                'bill',
+                'Your first bill',
+                bill.facts.period ?? 'Southern California Edison',
+              ],
+            ] as const)
+          : ([
+              [
+                'bill',
+                'Add a bill every month',
+                'Your first one doesn’t need an account',
+              ],
+              [
+                'clock',
+                'See why it changed',
+                'How much you used, when, or SCE’s prices',
+              ],
+            ] as const)
+        ).map(([icon, title, detail]) => (
+          <li key={title}>
+            <div>
+              <Icon name={icon} />
+              <span>
+                <strong>{title}</strong>
+                <small>{detail}</small>
+              </span>
             </div>
+          </li>
+        ))}
+      </ul>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <div className="field">
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="name@example.com"
+            required
+            aria-describedby="emailHint"
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+          />
+          <p className="hint" id="emailHint">
+            No password. We only use your email to sign you in.
+          </p>
+        </div>
+        <p role="alert" className="problem">
+          {problem}
+        </p>
+        <div className="actions">
+          {unavailable ? (
+            <button
+              type="button"
+              className="action"
+              onClick={() => {
+                setProblem('')
+                setAttempt(attempt + 1)
+              }}
+            >
+              Try again
+            </button>
+          ) : (
+            <button className="action" disabled={busy}>
+              {busy ? 'Sending…' : 'Email me a sign-in link'}
+            </button>
           )}
-          <button className="action" disabled={busy}>
-            {busy
-              ? 'Signing in…'
-              : local
-                ? 'Use the local test account'
-                : 'Email me a sign-in link'}
-          </button>
-        </form>
-      )}
-      <p role="alert" className="problem">
-        {problem}
-      </p>
+          <Link className="quiet" to={stepRoute[nextStep(draft)]}>
+            {bill ? 'Keep going without an account' : 'Try it with one bill'}
+          </Link>
+        </div>
+      </form>
     </Screen>
   )
 }
 
 export function SignedIn() {
   const [params] = useSearchParams()
+  const [draft] = useDraft()
   if (!params.has('error')) return <Navigate replace to={routes.homes} />
   return (
     <Screen
       title="This sign-in link has expired"
-      intro="Links work once and for a short time."
+      centered
+      intro={`Links work once, for ${signInMinutes} minutes.`}
+      house={<House evening {...partsOf(draft)} />}
     >
       <Link className="action" to={routes.signIn}>
         Get a new link
