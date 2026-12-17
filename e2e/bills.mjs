@@ -20,7 +20,7 @@ export async function makeBills() {
   await page.setContent(
     samples.noSolar.map((line) => `<p>${line}</p>`).join(''),
   )
-  const photo = await page.screenshot({ type: 'jpeg' })
+  const photo = await page.screenshot({ type: 'jpeg', fullPage: true })
   bills.photo = { name: 'bill.jpg', mimeType: 'image/jpeg', buffer: photo }
   await page.setContent(
     `<img src="data:image/jpeg;base64,${photo.toString('base64')}" width="600">`,

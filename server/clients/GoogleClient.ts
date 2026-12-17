@@ -172,6 +172,9 @@ export function readRoof(payload: unknown, center: Position): RoofResult {
   }
 }
 
+/** Google sometimes refuses a request and accepts it a moment later. */
+const pauses = [500, 1500]
+
 type Service = 'address' | 'roof'
 type Options = {
   key: string | undefined
@@ -277,9 +280,9 @@ export class GoogleClient {
     }
     try {
       let response = await send()
-      // Google sometimes refuses one request and accepts it a moment later.
-      if (response.status === 429) {
-        await new Promise((resolve) => setTimeout(resolve, 500))
+      for (const pause of pauses) {
+        if (response.status !== 429) break
+        await new Promise((resolve) => setTimeout(resolve, pause))
         response = await send()
       }
       // Google Solar answers 404 where it has no imagery.

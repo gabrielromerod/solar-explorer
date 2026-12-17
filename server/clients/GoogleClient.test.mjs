@@ -164,16 +164,22 @@ test('A less exact match needs the same number and city', async (t) => {
     assert.equal(await find(result, address), 'not_found', address)
 })
 
-test('A busy answer is tried once more, and both tries are counted', async (t) => {
+test('A busy answer is tried again, and every try is counted', async (t) => {
   const busy = new Response('', { status: 429 })
-  const { client, reserved, mock } = clientFor(t, busy, Response.json(provider))
+  const { client, reserved, mock } = clientFor(
+    t,
+    busy,
+    busy,
+    Response.json(provider),
+  )
   assert.equal((await client.findPanels(center)).estimatedCount, 49)
-  assert.equal(reserved.length, 2)
+  assert.equal(reserved.length, 3)
   mock.restore()
-  const { client: blocked } = clientFor(t, busy)
+  const { client: blocked, reserved: tries } = clientFor(t, busy)
   await assert.rejects(blocked.findPanels(center), {
     code: 'service_unavailable',
   })
+  assert.equal(tries.length, 3)
 })
 
 test('No imagery is an answer, and provider errors stay on the server', async (t) => {
