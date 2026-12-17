@@ -238,7 +238,11 @@ export default function Roof() {
         )}
         <div className="actions">
           <button className="action">
-            {editing ? 'Save and return' : 'Yes, continue'}
+            {editing
+              ? 'Save and return'
+              : roof?.status === 'found'
+                ? 'Yes, continue'
+                : 'Continue'}
           </button>
           {!draft.bill?.solar && (
             <button

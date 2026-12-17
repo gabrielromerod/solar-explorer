@@ -253,7 +253,7 @@ test('The roof check explains every outcome', async ({ page }) => {
   await expect(count).toHaveValue('')
   await audit(page)
   await fits(page)
-  await click(page, 'Yes, continue')
+  await click(page, 'Continue')
   // A count is still missing, so the page stays.
   await expect(page).toHaveURL('/start/roof')
 
@@ -307,7 +307,7 @@ test('Without a map, the person enters the count', async ({ page }) => {
   await heading(page, 'How many panels are on your roof?')
   await page.getByLabel('Panels on your roof').fill('12')
   await expect(page.getByText(/12 panels could make/)).toBeVisible()
-  await click(page, 'Yes, continue')
+  await click(page, 'Continue')
   await heading(page, 'What runs from 4 to 9 pm?')
 })
 
