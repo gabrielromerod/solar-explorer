@@ -22,10 +22,13 @@ const geocodeAnswer = z.object({
         location: positionSchema,
         granularity: z.string(),
         formattedAddress: z.string(),
-        postalAddress: z.object({
-          regionCode: z.string(),
-          administrativeArea: z.string().optional(),
-        }),
+        /** Missing when Google finds only a street or a city. */
+        postalAddress: z
+          .object({
+            regionCode: z.string(),
+            administrativeArea: z.string().optional(),
+          })
+          .optional(),
       }),
     )
     .default([]),
@@ -165,7 +168,7 @@ export class GoogleClient {
     const home = results.find(
       ({ granularity, postalAddress }) =>
         granularity === 'ROOFTOP' &&
-        postalAddress.regionCode === 'US' &&
+        postalAddress?.regionCode === 'US' &&
         postalAddress.administrativeArea === 'CA',
     )
     if (!home)

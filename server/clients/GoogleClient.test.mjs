@@ -114,7 +114,7 @@ test('An address gives one California building', async (t) => {
 
 test('A street, another state or no result asks to check the address', async (t) => {
   for (const results of [
-    [{ ...place, granularity: 'GEOMETRIC_CENTER' }],
+    [{ ...place, granularity: 'GEOMETRIC_CENTER', postalAddress: undefined }],
     [
       {
         ...place,
