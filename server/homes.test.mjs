@@ -63,6 +63,12 @@ test('Homes can be used only by the account that owns them', async (t) => {
   const id = crypto.randomUUID()
   const home = '/' + id
 
+  const temporary = { count: 17, status: 'estimated', source: 'google' }
+  const withPanels = {
+    ...update,
+    answers: { ...update.answers, hasPanels: 'yes', panelEstimate: temporary },
+  }
+  assert.equal((await send('ana', 'PUT', home, withPanels)).status, 400)
   const created = await send('ana', 'PUT', home, update)
   assert.equal(created.status, 200)
   assert.equal(savedHome.parse(created.body).revision, 1)

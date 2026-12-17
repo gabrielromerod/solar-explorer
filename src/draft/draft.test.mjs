@@ -256,7 +256,7 @@ test('The place Google found is kept, and cleared by a new address', () => {
 })
 
 test('A saved estimate opens the report without confirming the count', () => {
-  const estimated = { count: 23, status: 'estimated', source: 'google' }
+  const estimated = { count: 23, status: 'estimated', source: 'user' }
   const draft = reduceDraft(emptyDraft(), {
     type: 'open',
     home: {
@@ -310,11 +310,17 @@ test('A roof’s shape is kept for 30 days and belongs to one roof', () => {
     setItem: (name, value) => values.set(name, value),
     removeItem: (name) => values.delete(name),
   }
-  saveDraft(browser, known)
+  const estimate = { count: 23, status: 'estimated', source: 'google' }
+  saveDraft(browser, { ...known, panelEstimate: estimate })
   const day = 24 * 60 * 60 * 1000
   assert.deepEqual(
     loadDraft(browser, Date.now() + 29 * day).roof.planes,
     planes,
   )
-  assert.equal(loadDraft(browser, Date.now() + 31 * day).roof, null)
+  assert.deepEqual(loadDraft(browser).panelEstimate, estimate)
+  const expired = loadDraft(browser, Date.parse(known.roof.readAt) + 30 * day)
+  assert.equal(expired.roof, null)
+  assert.equal(expired.panelEstimate, null)
+  assert.equal(loadDraft(browser).panelEstimate, null)
+  assert.equal(loadDraft(browser).roof, null)
 })

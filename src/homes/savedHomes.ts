@@ -5,6 +5,7 @@ import { failures } from '../../shared/contracts/error'
 import {
   homeBillPath,
   homeList,
+  isGoogleEstimate,
   homePath,
   homesPath,
   savedHome,
@@ -65,7 +66,7 @@ async function saveOnce(draft: Draft, bill: BillReading, address: string) {
     placeId: draft.placeId ?? undefined,
     answers: {
       hasPanels,
-      panelEstimate,
+      panelEstimate: isGoogleEstimate(panelEstimate) ? null : panelEstimate,
       approval,
       habits,
     },

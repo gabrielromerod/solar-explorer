@@ -1,3 +1,4 @@
+import { isGoogleEstimate } from '../../shared/contracts/home.ts'
 import { draftSchema, type Draft } from './draft.ts'
 
 const key = 'solar-explorer-draft'
@@ -16,11 +17,23 @@ export function loadDraft(storage: Storage, now = Date.now()): Draft | null {
       const { locatedAt, roof } = draft.data
       const fresh = (date: string | undefined | null) =>
         date && now - Date.parse(date) < googleLifetime
-      return {
+      const expiredRoof = !fresh(roof?.readAt)
+      const expiredCount =
+        expiredRoof && isGoogleEstimate(draft.data.panelEstimate)
+      const restored = {
         ...draft.data,
         ...(!fresh(locatedAt) && { center: null, locatedAt: null }),
-        ...(!fresh(roof?.readAt) && { roof: null }),
+        ...(expiredRoof && { roof: null }),
+        ...(expiredCount && { panelEstimate: null }),
       }
+      if (
+        (locatedAt && !restored.locatedAt) ||
+        (roof && expiredRoof) ||
+        expiredCount
+      ) {
+        if (!saveDraft(storage, restored)) storage.removeItem(key)
+      }
+      return restored
     }
     storage.removeItem(key)
   } catch {

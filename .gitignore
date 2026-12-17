@@ -44,3 +44,5 @@ backups/
 # Screenshots taken for reviews
 screenshots/
 review*/
+output/playwright/
+.playwright-cli/

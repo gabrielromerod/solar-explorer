@@ -67,6 +67,10 @@ export const panelEstimate = z.strictObject({
   source: z.enum(['google', 'user']),
 })
 export type PanelEstimate = z.infer<typeof panelEstimate>
+/** Only the browser draft may cache an unconfirmed Google estimate. */
+export const isGoogleEstimate = (value: PanelEstimate | null) =>
+  value?.source === 'google' && value.status === 'estimated'
+
 export const confirmedCount = (
   count: number,
   source: PanelEstimate['source'] = 'user',
@@ -93,7 +97,9 @@ export const homeUpdate = z.strictObject({
   address: z.string().trim().min(5).max(200),
   /** Google lets apps keep this, unlike a location. */
   placeId: homeLocation.shape.placeId.optional(),
-  answers: homeAnswers,
+  answers: homeAnswers.refine(
+    ({ panelEstimate }) => !isGoogleEstimate(panelEstimate),
+  ),
 })
 export type HomeUpdate = z.infer<typeof homeUpdate>
 

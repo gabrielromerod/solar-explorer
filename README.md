@@ -20,7 +20,7 @@ PDF bills work without any keys. The map, address search, roof detection, photo 
 
 ## How it works
 
-1. The browser reads a PDF bill. The server sends photos and scanned PDFs to Meta to be read. Files are never stored.
+1. The browser reads a PDF bill. The server sends photos and scanned PDFs to Meta’s [`muse-ember-1.1`](https://dev.meta.ai/docs/models). Solar Explorer does not store bill files. Meta [excludes Standard inputs from training](https://dev.meta.ai/legal/commitments) and [retains them as needed](https://dev.meta.ai/legal/terms-of-service) for operations, legal obligations and safety reviews. Section 4.4 gives no fixed number of days.
 2. Google finds the home and outlines its panels. The user confirms the count.
 3. PVWatts estimates solar production.
 4. Fixed rules in `shared/insights/` turn those values into advice, using the prices in `shared/rates/`. Each number shows its source.

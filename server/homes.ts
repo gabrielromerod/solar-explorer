@@ -10,6 +10,7 @@ import {
   homeBillParams,
   homeBillPath,
   homeList,
+  isGoogleEstimate,
   homeParams,
   homePath,
   homesPath,
@@ -41,7 +42,10 @@ const missing = () =>
 function currentAnswers(
   answers: HomeRow['answers'] & { panelCount?: unknown },
 ) {
-  if (!('panelCount' in answers)) return answers
+  if (!('panelCount' in answers))
+    return isGoogleEstimate(answers.panelEstimate)
+      ? { ...answers, panelEstimate: null }
+      : answers
   const { panelCount, ...rest } = answers
   return {
     ...rest,
