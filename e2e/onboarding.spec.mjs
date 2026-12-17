@@ -282,8 +282,28 @@ test('The roof check explains every outcome', async ({ page }) => {
   await click(page, 'This is my roof')
   await expect(count).toHaveValue('18')
   await expect.poll(shapes).toBe(2)
+  const kept = async () => (await draft(page)).panelEstimate
+  const google = { count: 18, status: 'estimated', source: 'google' }
+  await expect.poll(kept).toEqual(google)
+  // A reload keeps Google's estimate, and then a number that was only typed.
+  await page.reload()
+  await heading(page, 'Check your panel estimate')
+  await expect(count).toHaveValue('18')
+  await audit(page)
+  await count.fill('21')
+  await page.reload()
+  await expect(count).toHaveValue('21')
+  expect(await kept()).toEqual({ ...google, count: 21, source: 'user' })
+  await click(page, 'Check a different roof')
+  await click(page, 'This is my roof')
+  await expect(count).toHaveValue('18')
   await count.fill('21')
   await click(page, 'Yes, continue')
+  expect(await kept()).toEqual({
+    count: 21,
+    status: 'confirmed',
+    source: 'user',
+  })
   await heading(page, 'What runs from 4 to 9 pm?')
   // Going back keeps the count and the outlines, without a second check.
   const checks = asked.length

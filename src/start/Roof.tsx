@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 import { billMonth } from '../../shared/contracts/bill'
 import {
   addressPath,
@@ -73,7 +80,6 @@ function explain(roof: RoofResult | undefined, failure: string | undefined) {
 export default function Roof() {
   const { draft, dispatch, finish, editing, progress } = useStep('roof')
   const [mapFailed, setMapFailed] = useState(false)
-  const [editedCount, setEditedCount] = useState<number | null>(null)
   const [seen, setSeen] = useState(false)
   const pointed = useRef<Position>(null)
   const [confirmed, setConfirmed] = useState(draft.panelEstimate !== null)
@@ -118,6 +124,22 @@ export default function Roof() {
   })
 
   const roof = check.data
+  // Saved before the person answers, so a reload doesn't lose it.
+  const found = asked && roof?.status === 'found' ? roof.estimatedCount : null
+  const keep = useEffectEvent((count: number) => {
+    if (draft.panelEstimate === null)
+      dispatch({
+        type: 'count',
+        panels: {
+          count: Math.min(count, 200),
+          status: 'estimated',
+          source: 'google',
+        },
+      })
+  })
+  useEffect(() => {
+    if (found !== null) keep(found)
+  }, [found, center])
   const checking = mapped && check.isFetching
   const picture =
     mapped && center ? (
@@ -200,8 +222,11 @@ export default function Roof() {
   const { title, intro } = explain(roof, check.error?.message)
   const estimate = roof?.status === 'found' ? roof.estimatedCount : null
   const { panelEstimate } = draft
-  const count = editedCount ?? (panelEstimate?.count || estimate)
-  const saved = panelEstimate?.status === 'estimated'
+  const count = panelEstimate?.count || estimate
+  const saved =
+    !roof &&
+    panelEstimate?.source === 'google' &&
+    panelEstimate.status === 'estimated'
   const month = draft.bill && Number(billMonth(draft.bill).slice(5))
   const fromGoogle =
     panelEstimate?.source === 'google' ? panelEstimate.count : estimate
@@ -233,7 +258,12 @@ export default function Roof() {
           min={1}
           max={200}
           value={count}
-          onChange={setEditedCount}
+          onChange={(value) =>
+            dispatch({
+              type: 'count',
+              panels: { count: value, status: 'estimated', source: 'user' },
+            })
+          }
         />
         {solar.data && count && month && (
           <p>
@@ -273,7 +303,6 @@ export default function Roof() {
               type="button"
               className="quiet"
               onClick={() => {
-                setEditedCount(null)
                 setConfirmed(false)
                 setAsked(false)
               }}
