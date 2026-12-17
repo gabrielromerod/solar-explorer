@@ -10,10 +10,15 @@ import {
   addressRequest,
   homeLocation,
 } from '../shared/contracts/home.ts'
+import {
+  production,
+  productionPath,
+  productionRequest,
+} from '../shared/contracts/production.ts'
 import { roofPath, roofRequest, roofResult } from '../shared/contracts/roof.ts'
 import { visitorOf } from './account.ts'
 import { AppError } from './errors.ts'
-import { google, photoReader } from './providers.ts'
+import { google, photoReader, pvwatts } from './providers.ts'
 import { limits } from './store.ts'
 
 /** Endpoints that call a provider. Each uses one of the visitor's tries. */
@@ -52,3 +57,14 @@ services.post(roofPath, async (req, res) => {
   await limits.spend('roof', await visitorOf(req, res))
   res.json(roofResult.parse(await google.findPanels(input.data.center)))
 })
+
+services.post(
+  productionPath,
+  express.json({ limit: '4kb' }),
+  async (req, res) => {
+    const input = productionRequest.safeParse(req.body)
+    if (!input.success) throw new AppError('invalid_request')
+    await limits.spend('production', await visitorOf(req, res))
+    res.json(production.parse(await pvwatts.estimate(input.data)))
+  },
+)

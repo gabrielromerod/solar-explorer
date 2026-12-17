@@ -1,6 +1,8 @@
 import { BillPhotoReader } from './clients/BillPhotoReader.ts'
 import { GoogleClient } from './clients/GoogleClient.ts'
-import { limits } from './store.ts'
+import { PvwattsClient } from './clients/PvwattsClient.ts'
+import { production } from './settings.ts'
+import { db, limits } from './store.ts'
 
 const { env } = process
 
@@ -16,3 +18,11 @@ export const google = new GoogleClient({
   key: env.GOOGLE_SERVER_KEY || env.GOOGLE_SOLAR_API_KEY || undefined,
   reserve: (service) => limits.reserve(service),
 })
+
+export const pvwatts = new PvwattsClient({
+  key: env.PVWATTS_API_KEY,
+  production,
+  db,
+  reserve: () => limits.reserve('production'),
+})
+await pvwatts.prepare()

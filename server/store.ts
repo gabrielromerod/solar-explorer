@@ -5,9 +5,9 @@ import { localAccounts, production, secret } from './settings.ts'
 
 /** Everything the server keeps. There is one connection for each process. */
 const database = await openDatabase(localAccounts)
-export const { adapter, profiles, close: closeDatabase } = database
-export const limits = await createLimits(database.db, database.shared, {
+export const { db, adapter, profiles, close: closeDatabase } = database
+export const limits = await createLimits(db, database.shared, {
   secret,
   countAddresses: production,
 })
-export const guests = await createGuests(database.db, limits, secret)
+export const guests = await createGuests(db, limits, secret)

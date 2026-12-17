@@ -19,6 +19,7 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     BETTER_AUTH_URL: origin,
     RESEND_API_KEY: 'mock',
     MAIL_FROM: 'test@example.com',
+    PVWATTS_API_KEY: 'mock',
   })
   const request = globalThis.fetch
   let link
