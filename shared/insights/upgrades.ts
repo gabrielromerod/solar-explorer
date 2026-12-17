@@ -172,8 +172,8 @@ export type Quotes = {
   battery?: number | null
   /** A yearly loan rate, such as 0.07. */
   loanRate?: number | null
-  /** The first monthly payment of a lease. */
-  lease?: number | null
+  /** The first monthly payment of a lease for each upgrade. */
+  leases?: Partial<Record<UpgradeId, number | null>>
 }
 export type UpgradeHome = {
   bill: BillReading
@@ -345,7 +345,7 @@ export function compareUpgrades(
         ...offer,
         savings,
         loanRate: quotes.loanRate ?? undefined,
-        leasePayment: quotes.lease ?? undefined,
+        leasePayment: quotes.leases?.[id] ?? undefined,
       }),
       notes: [...new Set([...notes, ...more])],
     })

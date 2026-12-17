@@ -115,7 +115,7 @@ export const roofs = {
 }
 
 /** Answers for Google in one page, and for our endpoints that ask Google. */
-export async function useGoogle(page) {
+export async function standInForGoogle(page) {
   await page.route('https://maps.googleapis.com/**', (route) =>
     route.request().url().includes('/maps/api/js?')
       ? route.fulfill({
@@ -141,7 +141,11 @@ export async function useGoogle(page) {
     route.fulfill({
       json: {
         monthly: [90, 100, 130, 150, 160, 160, 165, 160, 140, 120, 95, 85],
-        typicalDays: Array(12).fill(Array(24).fill(0.2)),
+        // By standard time, from 7 am to 5 pm.
+        typicalDays: Array(12).fill([
+          0, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.65, 0.75, 0.75, 0.65, 0.5, 0.3,
+          0.1, 0, 0, 0, 0, 0, 0, 0,
+        ]),
       },
     }),
   )

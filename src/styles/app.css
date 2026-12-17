@@ -324,6 +324,9 @@ main form {
 main > * {
   min-width: 0;
 }
+main > [hidden] {
+  display: none;
+}
 h1 {
   font-size: var(--title);
   font-weight: 650;
@@ -896,6 +899,156 @@ thead th {
   border-block-end: 2px solid var(--ink);
 }
 
+/* The parts of a tab that take turns */
+.switcher {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: var(--corner);
+  background: var(--wash);
+  padding: 0.25rem;
+}
+.switcher button {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.switcher button[aria-pressed='true'] {
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* Insights as rows, with a price tag for what they save */
+.insights {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.insights li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: var(--target);
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: none;
+  padding: 0.5rem 0;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+.insights li > button > span {
+  flex: 1;
+  min-width: 0;
+}
+.insights li > button:hover strong {
+  text-decoration: underline;
+}
+.insights strong {
+  display: block;
+  font-weight: 600;
+}
+.insights small {
+  display: block;
+}
+.insights em {
+  display: block;
+  font-size: var(--note);
+  font-style: normal;
+  font-weight: 600;
+}
+.insights .icon {
+  width: 1.125rem;
+  color: var(--muted);
+}
+.tag {
+  border-radius: var(--corner);
+  background: var(--orange);
+  padding: 0.25rem 0.5rem;
+  color: var(--stage);
+  font-size: 1.25rem;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1.1;
+}
+h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+dialog ul {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.25rem;
+}
+dialog li + li {
+  margin-block-start: 0.375rem;
+}
+dialog .hint {
+  margin-block: 0.75rem 0;
+}
+
+/* Upgrades */
+.compare {
+  table-layout: fixed;
+  line-height: 1.3;
+}
+.compare thead th:first-child {
+  width: 4.25rem;
+}
+.compare caption {
+  padding-block-end: 0;
+}
+.compare :is(th, td) {
+  padding-block: 0.5rem;
+}
+.compare td {
+  font-weight: 600;
+}
+.payoff {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-block-end: 0.375rem;
+  background: var(--wash);
+  overflow: visible;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.quote {
+  grid-template-columns: 1fr auto;
+}
+.quote .amount {
+  min-height: var(--target);
+  margin-inline-start: 0.25rem;
+  padding-inline: 0.5rem;
+}
+main section > .link {
+  justify-self: start;
+}
+/* What a result rests on, and the link to its math */
+.basis {
+  color: var(--muted);
+  font-size: var(--note);
+  line-height: 1.4;
+}
+.basis > .link {
+  color: var(--ink);
+}
+.basis > span {
+  margin-inline-end: 0.5rem;
+}
+.quote small {
+  display: block;
+  font-weight: 400;
+}
+
 /* Summary views: a floating bar on phones, tabs beside the house */
 .views {
   position: sticky;
@@ -1276,6 +1429,22 @@ dialog::backdrop {
   .studio:has(.views) main > :not(section),
   main > .wide {
     grid-column: 1 / -1;
+  }
+  /* The first part stays on the left. The switcher changes the right one. */
+  .studio:has(.views) main:has(> .switcher) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .studio:has(.views) main > .switcher {
+    grid-column: 2;
+    margin-block-end: -0.5rem;
+  }
+  .switcher ~ section {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .switcher + section {
+    grid-column: 1;
+    grid-row: 2 / span 2;
   }
   .studio:has(.views) main > .actions {
     justify-self: start;

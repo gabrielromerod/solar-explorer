@@ -8,21 +8,15 @@ import {
   useState,
 } from 'react'
 import { billMonth } from '../../shared/contracts/bill'
-import {
-  addressPath,
-  addressResult,
-  confirmedCount,
-  type Position,
-} from '../../shared/contracts/home'
-import { production, productionPath } from '../../shared/contracts/production'
+import { confirmedCount, type Position } from '../../shared/contracts/home'
 import {
   roofPath,
   roofResult,
   type RoofResult,
 } from '../../shared/contracts/roof'
 import { monthOutput } from '../../shared/insights/solar'
-import { planning } from '../../shared/rates/assumptions'
 import { api } from '../api'
+import { kept, useHomeCenter, useProduction } from '../homes/useProduction'
 import { mapsKey } from '../maps/key'
 import House from '../ui/House'
 import Screen from '../ui/Screen'
@@ -30,9 +24,6 @@ import Stepper from '../ui/Stepper'
 import { useStep } from './useStep'
 
 const RoofMap = lazy(() => import('../maps/RoofMap'))
-
-/** Each check uses one of the visitor's tries, so an answer is kept. */
-const kept = { staleTime: Infinity, gcTime: Infinity, retry: false }
 
 const monthIn = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(date).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' })
@@ -84,19 +75,8 @@ export default function Roof() {
   const pointed = useRef<Position>(null)
   const [confirmed, setConfirmed] = useState(draft.panelEstimate !== null)
   const [asked, setAsked] = useState(false)
-  const { address, placeId } = draft
-  // A saved home has only its place ID, and a location expires.
-  const find = useQuery({
-    ...kept,
-    queryKey: ['address', address],
-    queryFn: ({ signal }) =>
-      api.request(addressPath, addressResult, {
-        body: { address },
-        signal,
-      }),
-    enabled: draft.center === null && placeId !== null,
-  })
-  const center = draft.center ?? find.data?.center ?? null
+  const { address } = draft
+  const { center, finding } = useHomeCenter(draft)
   const mapped = center !== null && mapsKey !== '' && !mapFailed
   const choosing = mapped && !confirmed
 
@@ -107,21 +87,7 @@ export default function Roof() {
       api.request(roofPath, roofResult, { body: { center }, signal }),
     enabled: asked && mapped,
   })
-  const solar = useQuery({
-    ...kept,
-    queryKey: ['production', center],
-    // One kilowatt, so changing the count doesn't ask again.
-    queryFn: ({ signal }) =>
-      api.request(productionPath, production, {
-        body: {
-          center,
-          kilowatts: 1,
-          ...planning.usualRoof,
-        },
-        signal,
-      }),
-    enabled: !choosing && center !== null,
-  })
+  const solar = useProduction(center, !choosing)
 
   const roof = check.data
   // Saved before the person answers, so a reload doesn't lose it.
@@ -160,7 +126,7 @@ export default function Roof() {
       <House solar />
     )
 
-  if (find.isFetching && !confirmed)
+  if (finding && !confirmed)
     return (
       <Screen
         title="Finding your home"

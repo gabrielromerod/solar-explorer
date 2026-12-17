@@ -22,8 +22,14 @@ const monthName = (month: string) =>
     timeZone: 'UTC',
   })
 
+/** Long estimates are only good to about a hundred dollars. */
+const rough = (value: number) =>
+  Math.abs(value) < 1000 ? value : Math.round(value / 100) * 100
+
 /** "$160 ahead", "$40 behind" or a range from one to the other. */
-export function standing({ low, high }: { low: number; high: number }) {
+export function standing(range: { low: number; high: number }) {
+  const low = rough(range.low)
+  const high = rough(range.high)
   const side = (value: number) => (Math.round(value) < 0 ? 'behind' : 'ahead')
   if (side(low) !== side(high))
     return `${dollars(low)} behind to ${dollars(high)} ahead`
@@ -40,7 +46,7 @@ export const noteText: Record<Note, string> = {
   'sce-prices': 'Using SCE’s price list where your bill doesn’t print a price.',
   'before-discount': 'Before your CARE or FERA discount.',
   'one-season':
-    'Estimated from one season. Add a bill from the other half of the year to improve it.',
+    'Estimated from one season. A bill from the other half of the year improves it.',
   'year-unknown':
     'Your bill doesn’t show a full year, so credits could be worth less.',
   'panels-estimated': 'Using an estimated panel count you haven’t confirmed.',

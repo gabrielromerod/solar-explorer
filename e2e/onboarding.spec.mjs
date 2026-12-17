@@ -1,118 +1,24 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
 import { parseBill } from '../shared/bill/parseBill.ts'
 import { textOf } from '../shared/bill/samples.mjs'
-import { address, makeBills } from './bills.mjs'
-import { center, roofs, useGoogle } from './google.mjs'
+import { address } from './bills.mjs'
+import { center, roofs, standInForGoogle } from './google.mjs'
+import {
+  audit,
+  click,
+  draft,
+  expect,
+  finishWithoutSolar,
+  fits,
+  heading,
+  openTestAccount,
+  pick,
+  saved,
+  step,
+  test,
+  upload,
+} from './steps.mjs'
 
-let bills
-const errors = new WeakMap()
-const blockedByPolicy = /content.security.policy/i
-test.beforeAll(async () => {
-  bills = await makeBills()
-})
-test.beforeEach(async ({ page }) => {
-  const failures = []
-  errors.set(page, failures)
-  page.on('pageerror', (error) => failures.push(error.message))
-  page.on('console', (message) => {
-    if (blockedByPolicy.test(message.text())) failures.push(message.text())
-  })
-  await useGoogle(page)
-  await page.goto('/')
-})
-test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]))
-
-const click = (page, name) =>
-  page.getByRole('button', { name, exact: true }).click()
-const pick = (page, question, answer) =>
-  page
-    .getByRole('group', { name: question })
-    .getByRole('radio', { name: answer, exact: true })
-    .check()
-const heading = (page, name) =>
-  expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-const upload = (page, bill) =>
-  page.getByLabel('Choose a PDF or photo').setInputFiles(bill)
-const step = async (page) => {
-  const bar = page.getByRole('progressbar')
-  const [value, max] = await Promise.all(
-    ['value', 'max'].map((name) => bar.getAttribute(name)),
-  )
-  return value / max
-}
-
-const draft = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('solar-explorer-draft')))
-
-/** Checks access rules, page scrolling, overflow and the one primary action rule. */
-async function audit(page) {
-  const size = page.viewportSize()
-  for (const [width, colorScheme] of [
-    [320, 'light'],
-    [1280, 'dark'],
-  ]) {
-    await page.setViewportSize({ width, height: 800 })
-    await page.emulateMedia({ colorScheme })
-    const where = [page.url(), width, colorScheme].join(' ')
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect
-      .soft(
-        violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-        where,
-      )
-      .toEqual([])
-    const { overflow, tall, primary } = await page.evaluate(() => {
-      const root = document.querySelector('dialog[open]') ?? document
-      return {
-        overflow: document.documentElement.scrollWidth - innerWidth,
-        tall: document.documentElement.scrollHeight - innerHeight,
-        primary: [...root.querySelectorAll('.action')].filter((item) =>
-          item.checkVisibility(),
-        ).length,
-      }
-    })
-    expect.soft(overflow, where).toBeLessThanOrEqual(0)
-    // Only the part inside the frame may scroll, never the whole site.
-    expect.soft(tall, where).toBeLessThanOrEqual(0)
-    expect.soft(primary, where).toBeLessThanOrEqual(1)
-  }
-  await page.setViewportSize(size)
-  await page.emulateMedia({ colorScheme: 'light' })
-}
-
-/** Checks that a screen shows everything at once, without any scrolling. */
-async function fits(page) {
-  const size = page.viewportSize()
-  for (const [width, height] of [
-    [1280, 720],
-    [1024, 768],
-    [375, 667],
-  ]) {
-    await page.setViewportSize({ width, height })
-    const hidden = await page
-      .locator('.studio')
-      .evaluate((frame) => frame.scrollHeight - frame.clientHeight)
-    expect
-      .soft(hidden, [page.url(), width, height].join(' '))
-      .toBeLessThanOrEqual(0)
-  }
-  await page.setViewportSize(size)
-}
-
-async function finishWithoutSolar(page) {
-  await upload(page, bills.noSolar)
-  await heading(page, 'Is this your address?')
-  await pick(page, 'Do you have solar panels?', 'No')
-  await click(page, 'Yes, continue')
-  await pick(page, 'Do you have an electric car?', 'No')
-  await click(page, 'See my summary')
-  await expect(page).toHaveURL('/summary')
-}
-
-test('A solar bill skips what it already answers', async ({ page }) => {
+test('A solar bill skips what it already answers', async ({ page, bills }) => {
   // It checks every screen on the way, which takes a while on a busy computer.
   test.slow()
   await audit(page)
@@ -159,8 +65,11 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   }
 })
 
-test('A home without solar never sees solar screens', async ({ page }) => {
-  await finishWithoutSolar(page)
+test('A home without solar never sees solar screens', async ({
+  page,
+  bills,
+}) => {
+  await finishWithoutSolar(page, bills.noSolar)
   const views = page.getByRole('navigation', { name: 'Summary' })
   await expect(views.getByRole('link')).toHaveText([
     'Today',
@@ -175,7 +84,7 @@ test('A home without solar never sees solar screens', async ({ page }) => {
   await expect(page.getByText('$331.44')).toBeVisible()
 })
 
-test('The home shows what the answers add to it', async ({ page }) => {
+test('The home shows what the answers add to it', async ({ page, bills }) => {
   const home = (name) =>
     expect(page.getByRole('img', { name, exact: true })).toBeVisible()
   await upload(page, bills.noSolar)
@@ -190,7 +99,7 @@ test('The home shows what the answers add to it', async ({ page }) => {
   await home('A home in the evening with an electric car charging')
 })
 
-test('The date question always leads to an answer', async ({ page }) => {
+test('The date question always leads to an answer', async ({ page, bills }) => {
   await upload(page, bills.nem1)
   await click(page, 'Yes, continue')
   await click(page, 'This is my roof')
@@ -222,7 +131,7 @@ test('The date question always leads to an answer', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('The roof check explains every outcome', async ({ page }) => {
+test('The roof check explains every outcome', async ({ page, bills }) => {
   const asked = []
   let answer = { json: roofs.noneFound }
   await page.route('**/api/roof', (route) => {
@@ -313,14 +222,14 @@ test('The roof check explains every outcome', async ({ page }) => {
   expect(asked).toHaveLength(checks)
 })
 
-test('Without a map, the person enters the count', async ({ page }) => {
+test('Without a map, the person enters the count', async ({ page, bills }) => {
   await page.route('https://maps.googleapis.com/**', (route) => route.abort())
   await upload(page, bills.nem2)
   await click(page, 'Yes, continue')
   await heading(page, 'How many panels are on your roof?')
   await audit(page)
   // Google can also load and then refuse the key.
-  await useGoogle(page)
+  await standInForGoogle(page)
   await page.reload()
   await heading(page, 'Is this your roof?')
   await page.evaluate(() => window.gm_authFailure())
@@ -331,7 +240,7 @@ test('Without a map, the person enters the count', async ({ page }) => {
   await heading(page, 'What runs from 4 to 9 pm?')
 })
 
-test('Address suggestions work with a keyboard', async ({ page }) => {
+test('Address suggestions work with a keyboard', async ({ page, bills }) => {
   await upload(page, bills.nem2)
   await click(page, 'Use a different address')
   const field = page.getByRole('combobox', { name: 'Home address' })
@@ -370,6 +279,7 @@ test('Address suggestions work with a keyboard', async ({ page }) => {
 
 test('An address outside SCE’s area offers the one on the bill', async ({
   page,
+  bills,
 }) => {
   const answer = (response) =>
     page.route('**/api/address', (route) => route.fulfill(response))
@@ -415,7 +325,7 @@ test('An address outside SCE’s area offers the one on the bill', async ({
   expect(await draft(page)).toMatchObject({ address, center: null })
 })
 
-test('Reload and Back keep every answer', async ({ page }) => {
+test('Reload and Back keep every answer', async ({ page, bills }) => {
   await upload(page, bills.noSolar)
   await pick(page, 'Do you have solar panels?', 'No')
   await click(page, 'Use a different address')
@@ -442,8 +352,8 @@ test('Reload and Back keep every answer', async ({ page }) => {
   await expect(page).toHaveURL('/start/habits')
 })
 
-test('Editing an answer returns to the same view', async ({ page }) => {
-  await finishWithoutSolar(page)
+test('Editing an answer returns to the same view', async ({ page, bills }) => {
+  await finishWithoutSolar(page, bills.noSolar)
   await page
     .getByRole('navigation', { name: 'Summary' })
     .getByRole('link', { name: 'Upgrades' })
@@ -473,7 +383,7 @@ test('Editing an answer returns to the same view', async ({ page }) => {
   )
 })
 
-test('Other documents are refused with a reason', async ({ page }) => {
+test('Other documents are refused with a reason', async ({ page, bills }) => {
   for (const [bill, message] of [
     [
       bills.otherUtility,
@@ -492,7 +402,7 @@ test('Other documents are refused with a reason', async ({ page }) => {
   await audit(page)
 })
 
-test('Photos and scans go to the reader as images', async ({ page }) => {
+test('Photos and scans go to the reader as images', async ({ page, bills }) => {
   // The test server has no reader, so it says what to do instead.
   await upload(page, bills.photo)
   await expect(page.getByRole('alert')).toHaveText(
@@ -521,7 +431,10 @@ test('Photos and scans go to the reader as images', async ({ page }) => {
   }
 })
 
-test('Reading says who sees a photo, and can be canceled', async ({ page }) => {
+test('Reading says who sees a photo, and can be canceled', async ({
+  page,
+  bills,
+}) => {
   // The notice is there before anyone chooses a file.
   await expect(
     page.getByLabel('Choose a PDF or photo'),
@@ -538,8 +451,11 @@ test('Reading says who sees a photo, and can be canceled', async ({ page }) => {
   await heading(page, 'Is this your address?')
 })
 
-test('Start over asks first and clears this browser', async ({ page }) => {
-  await finishWithoutSolar(page)
+test('Start over asks first and clears this browser', async ({
+  page,
+  bills,
+}) => {
+  await finishWithoutSolar(page, bills.noSolar)
   await page.goto('/')
   await click(page, 'Start over')
   await audit(page)
@@ -591,7 +507,7 @@ test('Steps and pages without their data open the right one', async ({
   await audit(page)
 })
 
-test('Injected scripts never run', async ({ page, request }) => {
+test('Injected scripts never run', async ({ page, request, failures }) => {
   const policies = []
   for (let i = 0; i < 2; i++) {
     const response = await request.get('/')
@@ -631,8 +547,8 @@ test('Injected scripts never run', async ({ page, request }) => {
   expect(await page.evaluate(() => window.injected)).toBeUndefined()
   expect(reached).toBe(false)
   // These were on purpose. Every other test fails if the policy blocks us.
-  expect(errors.get(page).length).toBeGreaterThanOrEqual(3)
-  errors.get(page).length = 0
+  expect(failures.length).toBeGreaterThanOrEqual(3)
+  failures.length = 0
 })
 
 test('The old journeys open the start page', async ({ page }) => {
@@ -689,22 +605,12 @@ test('The email step handles waiting, limits and expired links', async ({
   await heading(page, 'Check your email')
 })
 
-async function openTestAccount(page) {
-  await page.getByLabel('Email address').fill('reader@example.com')
-  await click(page, 'Email me a sign-in link')
-  await heading(page, 'Email isn’t set up here')
-  await click(page, 'Open the test account')
-  await heading(page, 'Your homes')
-}
-const saved = async (page) =>
-  (await (await page.request.get('/api/homes')).json()).map((home) => ({
-    ...home,
-    bills: home.bills.map((bill) => bill.endsOn),
-  }))
-
-test('Signing in saves the home and its next bills', async ({ page }) => {
+test('Signing in saves the home and its next bills', async ({
+  page,
+  bills,
+}) => {
   test.slow()
-  await finishWithoutSolar(page)
+  await finishWithoutSolar(page, bills.noSolar)
   await page.getByRole('link', { name: 'Save this home' }).click()
   await heading(page, 'Save this home')
   await expect(page.getByText(address)).toBeVisible()
@@ -785,6 +691,7 @@ test('Signing in saves the home and its next bills', async ({ page }) => {
 
 test('A solar home moves into the account with its roof answers', async ({
   page,
+  bills,
 }) => {
   await upload(page, bills.nem2)
   await click(page, 'Yes, continue')
@@ -825,8 +732,9 @@ test('A solar home moves into the account with its roof answers', async ({
 
 test('Two tabs save one home, and deleting the account ends both', async ({
   page,
+  bills,
 }) => {
-  await finishWithoutSolar(page)
+  await finishWithoutSolar(page, bills.noSolar)
   const other = await page.context().newPage()
   await other.goto('/summary')
   await page.goto('/sign-in')

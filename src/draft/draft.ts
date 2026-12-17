@@ -16,7 +16,18 @@ import {
   noHabits,
   programFor,
 } from '../../shared/insights/nem.ts'
+import type { Quotes } from '../../shared/insights/upgrades.ts'
 import { samePlace } from '../homes/samePlace.ts'
+
+const amount = z.number().min(0).max(1_000_000).nullable().optional()
+const quotesSchema = z.strictObject({
+  panels: amount,
+  battery: amount,
+  loanRate: z.number().min(0).max(1).nullable().optional(),
+  leases: z
+    .strictObject({ panels: amount, battery: amount, both: amount })
+    .optional(),
+}) satisfies z.ZodType<Quotes>
 
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
@@ -40,6 +51,8 @@ export const draftSchema = z.strictObject({
   typedAddress: z.string().max(200).nullable(),
   ...homeAnswers.shape,
   habitsConfirmed: z.boolean(),
+  /** Prices from the person's own quotes. They stay in this browser. */
+  quotes: quotesSchema.default({}),
 })
 export type Draft = z.infer<typeof draftSchema>
 export type { Habits }
@@ -60,6 +73,7 @@ export const emptyDraft = (): Draft => ({
   approval: noApproval,
   habits: noHabits,
   habitsConfirmed: false,
+  quotes: {},
 })
 
 export type DraftAction =
@@ -77,6 +91,7 @@ export type DraftAction =
   | { type: 'approval'; answers: Partial<Approval> }
   | { type: 'habits'; habits: Partial<Habits> }
   | { type: 'confirm-habits' }
+  | { type: 'quotes'; quotes: Quotes }
   | { type: 'saved'; homeId: string; at: string; home: SavedHome }
   | { type: 'open'; home: SavedHome; bill?: BillReading }
   | { type: 'reset' }
@@ -111,7 +126,10 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
     case 'reset':
       return emptyDraft()
     case 'open':
-      return openHome(action.home, action.bill)
+      return {
+        ...openHome(action.home, action.bill),
+        ...(draft.homeId === action.home.id && { quotes: draft.quotes }),
+      }
     case 'saved':
       // Another home can be open by the time this one is saved.
       return draft.homeId === action.homeId
@@ -175,6 +193,9 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
     }
     case 'habits':
       return { ...next, habits: { ...draft.habits, ...action.habits } }
+    case 'quotes':
+      // Quotes aren't saved to the account, so the home hasn't changed.
+      return { ...draft, quotes: { ...draft.quotes, ...action.quotes } }
     case 'confirm-habits':
       return { ...next, habitsConfirmed: true }
   }

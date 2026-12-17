@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { routes } from '../shared/routes'
 import { ApiFailure } from './api'
@@ -17,14 +17,15 @@ import Habits from './start/Habits'
 import Roof from './start/Roof'
 import SolarDate from './start/SolarDate'
 import { stepRoute } from './start/useStep'
-import {
-  Today,
-  Upgrades,
-  YourBill,
-  YourHome,
-  YourSolar,
-} from './summary/Summary'
 import Terms from './Terms'
+
+// The report has most of the app's charts, so it loads when it's needed.
+const report = () => import('./summary/Summary')
+const Today = lazy(async () => ({ default: (await report()).Today }))
+const YourHome = lazy(async () => ({ default: (await report()).YourHome }))
+const YourBill = lazy(async () => ({ default: (await report()).YourBill }))
+const YourSolar = lazy(async () => ({ default: (await report()).YourSolar }))
+const Upgrades = lazy(() => import('./summary/Upgrades'))
 
 /** Opens a step, or the first one that still needs an answer. */
 function Needs({ step }: { step: Step }) {
@@ -36,8 +37,11 @@ function Needs({ step }: { step: Step }) {
   )
 }
 
-/** Moves keyboard and screen reader focus to the heading of each new page. */
-function useHeadingFocus() {
+/**
+ * Moves keyboard and screen reader focus to the heading of each new page. It
+ * sits beside the pages, so it waits with them while one is loading.
+ */
+function HeadingFocus() {
   const { pathname } = useLocation()
   const shown = useRef(pathname)
   useEffect(() => {
@@ -46,42 +50,45 @@ function useHeadingFocus() {
     window.scrollTo(0, 0)
     document.querySelector('h1')?.focus({ preventScroll: true })
   }, [pathname])
+  return null
 }
 
 function Pages() {
-  useHeadingFocus()
   return (
-    <Routes>
-      <Route path={routes.bill} element={<AddBill />} />
-      <Route element={<Needs step="address" />}>
-        <Route path={routes.address} element={<Address />} />
-      </Route>
-      <Route element={<Needs step="roof" />}>
-        <Route path={routes.roof} element={<Roof />} />
-      </Route>
-      <Route element={<Needs step="solar" />}>
-        <Route path={routes.solar} element={<SolarDate />} />
-      </Route>
-      <Route element={<Needs step="habits" />}>
-        <Route path={routes.habits} element={<Habits />} />
-      </Route>
-      <Route element={<Needs step="summary" />}>
-        <Route path={routes.today} element={<Today />} />
-        <Route path={routes.yourHome} element={<YourHome />} />
-        <Route path={routes.yourBill} element={<YourBill />} />
-        <Route path={routes.yourSolar} element={<YourSolar />} />
-        <Route path={routes.upgrades} element={<Upgrades />} />
-      </Route>
-      <Route element={<SignedInOnly />}>
-        <Route path={routes.homes} element={<Homes />} />
-        <Route path={routes.home} element={<HomeDetail />} />
-        <Route path={routes.account} element={<Account />} />
-      </Route>
-      <Route path={routes.signIn} element={<SignIn />} />
-      <Route path={routes.signedIn} element={<SignedIn />} />
-      <Route path={routes.terms} element={<Terms />} />
-      <Route path="*" element={<Navigate replace to={routes.bill} />} />
-    </Routes>
+    <Suspense>
+      <Routes>
+        <Route path={routes.bill} element={<AddBill />} />
+        <Route element={<Needs step="address" />}>
+          <Route path={routes.address} element={<Address />} />
+        </Route>
+        <Route element={<Needs step="roof" />}>
+          <Route path={routes.roof} element={<Roof />} />
+        </Route>
+        <Route element={<Needs step="solar" />}>
+          <Route path={routes.solar} element={<SolarDate />} />
+        </Route>
+        <Route element={<Needs step="habits" />}>
+          <Route path={routes.habits} element={<Habits />} />
+        </Route>
+        <Route element={<Needs step="summary" />}>
+          <Route path={routes.today} element={<Today />} />
+          <Route path={routes.yourHome} element={<YourHome />} />
+          <Route path={routes.yourBill} element={<YourBill />} />
+          <Route path={routes.yourSolar} element={<YourSolar />} />
+          <Route path={routes.upgrades} element={<Upgrades />} />
+        </Route>
+        <Route element={<SignedInOnly />}>
+          <Route path={routes.homes} element={<Homes />} />
+          <Route path={routes.home} element={<HomeDetail />} />
+          <Route path={routes.account} element={<Account />} />
+        </Route>
+        <Route path={routes.signIn} element={<SignIn />} />
+        <Route path={routes.signedIn} element={<SignedIn />} />
+        <Route path={routes.terms} element={<Terms />} />
+        <Route path="*" element={<Navigate replace to={routes.bill} />} />
+      </Routes>
+      <HeadingFocus />
+    </Suspense>
   )
 }
 
