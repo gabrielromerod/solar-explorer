@@ -19,13 +19,18 @@ export default function Terms() {
         </p>
         <p>
           With an account, we keep your email, homes, answers and bill numbers
-          in our database until you delete the account.
+          in our database until you delete the account. Nightly backups can hold
+          them for up to 14 more days after that.
         </p>
       </section>
       <section>
         <h2>Companies that receive data</h2>
         <ul>
-          <li>Meta reads bill photos and scanned PDFs.</li>
+          <li>
+            Meta reads bill photos and scanned PDFs. Meta says it doesn’t use
+            them to train its models. Its terms let it keep them as long as it
+            needs to run and protect the service, without a fixed limit.
+          </li>
           <li>
             Google suggests addresses as you type, shows the map and finds the
             panels and the shape of your roof. Your browser connects to Google

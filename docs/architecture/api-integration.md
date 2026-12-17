@@ -37,6 +37,12 @@ The browser keeps the roof's shape for 30 days, the longest Google's [terms](htt
 
 Photos and scanned PDFs go to Meta with response storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. Meta doesn't train on [API content](https://dev.meta.ai/docs/pricing-rate-limits#standard-mode). Check the [model list](https://dev.meta.ai/docs/models) each quarter.
 
+What Meta does with them, read on December 17, 2026:
+
+- Training: "Meta does not use your Content from Standard Services to train Meta Models" ([data commitments](https://dev.meta.ai/legal/commitments)). On the Model API, Muse Ember "runs in Standard mode only" ([models](https://dev.meta.ai/docs/models)).
+- Retention: Meta keeps content "as needed" to provide the service, comply with law and review safety ([terms](https://dev.meta.ai/legal/terms-of-service), section 4.4). **UNVERIFIED:** no page gives a number of days. [Zero data retention](https://dev.meta.ai/help/policies-and-privacy/zero-data-retention) exists, but only after Meta approves a team's request. We haven't asked.
+- Photos are sent inline, not through Meta's Files API, so nothing is left in a file store.
+
 ## Email and accounts
 
 Email needs a sender on a [verified Resend domain](https://resend.com/docs/dashboard/domains/introduction). Create `BETTER_AUTH_SECRET` with `openssl rand -hex 32`, and set `BETTER_AUTH_URL` to the site's address. Production doesn't start without them, or without HTTPS.
