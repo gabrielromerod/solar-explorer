@@ -17,6 +17,10 @@ export default function Terms() {
           Without an account, the numbers and your answers stay in this browser
           for 90 days. Choose <strong>Start over</strong> to remove them sooner.
         </p>
+        <p>
+          With an account, we keep your email, homes and bill numbers until you
+          delete the account.
+        </p>
       </section>
       <section>
         <h2>Companies that receive data</h2>

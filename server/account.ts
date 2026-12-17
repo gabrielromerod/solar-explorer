@@ -6,6 +6,7 @@ import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { type Express, type Request, type Response } from 'express'
 import {
   accountMode,
+  accountPath,
   localLink,
   modePath,
   testDomain,
@@ -21,7 +22,7 @@ import {
   production,
   secret,
 } from './settings.ts'
-import { adapter } from './store.ts'
+import { adapter, db, homes, limits } from './store.ts'
 
 const links = new Map<string, string>()
 const auth = betterAuth({
@@ -81,7 +82,30 @@ export const requireAccount: express.RequestHandler = async (
   next()
 }
 
+/**
+ * Removes everything kept for an account. The user goes last, so a person can
+ * sign in and try again if something fails halfway.
+ */
+async function deleteAccount({ id, email }: { id: string; email: string }) {
+  await homes.forget(id)
+  await limits.forget(id)
+  // These two are from the first version of the app.
+  await db.collection<{ _id: string }>('solar_profiles').deleteOne({ _id: id })
+  await db.collection('roof_reviews').deleteMany({ '_id.owner': id })
+  await db.collection('verification').deleteMany({
+    value: { $regex: RegExp.escape(`"email":${JSON.stringify(email)}`) },
+  })
+  const { internalAdapter } = await auth.$context
+  await internalAdapter.deleteUser(id)
+}
+
 export function accounts(app: Express) {
+  app.delete(accountPath, async (req, res) => {
+    const session = await sessionOf(req)
+    if (!session) throw new AppError('signed_out')
+    await deleteAccount(session.user)
+    res.sendStatus(204)
+  })
   app.get(modePath, (_req, res) => res.json(accountMode.parse({ local })))
   if (local)
     app.post(testPath, async (req, res) => {

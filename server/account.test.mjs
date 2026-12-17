@@ -4,7 +4,10 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import express from 'express'
 import { once } from 'node:events'
+import { noApproval, noHabits } from '../shared/insights/nem.ts'
+import { sendError } from './errors.ts'
 import {
+  accountPath,
   sessionAnswer,
   sessionPath,
   testPath,
@@ -37,6 +40,7 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
   const { closeDatabase } = await import('./store.ts')
   const app = express()
   accounts(app)
+  app.use(sendError)
   const server = app.listen(0, '127.0.0.1')
   t.after(async () => {
     await closeDatabase()
@@ -86,4 +90,60 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     repeated.headers.get('location')?.includes('error') ||
       repeated.status >= 400,
   )
+
+  // Deleting the account leaves nothing about this person in any collection.
+  const { db, homes, limits } = await import('./store.ts')
+  const account = sessionAnswer.parse(
+    await (await request(url + sessionPath, { headers: { cookie } })).json(),
+  )
+  for (const owner of [account.id, 'someone-else']) {
+    await homes.save(owner, crypto.randomUUID(), {
+      revision: 0,
+      address: '24601 Test Ave, Murrieta, CA 92562',
+      answers: {
+        hasPanels: 'no',
+        panelCount: null,
+        approval: noApproval,
+        habits: noHabits,
+      },
+    })
+    await limits.spend('roof', { kind: 'account', id: owner, address: '' })
+    await db.collection('solar_profiles').insertOne({ _id: owner, data: {} })
+    await db
+      .collection('roof_reviews')
+      .insertOne({ _id: { owner, address: '1' }, draft: {} })
+  }
+  // A second link that was never opened.
+  await request(url + '/api/auth/sign-in/magic-link', post)
+  const mentions = async (text) => {
+    const found = []
+    for (const { name } of await db.listCollections().toArray())
+      for (const row of await db.collection(name).find().toArray())
+        if (JSON.stringify(row).includes(text)) found.push(name)
+    return [...new Set(found)].sort()
+  }
+  const everywhere = [
+    'homes',
+    'limits',
+    'roof_reviews',
+    'session',
+    'solar_profiles',
+    'user',
+  ]
+  assert.deepEqual(await mentions(account.id), everywhere)
+  assert.deepEqual(await mentions(account.email), ['user', 'verification'])
+
+  const remove = (headers) =>
+    request(url + accountPath, { method: 'DELETE', headers })
+  assert.equal((await remove({})).status, 401)
+  assert.equal((await remove({ cookie })).status, 204)
+  assert.deepEqual(await mentions(account.id), [])
+  assert.deepEqual(await mentions(account.email), [])
+  assert.deepEqual(await mentions('someone-else'), [
+    'homes',
+    'limits',
+    'roof_reviews',
+    'solar_profiles',
+  ])
+  assert.equal((await remove({ cookie })).status, 401)
 })

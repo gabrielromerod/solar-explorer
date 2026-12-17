@@ -496,7 +496,9 @@ test('Signing in saves the home and its next bills', async ({ page }) => {
   ).toBeNull()
 })
 
-test('Two tabs that sign in together save one home', async ({ page }) => {
+test('Two tabs save one home, and deleting the account ends both', async ({
+  page,
+}) => {
   await finishWithoutSolar(page)
   const other = await page.context().newPage()
   await other.goto('/summary')
@@ -506,4 +508,17 @@ test('Two tabs that sign in together save one home', async ({ page }) => {
   for (const tab of [page, other])
     await expect(tab.getByText('Saved to your account.')).toBeVisible()
   expect(await saved(page)).toHaveLength(1)
+
+  // Deleting the account asks first, and ends the other tab's session too.
+  await page.goto('/account')
+  await click(page, 'Delete account')
+  await audit(page)
+  await click(page, 'Keep my account')
+  await click(page, 'Delete account')
+  await click(page, 'Delete everything')
+  await expect(page).toHaveURL('/sign-in')
+  expect((await page.request.get('/api/homes')).status()).toBe(401)
+  await expect(
+    other.getByRole('navigation', { name: 'Site' }).getByText('Sign in'),
+  ).toBeVisible()
 })
