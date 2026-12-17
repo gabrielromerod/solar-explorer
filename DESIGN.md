@@ -94,14 +94,26 @@ its condensed width at 800, like a store sign.
 - Corners are 4 px. Buttons, boxes and fields are at least 44 px tall.
 - A chosen answer gets a dark border and an orange corner with a check.
 - Use native radios, checkboxes, number fields and dialogs.
-- Savings appear as price tags, with the math beside them.
+- Savings appear as price tags, with the math one tap away.
+- **How we got this** opens the inputs, the formula and the sources of a result.
+- When a report tab has more than fits, a row of buttons switches between its
+  parts. Wide screens show the first part all the time.
+
+## Charts
+
+- Charts are plain SVG or HTML in `src/summary/Charts.tsx` and `DayCycle.tsx`.
+  Each one has its numbers as text too, in labels, a table or a description.
+- Orange is the expensive part or the result to look at. Steel is everything
+  else. Yellow is only for solar.
+- Estimates are dashed or say "Estimated". A month without a bill is an empty
+  slot marked "No bill", and lines never cross it.
+- The day chart is one slider. Arrow keys move it 15 minutes at a time.
 
 ## Words and numbers
 
 - Say what happened and what to do next. Use sentence case.
 - Every screen tells the user something the bill doesn't.
-- Label estimates and assumptions on the screen itself. Sample results must be
-  replaced with real ones before anyone outside the team uses the app.
+- Label estimates and assumptions on the screen itself.
 
 ## Motion
 

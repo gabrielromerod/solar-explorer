@@ -243,7 +243,7 @@ Every result shows **How we got this**: the inputs, the formula and the source. 
 
 ### 5.2 Charts
 
-Charts are plain SVG with `d3-scale` and `d3-shape`. Each has a text summary and a table with the same numbers.
+Charts are plain SVG. They turned out simple enough not to need `d3-scale` and `d3-shape`. Each has a text summary and a table with the same numbers.
 
 | Chart                                                                                                                                                                                                            | Question it answers                                        | Data                                                                                                                                                                                                 | Empty or estimated state                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -535,7 +535,7 @@ One Express middleware turns every failure into `ApiError`. Unknown `/api` paths
 | `SolarChargingReport.tsx`, `solarCharging.ts`                                           | Dense tables and a second production model              | Day cycle and rule E2                        |
 | Penpot files, `docs/design/wireframes/`, `docs/design/prototype/`                       | Penpot is retired                                       | `DESIGN.md`                                  |
 
-**Added packages:** `@vis.gl/react-google-maps`, `@tanstack/react-query`, `d3-scale`, `d3-shape` and `@fontsource-variable/archivo`, with types where needed. **Removed packages:** `leaflet`, `@types/leaflet`.
+**Added packages:** `@vis.gl/react-google-maps`, `@tanstack/react-query` and `@fontsource-variable/archivo`. **Removed packages:** `leaflet`, `@types/leaflet`.
 
 ## 9. Backlog
 
@@ -607,7 +607,7 @@ T27 can start with T05 so that screens are built once. The order above is for re
 
 ## 10. Documentation edits
 
-Proposed text only. None of it is applied.
+Applied on December 16, 2026, with small corrections where the app works differently. The files themselves are the current version.
 
 ### 10.1 `AGENTS.md`
 
