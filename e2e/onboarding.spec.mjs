@@ -34,7 +34,7 @@ const step = async (page) => {
   return value / max
 }
 
-/** Checks access rules, overflow and the one primary action rule. */
+/** Checks access rules, page scrolling, overflow and the one primary action rule. */
 async function audit(page) {
   const size = page.viewportSize()
   for (const [width, colorScheme] of [
@@ -53,20 +53,34 @@ async function audit(page) {
         where,
       )
       .toEqual([])
-    const { overflow, primary } = await page.evaluate(() => {
+    const { overflow, tall, primary } = await page.evaluate(() => {
       const root = document.querySelector('dialog[open]') ?? document
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
+        tall: document.documentElement.scrollHeight - innerHeight,
         primary: [...root.querySelectorAll('.action')].filter((item) =>
           item.checkVisibility(),
         ).length,
       }
     })
     expect.soft(overflow, where).toBeLessThanOrEqual(0)
+    // Only the part inside the frame may scroll, never the whole site.
+    expect.soft(tall, where).toBeLessThanOrEqual(0)
     expect.soft(primary, where).toBeLessThanOrEqual(1)
   }
   await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: 'light' })
+}
+
+/** Checks that a step shows everything at once on a common laptop screen. */
+async function fits(page) {
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const hidden = await page
+    .locator('.studio')
+    .evaluate((frame) => frame.scrollHeight - frame.clientHeight)
+  expect(hidden).toBeLessThanOrEqual(0)
+  await page.setViewportSize(size)
 }
 
 async function finishWithoutSolar(page) {
@@ -88,7 +102,7 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   let reached = await step(page)
   await audit(page)
   await click(page, 'Yes, continue')
-  await heading(page, 'Find your roof')
+  await heading(page, 'Is this your roof?')
   expect(await step(page)).toBeGreaterThan(reached)
   reached = await step(page)
   await audit(page)
@@ -99,7 +113,7 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   await audit(page)
   await click(page, 'Yes, continue')
   // The bill shows its credit rules, so the date question never appears.
-  await heading(page, 'What runs in the evening?')
+  await heading(page, 'What runs from 4 to 9 pm?')
   expect(await step(page)).toBeGreaterThan(reached)
   await pick(page, 'Do you have an electric car?', 'Planning to')
   await pick(page, 'When would you charge it?', 'After 9 pm')
@@ -132,6 +146,21 @@ test('A home without solar never sees solar screens', async ({ page }) => {
   await expect(page.getByText('$331.44')).toBeVisible()
 })
 
+test('The home shows what the answers add to it', async ({ page }) => {
+  const home = (name) =>
+    expect(page.getByRole('img', { name, exact: true })).toBeVisible()
+  await upload(page, bills.noSolar)
+  await home('A home in daylight')
+  await pick(page, 'Do you have solar panels?', 'Yes')
+  await home('A home in daylight with solar panels')
+  await pick(page, 'Do you have solar panels?', 'No')
+  await home('A home in daylight')
+  await click(page, 'Yes, continue')
+  await home('A home in the evening')
+  await pick(page, 'Do you have an electric car?', 'Yes')
+  await home('A home in the evening with an electric car charging')
+})
+
 test('The date question always leads to an answer', async ({ page }) => {
   await upload(page, bills.solarNoProgram)
   await click(page, 'Yes, continue')
@@ -140,12 +169,14 @@ test('The date question always leads to an answer', async ({ page }) => {
   await heading(page, 'When was your solar approved?')
   await pick(page, 'SCE approved it', 'After April 14, 2023')
   await pick(page, 'Did your installer apply before April 15, 2023?', 'Yes')
+  await fits(page)
   await pick(page, 'SCE approved it', 'Not sure')
   await pick(page, 'Did you move in before the panels were installed?', 'Yes')
   await click(page, 'Continue')
   // One answer is still missing, so the page stays.
   await expect(page).toHaveURL('/start/solar')
-  await pick(page, 'How long have you lived here?', 'Since before July 2017')
+  await pick(page, 'When did you move in?', 'Before July 2017')
+  await fits(page)
   await audit(page)
   await click(page, 'Continue')
   await pick(page, 'Do you have an electric car?', 'No')

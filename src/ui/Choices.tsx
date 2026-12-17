@@ -1,45 +1,69 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
+import Icon from './Icon'
 
 type Props<Value extends string> = {
   legend: string
+  /** For a question that the page heading already asks. */
+  hideLegend?: boolean
   hint?: ReactNode
-  options: readonly (readonly [Value, string])[]
+  /** Each answer, its label and an optional line shown once it is chosen. */
+  options: readonly (readonly [Value, string, string?])[]
   value: Value | null
   onChange: (value: Value) => void
 }
 
-/** One question with a few answers, as native radio buttons. */
+/** One question with a few answers, as native radio buttons in boxes. */
 export default function Choices<Value extends string>({
   legend,
+  hideLegend,
   hint,
   options,
   value,
   onChange,
 }: Props<Value>) {
   const name = useId()
+  const about = options.find(([option]) => option === value)?.[2]
+  const columns = options.length === 4 ? 2 : options.length
   return (
     <fieldset aria-describedby={hint ? name + 'hint' : undefined}>
-      <legend>{legend}</legend>
+      <legend className={hideLegend ? 'hidden' : undefined}>{legend}</legend>
       {hint && (
         <p className="hint" id={name + 'hint'}>
           {hint}
         </p>
       )}
-      <div className="choices">
+      <div
+        className="choices"
+        style={{ '--columns': columns } as CSSProperties}
+      >
         {options.map(([option, label]) => (
-          <label key={option} className="choice">
+          <div key={option} className="choice">
             <input
               type="radio"
+              id={name + option}
               name={name}
               value={option}
               checked={value === option}
-              onChange={() => onChange(option)}
+              onChange={({ currentTarget }) => {
+                onChange(option)
+                // An answer can add a question below the visible part.
+                const question = currentTarget.closest('fieldset')
+                requestAnimationFrame(() =>
+                  question?.nextElementSibling?.scrollIntoView({
+                    block: 'nearest',
+                  }),
+                )
+              }}
               required
             />
-            {label}
-          </label>
+            <label htmlFor={name + option}>{label}</label>
+            <Icon name="check" />
+          </div>
         ))}
       </div>
+      <p role="status" className="hint">
+        {about}
+      </p>
     </fieldset>
   )
 }

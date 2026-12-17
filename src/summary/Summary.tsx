@@ -1,25 +1,33 @@
-import type { ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate, NavLink } from 'react-router'
 import { routes } from '../../shared/routes'
 import { hasSolar, programOf } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
 import { useSession } from '../homes/useSession'
 import { editLink, type SummaryView } from '../start/useStep'
+import { isEvening, priceNow } from '../../shared/insights/priceNow'
+import House, { type Callout } from '../ui/House'
+import { partsOf } from '../ui/parts'
+import Icon, { type IconName } from '../ui/Icon'
 import Screen from '../ui/Screen'
 import DayStrip from './DayStrip'
-import { battery, billChange, changes, solarUse } from './sample'
+import {
+  battery,
+  billChange,
+  changes,
+  evening,
+  solarMade,
+  solarUse,
+} from './sample'
 
-type Row = { title: string; how?: string; value: string }
+type Row = { title: string; value: string }
 
-export function Rows({ rows }: { rows: Row[] }) {
+function Rows({ rows }: { rows: Row[] }) {
   return (
     <ul className="rows" role="list">
-      {rows.map(({ title, how, value }) => (
+      {rows.map(({ title, value }) => (
         <li key={title}>
-          <div>
-            <strong>{title}</strong>
-            {how && <span className="hint">{how}</span>}
-          </div>
+          <span>{title}</span>
           <b>{value}</b>
         </li>
       ))}
@@ -40,20 +48,60 @@ function Frame({
 }) {
   const [draft] = useDraft()
   const { profile } = useSession()
+  const [now] = useState(() => new Date())
+  const { hasPanels, panelCount, habits } = draft
+  const callouts: Callout[] = [
+    {
+      at: 'grid',
+      value: Math.round(priceNow(now).price * 100) + '¢',
+      label: 'SCE, now',
+    },
+  ]
+  if (hasPanels !== 'no' && panelCount)
+    callouts.push({ at: 'panels', value: String(panelCount), label: 'Panels' })
+  if (habits.ev === 'yes' || habits.ev === 'planning')
+    callouts.push({
+      at: 'car',
+      value: habits.ev === 'yes' ? 'Yours' : 'Planned',
+      label: 'Electric car',
+    })
+  if (habits.battery)
+    callouts.push({ at: 'battery', value: 'Installed', label: 'Battery' })
   return (
     <Screen
       title={title}
       intro={intro}
       example="Example results. They don’t use your bill or your answers yet."
+      house={
+        <House
+          evening={isEvening(now)}
+          callouts={callouts}
+          {...partsOf(draft)}
+        />
+      }
+      nav={
+        <nav aria-label="Summary" className="views">
+          <NavLink end to={routes.today}>
+            <Icon name="clock" />
+            Today
+          </NavLink>
+          <NavLink to={routes.yourBill}>
+            <Icon name="bill" />
+            Your bill
+          </NavLink>
+          {hasSolar(draft) && (
+            <NavLink to={routes.yourSolar}>
+              <Icon name="panels" />
+              Solar
+            </NavLink>
+          )}
+          <NavLink to={routes.upgrades}>
+            <Icon name="upgrade" />
+            Upgrades
+          </NavLink>
+        </nav>
+      }
     >
-      <nav aria-label="Summary" className="views">
-        <NavLink end to={routes.today}>
-          Today
-        </NavLink>
-        <NavLink to={routes.yourBill}>Your bill</NavLink>
-        {hasSolar(draft) && <NavLink to={routes.yourSolar}>Solar</NavLink>}
-        <NavLink to={routes.upgrades}>Upgrades</NavLink>
-      </nav>
       {children}
       <Answers view={view} />
       {profile === null && (
@@ -77,6 +125,7 @@ const count = (value: number, unit: string) =>
 
 type AnswerRow = {
   step: 'address' | 'roof' | 'solar' | 'habits'
+  icon: IconName
   name: string
   value: ReactNode
 }
@@ -92,14 +141,16 @@ function Answers({ view }: { view: SummaryView }) {
     dishwasherRuns && count(dishwasherRuns, 'dishwasher run') + ' a week',
   ].filter(Boolean)
   const rows: (AnswerRow | null | false)[] = [
-    { step: 'address', name: 'Address', value: draft.address },
+    { step: 'address', icon: 'pin', name: 'Address', value: draft.address },
     draft.hasPanels !== 'no' && {
       step: 'roof',
+      icon: 'panels',
       name: 'Solar panels',
       value: draft.panelCount || 'None',
     },
     program && {
       step: 'solar',
+      icon: 'credit',
       name: 'Credit rules',
       value:
         programs[program.version] +
@@ -107,16 +158,19 @@ function Answers({ view }: { view: SummaryView }) {
     },
     {
       step: 'habits',
+      icon: 'clock',
       name: 'From 4 to 9 pm',
       value: evening.length ? evening.join(', ') : 'Nothing you listed',
     },
     {
       step: 'habits',
+      icon: 'car',
       name: 'Electric car',
       value: ev === 'yes' ? 'Yes' : ev === 'planning' ? 'Planning to' : 'No',
     },
     hasSolar(draft) && {
       step: 'habits',
+      icon: 'battery',
       name: 'Home battery',
       value: battery ? 'Yes' : 'No',
     },
@@ -124,26 +178,33 @@ function Answers({ view }: { view: SummaryView }) {
   return (
     <section>
       <h2>Your answers</h2>
-      <dl className="answers">
-        {rows.map(
-          (row) =>
-            row && (
-              <div key={row.name}>
-                <dt>{row.name}</dt>
-                <dd>{row.value}</dd>
-                {row.step === 'solar' &&
-                program?.decidedBy === 'bill' ? null : (
-                  <dd>
-                    <Link to={editLink(row.step, view)}>
-                      Change{' '}
-                      <span className="hidden">{row.name.toLowerCase()}</span>
-                    </Link>
-                  </dd>
-                )}
-              </div>
-            ),
-        )}
-      </dl>
+      <ul className="menu" role="list">
+        {rows.map((row) => {
+          if (!row) return null
+          const text = (
+            <>
+              <Icon name={row.icon} />
+              <span>
+                <strong>{row.name}</strong>
+                <small>{row.value}</small>
+              </span>
+            </>
+          )
+          return (
+            <li key={row.name}>
+              {row.step === 'solar' && program?.decidedBy === 'bill' ? (
+                <div>{text}</div>
+              ) : (
+                <Link to={editLink(row.step, view)}>
+                  <span className="hidden">Change </span>
+                  {text}
+                  <Icon name="next" />
+                </Link>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -157,19 +218,33 @@ export function Today() {
       title="You used less and paid more. Here’s why."
       intro="Using 35 fewer kWh saved you about $14. Using more of it from 4 to 9 pm cost you about $24."
     >
-      <div className="split">
-        <section>
-          <h2>
-            5 pm: you pay the most
-            {solar ? ', and your panels are fading' : ''}
-          </h2>
-          <DayStrip solar={solar} />
-        </section>
-        <section>
-          <h2>Two changes worth about $18 a month</h2>
-          <Rows rows={changes} />
-        </section>
-      </div>
+      <section>
+        <h2>Two changes worth about $18 a month</h2>
+        <ul className="savings" role="list">
+          {changes.map(({ icon, title, how, dollars }) => (
+            <li key={title}>
+              <Icon name={icon} />
+              <span>
+                <strong>{title}</strong>
+                <small>{how}</small>
+              </span>
+              <span className="tag">
+                <b>
+                  <sup>$</sup>
+                  {dollars}
+                </b>{' '}
+                <small>a month</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2>
+          5 pm: you pay the most{solar ? ', and your panels are fading' : ''}
+        </h2>
+        <DayStrip solar={solar} />
+      </section>
       <div className="actions">
         <Link className="action" to={routes.upgrades}>
           See if a battery pays off
@@ -204,19 +279,33 @@ export function YourBill() {
       title="Your evening use raised this bill"
       intro="Only 38% of your electricity was used from 4 to 9 pm, but it made up 52% of your energy cost."
     >
-      <div className="split">
+      <section>
+        <h2>From 4 to 9 pm</h2>
+        <dl className="bars">
+          <div style={{ '--share': evening.use + '%' } as CSSProperties}>
+            <dt>Your electricity</dt>
+            <dd>{evening.use}%</dd>
+          </div>
+          <div
+            className="peak"
+            style={{ '--share': evening.cost + '%' } as CSSProperties}
+          >
+            <dt>Your energy cost</dt>
+            <dd>{evening.cost}%</dd>
+          </div>
+        </dl>
+      </section>
+      <section>
+        <h2>What changed since last month</h2>
+        <Rows rows={billChange} />
+      </section>
+      {read.length > 0 && (
         <section>
-          <h2>What changed since last month</h2>
-          <Rows rows={billChange} />
+          <h2>What we read from your bill</h2>
+          <p className="hint">These are your real numbers.</p>
+          <Rows rows={read} />
         </section>
-        {read.length > 0 && (
-          <section>
-            <h2>What we read from your bill</h2>
-            <p className="hint">These are your real numbers.</p>
-            <Rows rows={read} />
-          </section>
-        )}
-      </div>
+      )}
     </Frame>
   )
 }
@@ -232,7 +321,19 @@ export function YourSolar() {
     >
       <section>
         <h2>Where your solar went</h2>
-        <Rows rows={solarUse} />
+        <p className="total">
+          <b>{solarMade}</b> kWh made by your panels
+        </p>
+        <ul className="flow" role="list">
+          {solarUse.map(({ icon, title, kwh }) => (
+            <li key={title}>
+              <Icon name={icon} />
+              <b>{Math.round((kwh / solarMade) * 100)}%</b>
+              <span>{title}</span>
+              <span>{kwh} kWh</span>
+            </li>
+          ))}
+        </ul>
       </section>
     </Frame>
   )
@@ -253,6 +354,12 @@ export function Upgrades() {
     >
       <section>
         <h2>Add a battery</h2>
+        <p className="verdict">
+          <b>
+            {(solar ? battery.solar : battery.noSolar)[0]![2]!.split(' ')[0]}
+          </b>
+          <span>behind after 15 years, if you pay cash</span>
+        </p>
         <div className="scroll" role="region" aria-label="Battery" tabIndex={0}>
           <table>
             <caption>Where you would stand after paying for it</caption>

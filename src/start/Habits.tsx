@@ -1,6 +1,9 @@
 import { dryerLoad, tou49 } from '../../shared/rates/sce'
 import { hasSolar, type Habits as Answers } from '../draft/draft'
 import Choices from '../ui/Choices'
+import House from '../ui/House'
+import { partsOf } from '../ui/parts'
+import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
 import Stepper from '../ui/Stepper'
 import { toYesNo, yesNo } from '../ui/yesNo'
@@ -26,9 +29,10 @@ export default function Habits() {
   const { weekdayPeak, other } = tou49.summer
   return (
     <Screen
-      title="What runs in the evening?"
+      title="What runs from 4 to 9 pm?"
       intro={`On a summer weekday, one dryer load costs about ${dollars(weekdayPeak)} at 5 pm and ${dollars(other)} at 3 pm on SCE’s 4–9 pm plan.`}
       progress={progress}
+      house={<House evening {...partsOf(draft)} />}
     >
       <form
         onSubmit={(event) => {
@@ -36,21 +40,25 @@ export default function Habits() {
           finish({ type: 'confirm-habits' })
         }}
       >
-        <section>
-          <h2>From 4 to 9 pm</h2>
-          <label className="choice">
+        <div>
+          <div className="setting">
+            <Icon name="cooling" />
+            <label htmlFor="cooling">Air conditioning is on</label>
             <input
+              id="cooling"
+              className="switch"
               type="checkbox"
+              role="switch"
               checked={habits.airConditioning}
               onChange={(event) =>
                 answer({ airConditioning: event.currentTarget.checked })
               }
             />
-            The air conditioning runs
-          </label>
+          </div>
           <Stepper
             label="Dryer loads a week"
             unit="dryer loads"
+            icon="dryer"
             max={30}
             value={habits.dryerLoads}
             onChange={(dryerLoads) => answer({ dryerLoads })}
@@ -58,11 +66,12 @@ export default function Habits() {
           <Stepper
             label="Dishwasher runs a week"
             unit="dishwasher runs"
+            icon="dishwasher"
             max={30}
             value={habits.dishwasherRuns}
             onChange={(dishwasherRuns) => answer({ dishwasherRuns })}
           />
-        </section>
+        </div>
         <Choices
           legend="Do you have an electric car?"
           options={ev}
@@ -71,10 +80,12 @@ export default function Habits() {
         />
         {habits.ev !== null && habits.ev !== 'no' && (
           <>
-            <div className="field">
-              <label htmlFor="miles">Miles you drive a week (optional)</label>
+            <div className="setting">
+              <Icon name="car" />
+              <label htmlFor="miles">Miles a week (optional)</label>
               <input
                 id="miles"
+                className="amount"
                 type="number"
                 inputMode="numeric"
                 min={0}

@@ -1,29 +1,30 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f4f7f7, #0b2426);
-  --card: light-dark(#ffffff, #133437);
-  --ink: light-dark(#0e3a3d, #eaf3f2);
-  --muted: light-dark(#43605f, #a9c0bf);
-  --brand: #f6bc35;
-  --on-brand: #0e3a3d;
-  --masthead: light-dark(var(--brand), var(--card));
-  --on-masthead: var(--ink);
-  --action: light-dark(#0e3a3d, #f6bc35);
-  --on-action: light-dark(#ffffff, #0e3a3d);
-  --producing: light-dark(#b58100, #c08f10);
-  --cheap: light-dark(#2d6bb8, #4c8edc);
-  --expensive: light-dark(#b0282a, #d4493f);
-  --on-chart: light-dark(#ffffff, #0b2426);
-  --error: light-dark(#b0282a, #f09a90);
+  --orange: #f96302;
+  --orange-pressed: #d95300;
+  --stage: #17191b;
+  --stage-raised: #212427;
+  --stage-selected: #35393d;
+  --stage-line: #43474b;
+  --on-stage: #ffffff;
+  --on-stage-muted: #a7abae;
+  --solar: #f2b705;
+  --steel: #7d8a94;
 
-  --font: 'Archivo Variable', system-ui, sans-serif;
-  --title: clamp(2.1rem, 1.6rem + 2.4vw, 3.5rem);
-  --section: clamp(1.4rem, 1.25rem + 0.6vw, 1.75rem);
+  --page: light-dark(#ffffff, #212427);
+  --wash: light-dark(#f4f1ec, #2c3033);
+  --ink: light-dark(#17191b, #f5f5f5);
+  --muted: light-dark(#5c5f62, #b4b8bb);
+  --line: light-dark(#dddad4, #43474b);
+  --edge: light-dark(#85898c, #8b9094);
+  --error: light-dark(#b3261e, #ff9b8f);
+
+  --font: 'Archivo Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --title: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --section: 1.25rem;
   --note: 0.875rem;
-  --reading: 68ch;
-  --column: 70rem;
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --gutter: 1.25rem;
   --gap: 0.75rem;
   --target: 3rem;
-  --rule: 2px solid var(--ink);
+  --corner: 4px;
 }

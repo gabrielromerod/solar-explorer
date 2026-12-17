@@ -4,6 +4,9 @@ import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
 import { addingBill, stepRoute } from '../start/useStep'
 import { months } from '../summary/sample'
+import House from '../ui/House'
+import { partsOf } from '../ui/parts'
+import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
 import { useSession } from './useSession'
 
@@ -40,6 +43,7 @@ export function Homes() {
       <Screen
         title="Add your first bill"
         tab="Your homes"
+        house={<House evening />}
         intro="Each month you add shows whether your use, your timing or SCE’s prices changed."
       >
         <Link className="action" to={routes.bill} state={addingBill}>
@@ -49,27 +53,29 @@ export function Homes() {
     )
   const step = nextStep(draft)
   return (
-    <Screen title="Your homes">
-      <ul className="rows" role="list">
+    <Screen title="Your homes" house={<House {...partsOf(draft)} />}>
+      <ul className="menu" role="list">
         <li>
-          <div>
-            <strong>
-              <Link
-                to={
-                  step === 'summary'
-                    ? generatePath(routes.home, { id: browserHome })
-                    : stepRoute[step]
-                }
-              >
+          <Link
+            to={
+              step === 'summary'
+                ? generatePath(routes.home, { id: browserHome })
+                : stepRoute[step]
+            }
+          >
+            <Icon name="home" />
+            <span>
+              <strong>
                 {draft.address ?? draft.bill.facts.address ?? 'Your home'}
-              </Link>
-            </strong>
-            <span className="hint">
-              {step === 'summary'
-                ? 'Kept in this browser. Saving to your account isn’t connected yet.'
-                : 'Not finished yet'}
+              </strong>
+              <small>
+                {step === 'summary'
+                  ? 'Kept in this browser. Saving to your account isn’t connected yet.'
+                  : 'Not finished yet'}
+              </small>
             </span>
-          </div>
+            <Icon name="next" />
+          </Link>
         </li>
       </ul>
       <div className="actions">
@@ -98,6 +104,7 @@ export function HomeDetail() {
   return (
     <Screen
       title={draft.address ?? 'Your home'}
+      house={<House {...partsOf(draft)} />}
       example="Example history. It doesn’t use your bills yet."
       intro="Your peak share went from 22% to 38%. That is why the bill went up while your use went down."
     >

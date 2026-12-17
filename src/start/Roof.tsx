@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import House from '../ui/House'
 import Screen from '../ui/Screen'
 import Stepper from '../ui/Stepper'
 import { useStep } from './useStep'
@@ -12,10 +13,13 @@ export default function Roof() {
   const count = draft.panelCount || exampleCount
   if (!found)
     return (
-      <Screen title="Find your roof" intro={draft.address} progress={progress}>
-        <div className="mapSlot">
-          <p>The Google map of your roof goes here.</p>
-        </div>
+      <Screen
+        title="Is this your roof?"
+        intro={draft.address}
+        example="Example roof. The Google map isn’t connected yet."
+        progress={progress}
+        house={<House roof />}
+      >
         <div className="actions">
           <button
             type="button"
@@ -35,6 +39,12 @@ export default function Roof() {
           : `We found about ${exampleCount} panels. Is that right?`
       }
       tab="Your panels"
+      house={
+        <House
+          solar
+          callouts={[{ at: 'panels', value: String(count), label: 'Panels' }]}
+        />
+      }
       example="Example count. The Google roof check isn’t connected yet."
       progress={progress}
     >
@@ -47,6 +57,7 @@ export default function Roof() {
         <Stepper
           label="Panels on your roof"
           unit="panels"
+          icon="panels"
           min={1}
           max={200}
           value={count}

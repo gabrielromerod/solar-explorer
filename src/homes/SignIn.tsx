@@ -9,7 +9,10 @@ import {
 } from '../../shared/contracts/profile'
 import { authPaths, routes } from '../../shared/routes'
 import { session } from './session'
+import House from '../ui/House'
+import { partsOf } from '../ui/parts'
 import Screen from '../ui/Screen'
+import { useDraft } from '../draft/useDraft'
 import { useSession } from './useSession'
 
 const post = (path: string, body: unknown) =>
@@ -51,6 +54,7 @@ function useSignedIn(waiting: boolean, done: (profile: Profile) => void) {
 
 export default function SignIn() {
   const { profile, setProfile } = useSession()
+  const [draft] = useDraft()
   const [local, setLocal] = useState<boolean>()
   const [sentTo, setSentTo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -70,10 +74,12 @@ export default function SignIn() {
   useSignedIn(sentTo !== '', setProfile)
 
   if (profile) return <Navigate replace to={routes.homes} />
+  const house = <House evening {...partsOf(draft)} />
   if (sentTo)
     return (
       <Screen
         title="Check your email"
+        house={house}
         intro={`We sent a sign-in link to ${sentTo}.`}
       >
         <p role="status">Open the link in this browser to continue.</p>
@@ -113,6 +119,7 @@ export default function SignIn() {
     <Screen
       title="Save your home"
       tab="Sign in"
+      house={house}
       intro="Add a bill each month and see whether your changes are working."
     >
       {local === undefined ? (

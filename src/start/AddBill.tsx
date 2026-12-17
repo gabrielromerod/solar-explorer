@@ -6,6 +6,9 @@ import { BillProblem, readBill } from '../bill/read'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
 import { useSession } from '../homes/useSession'
+import House from '../ui/House'
+import { partsOf } from '../ui/parts'
+import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
 import { addingBill, stepRoute } from './useStep'
 
@@ -54,10 +57,22 @@ function BillPicker() {
     <Screen
       tab="Add your SCE bill"
       title="Find out why your electric bill is so high"
-      intro={`On SCE’s 4–9 pm plan, electricity costs ${extra}% more on summer weekday evenings than the rest of the day.`}
+      intro="Add your Southern California Edison bill to see what drives the cost and what to change."
+      house={
+        <House evening solar car battery>
+          <p className="offer">
+            <span className="lead">Up to</span>{' '}
+            <span className="number">{extra}</span>
+            <span className="unit">
+              %<span>more</span>
+            </span>{' '}
+            <span className="terms">
+              for power from 4 to 9 pm on summer weekdays, on SCE’s 4–9 pm plan
+            </span>
+          </p>
+        </House>
+      }
     >
-      <h2>Add your Southern California Edison bill</h2>
-      <p>Your first bill is free. You don’t need an account.</p>
       {busy ? (
         <div className="reading">
           <label htmlFor="reading">Reading your bill</label>
@@ -75,6 +90,7 @@ function BillPicker() {
         </div>
       ) : (
         <label className="action file">
+          <Icon name="upload" />
           Choose a PDF or photo
           <input
             type="file"
@@ -92,6 +108,7 @@ function BillPicker() {
       <p role="alert" className="problem">
         {problem}
       </p>
+      <p>Your first bill is free. You don’t need an account.</p>
       <p className="hint" id="reader">
         Photos and scanned PDFs are read by OpenAI. Other PDFs are read on your
         device. We never store the file.
@@ -105,7 +122,11 @@ function ReturningGuest() {
   const dialog = useRef<HTMLDialogElement>(null)
   const address = draft.address ?? draft.bill?.facts.address
   return (
-    <Screen title="Your last analysis is still here" intro={address}>
+    <Screen
+      title="Your last analysis is still here"
+      intro={address}
+      house={<House evening {...partsOf(draft)} />}
+    >
       {draft.bill?.facts.period && (
         <p>SCE bill for {draft.bill.facts.period}</p>
       )}

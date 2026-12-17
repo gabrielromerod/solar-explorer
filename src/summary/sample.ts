@@ -3,16 +3,18 @@
 
 export const changes = [
   {
+    icon: 'dryer',
     title: 'Dry clothes before 4 pm',
     how: '5 weekday loads × 2.15 kWh × 26¢',
-    value: '$12/mo',
+    dollars: 12,
   },
   {
+    icon: 'dishwasher',
     title: 'Run the dishwasher after 9 pm',
     how: 'Every weeknight × 1.1 kWh × 26¢',
-    value: '$6/mo',
+    dollars: 6,
   },
-]
+] as const
 
 export const billChange = [
   { title: 'You used 35 fewer kWh', value: '−$14' },
@@ -20,11 +22,13 @@ export const billChange = [
   { title: 'SCE’s prices', value: '$0' },
 ]
 
+export const solarMade = 780
 export const solarUse = [
-  { title: 'Made by your panels', value: '780 kWh' },
-  { title: 'Used at home right away', value: '510 kWh' },
-  { title: 'Sent to SCE', value: '270 kWh' },
-]
+  { icon: 'home', title: 'Used at home right away', kwh: 510 },
+  { icon: 'grid', title: 'Sent to SCE', kwh: 270 },
+] as const
+
+export const evening = { use: 38, cost: 52 }
 
 export const battery = {
   solar: [

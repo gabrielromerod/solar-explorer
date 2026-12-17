@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { sameAddress } from '../draft/draft'
 import Choices from '../ui/Choices'
+import House from '../ui/House'
+import { partsOf } from '../ui/parts'
 import Screen from '../ui/Screen'
 import { useStep } from './useStep'
 
@@ -33,6 +35,7 @@ export default function Address() {
         )
       }
       progress={progress}
+      house={<House {...partsOf(draft)} />}
     >
       <form
         onSubmit={(event) => {

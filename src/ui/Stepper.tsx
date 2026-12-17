@@ -1,10 +1,11 @@
 import { useId } from 'react'
+import Icon, { type IconName } from './Icon'
 
 type Props = {
   label: string
   /** What is being counted, for the button names: "Fewer panels". */
   unit: string
-  hint?: string
+  icon: IconName
   value: number
   min?: number
   max: number
@@ -14,7 +15,7 @@ type Props = {
 export default function Stepper({
   label,
   unit,
-  hint,
+  icon,
   value,
   min = 0,
   max,
@@ -25,14 +26,10 @@ export default function Stepper({
     if (Number.isInteger(next)) onChange(Math.min(max, Math.max(min, next)))
   }
   return (
-    <div className="stepper">
+    <div className="setting">
+      <Icon name={icon} />
       <label htmlFor={id}>{label}</label>
-      {hint && (
-        <p className="hint" id={id + 'hint'}>
-          {hint}
-        </p>
-      )}
-      <div>
+      <div className="stepper">
         <button
           type="button"
           aria-label={'Fewer ' + unit}
@@ -48,7 +45,6 @@ export default function Stepper({
           min={min}
           max={max}
           value={value}
-          aria-describedby={hint ? id + 'hint' : undefined}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => set(event.currentTarget.valueAsNumber)}
         />

@@ -125,7 +125,7 @@
 | What uses up a guest's one bill?                            | One successful analysis                                                                   | Rejected or unreadable files don't count. "Start over" doesn't give another.                                    |
 | What if a value can't be read?                              | PDFs: extract everything from the text. Photos: use an AI provider, accepted in the terms | Local reading for PDFs, OpenAI for photos. No form. A missing value hides only the advice that needs it.        |
 | Support community power customers?                          | Yes                                                                                       | Use the prices printed on the bill and explain the second company.                                              |
-| Which look?                                                 | C, High-visibility                                                                        | See section 5.3.                                                                                                |
+| Which look?                                                 | A mix of the Tesla app and Home Depot, after direction C was rejected                     | See section 5.3.                                                                                                |
 | When does a saving get its own recommendation?              | $5 a month or more                                                                        | Smaller savings share one line.                                                                                 |
 | When do upgrades pay off?                                   | Compare cash, finance and lease over 10, 15 and 20 years                                  | A three-by-three comparison, with costs the user can replace with a real quote.                                 |
 | How far do we project the bill?                             | 3 years, to 2029                                                                          | Use the CPUC forecast only.                                                                                     |
@@ -256,175 +256,17 @@ Charts are plain SVG with `d3-scale` and `d3-shape`. Each has a text summary and
 | **Your prices over time.** One line for each period: peak, mid, off-peak and super off-peak.                                                                                                                     | Did SCE raise my price, or did I change when I use power?  | `price(period)` from each saved bill. The SCE average appears as one line of text below                                                                                                              | Needs two bills. Summer and winter prices are separate lines that don't connect. Gaps stay gaps. With one bill, only the SCE average shows                                                                                              |
 | **Pays off?** Cash, loan and lease by 10, 15 and 20 years. Solar homes compare adding panels, a battery or both. Homes without solar compare panels with panels and a battery.                                   | Will I come out ahead?                                     | Upgrade formulas in section 6.3                                                                                                                                                                      | Each result is a range. A lease shows the highest payment that still saves money                                                                                                                                                        |
 
-### 5.3 Visual directions
+### 5.3 Look
 
-Three directions were sketched with the same content. The product owner chose **C**.
+The product owner first chose direction C, High-visibility, then rejected it once it was built because it looked templated. The approved look mixes the Tesla app and design page with Home Depot's store style.
 
-|                             | A. Breaker panel                                      | B. Shelf tag                               | **C. High-visibility (chosen)**                                  |
-| --------------------------- | ----------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| Idea                        | An electrical panel: labels, switches, outlined boxes | Hardware-store price tags for every saving | Safety colors and heavy lettering from a job site                |
-| Type                        | Barlow Semi Condensed and Barlow                      | Zilla Slab and Public Sans                 | Archivo, semi-condensed and heavy for headings, regular for text |
-| Page, card, ink             | `#E6EAEC`, `#FFFFFF`, `#1C282E` (12.46:1)             | `#FFFFFF`, `#EEF3F0`, `#17332A` (13.61:1)  | `#F4F7F7`, `#FFFFFF`, `#0E3A3D` (11.53:1)                        |
-| Button                      | Near-black, 6 px corners, full width                  | Pine green `#1E5B45`, 4 px corners         | Dark teal `#0E3A3D`, fully rounded, full width on phones         |
-| White on button             | 15.08:1                                               | 7.96:1                                     | 12.42:1                                                          |
-| Producing, cheap, expensive | `#B98200`, `#2B6CB0`, `#B3261E`                       | `#AD7F00`, `#2C69B5`, `#A92B34`            | `#B58100`, `#2D6BB8`, `#B0282A`                                  |
-| Cards                       | White with a 2 px dark outline                        | Pale green tag with a punched hole         | None. Sections are split by a 2 px rule                          |
+- A 3D house is the centre of nearly every screen. Panels, a car and a battery appear on it as people answer.
+- An orange strip at the top shows the price of electricity right now and when it changes.
+- The house is on the left and a narrow panel of questions is on the right. On phones the house is on top.
+- The site never scrolls as a whole. Only the content below the header does, and the continue button stays visible.
+- Savings look like price tags.
 
-**Tokens for C**
-
-| Token       | Light     | Dark      | Use and contrast                                                   |
-| ----------- | --------- | --------- | ------------------------------------------------------------------ |
-| `page`      | `#F4F7F7` | `#0B2426` | Background                                                         |
-| `card`      | `#FFFFFF` | `#133437` | Fields, dialogs                                                    |
-| `ink`       | `#0E3A3D` | `#EAF3F2` | Text. 11.53:1 light, 14.37:1 dark                                  |
-| `muted`     | `#43605F` | `#A9C0BF` | Notes. 6.34:1 light, 8.48:1 dark                                   |
-| `brand`     | `#F6BC35` | `#F6BC35` | Header block in light, buttons in dark. Teal text on it is 7.19:1  |
-| `action`    | `#0E3A3D` | `#F6BC35` | Buttons. 12.42:1 light with white text, 7.19:1 dark with teal text |
-| `producing` | `#B58100` | `#C08F10` | Solar marks only, at least 3:1. Never text                         |
-| `cheap`     | `#2D6BB8` | `#4C8EDC` | Cheaper hours. White label 5.38:1 in light                         |
-| `expensive` | `#B0282A` | `#D4493F` | Peak hours. White label 6.60:1 in light                            |
-| `error`     | `#B0282A` | `#F09A90` | Error text with a message. 6.12:1 light, 7.52:1 dark               |
-
-The three chart colors pass a color-vision check in both themes. Each also has a text label. In dark mode, labels on colored bars use `page` as the text color and must be checked during the build (task T24).
-
-Rules for C: the marigold block appears once per screen, at the top. Headings are sentence case. Buttons in a group are 12 px apart. Text columns stop at 68 characters. On wide screens, the day cycle and the action list sit side by side. Motion is limited to the panel outline, and it is skipped when the user prefers reduced motion.
-
-**Key screen: summary with day cycle.** The numbers are examples.
-
-```html
-<!doctype html>
-<html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width" />
-  <title>Summary sketch</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-    }
-    body {
-      max-width: 390px;
-      margin: auto;
-      background: #f4f7f7;
-      color: #0e3a3d;
-      font:
-        16px/1.5 Archivo,
-        sans-serif;
-    }
-    header {
-      background: #f6bc35;
-      padding: 20px 20px 26px;
-    }
-    h1,
-    h2,
-    .now {
-      font-weight: 800;
-      font-stretch: 88%;
-      line-height: 1.1;
-      text-wrap: balance;
-    }
-    h1 {
-      font-size: 37px;
-      margin: 16px 0 12px;
-    }
-    main {
-      padding: 20px;
-    }
-    .now {
-      font-size: 24px;
-    }
-    .note {
-      font-size: 14px;
-      color: #43605f;
-    }
-    .job {
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 18px 0;
-      border-bottom: 2px solid;
-    }
-    .job b {
-      font-size: 26px;
-      white-space: nowrap;
-    }
-    button {
-      width: 100%;
-      min-height: 48px;
-      margin-top: 22px;
-      border: 0;
-      border-radius: 99px;
-      background: #0e3a3d;
-      color: #fff;
-      font:
-        700 17px Archivo,
-        sans-serif;
-    }
-  </style>
-  <header>
-    <strong>Solar Explorer</strong>
-    <h1>You used less and paid more. Here’s why.</h1>
-    <p>
-      Using 35 fewer kWh saved you about $14. Using more of it between 4 and 9
-      pm cost you about $24.
-    </p>
-  </header>
-  <main>
-    <p class="now">5 pm: you pay the most, and your panels are fading.</p>
-    <svg
-      viewBox="0 0 360 178"
-      role="img"
-      aria-label="Solar peaks near noon. The price rises from 34 to 60 cents between 4 and 9 pm."
-    >
-      <polygon
-        points="93,128 122,95 151,48 180,25 209,39 238,79 267,119 282,128"
-        fill="#B58100"
-        opacity=".3"
-      />
-      <rect x="6" y="134" width="230" height="22" fill="#2D6BB8" />
-      <rect x="238" y="134" width="70" height="22" fill="#B0282A" />
-      <rect x="310" y="134" width="44" height="22" fill="#2D6BB8" />
-      <line
-        x1="260"
-        x2="260"
-        y1="18"
-        y2="158"
-        stroke="#0E3A3D"
-        stroke-width="2.5"
-      />
-      <g font-size="12" font-weight="700" fill="#fff">
-        <text x="90" y="149">34¢ per kWh</text>
-        <text x="264" y="149">60¢</text>
-      </g>
-      <g font-size="12" fill="#43605F">
-        <text x="6" y="173">12 am</text>
-        <text x="165" y="173">12 pm</text>
-        <text x="224" y="173">4 pm</text>
-        <text x="296" y="173">9 pm</text>
-      </g>
-    </svg>
-    <p class="note">
-      Summer weekday, modeled. Your bill gives totals, not hours.
-    </p>
-    <h2 style="margin-top: 26px">Two changes worth about $18 a month</h2>
-    <div class="job">
-      <span
-        ><strong>Dry clothes before 4 pm</strong><br /><span class="note"
-          >5 weekday loads × 2.15 kWh × 26¢</span
-        ></span
-      ><b>$12/mo</b>
-    </div>
-    <div class="job">
-      <span
-        ><strong>Run the dishwasher after 9 pm</strong><br /><span class="note"
-          >Every weeknight × 1.1 kWh × 26¢</span
-        ></span
-      ><b>$6/mo</b>
-    </div>
-    <button>See if a battery pays off</button>
-  </main>
-</html>
-```
+[`DESIGN.md`](../DESIGN.md) has the colors, type and rules. Nothing is copied from either company.
 
 ## 6. Insight rules
 
@@ -750,7 +592,7 @@ Work in order, on a branch. Each task is one commit that passes `npm run check`,
 
 | Task                                | Acceptance criteria                                                                                                             | Depends on |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| **T27. Tokens and shared controls** | Tokens match section 5.3. Literal colors appear only in the token file. Button groups keep 12 px gaps                           | T05        |
+| **T27. Tokens and shared controls** | Tokens match `DESIGN.md`. Literal colors appear only in the token file. Button groups keep 12 px gaps                           | T05        |
 | **T28. Layout and access review**   | No overflow at 320, 375, 768 and 1280 px in both themes. No axe violations. A full run works with a keyboard and with VoiceOver | T26, T27   |
 | **T29. Browser tests**              | New tests cover the guest, account, no-solar, unsupported utility and limit paths in Chromium, Firefox and WebKit               | T26        |
 | **T30. Comprehension test**         | Five people, including one teenager, each explain the summary in their own words. Anything two people misread is rewritten      | T28        |
@@ -867,7 +709,7 @@ Replace the whole file. Delete `docs/design/design-system.md`, `docs/design/wire
 - Loading, empty, and failed states are designed, not leftovers.
 ```
 
-`DESIGN.md` is also rewritten: remove "Penpot review pending" and the draft wording, and replace its values with the tokens, type and rules in section 5.3 and the charts in section 5.2.
+`DESIGN.md` is also rewritten: remove "Penpot review pending" and the draft wording, and replace its values with the approved look and the charts in section 5.2.
 
 ### 10.4 `docs/product/requirements.md`
 
