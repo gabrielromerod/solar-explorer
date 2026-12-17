@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { groupSavings } from '../../shared/insights/analyze'
 import { outlook } from '../../shared/insights/ahead'
 import { eveningShare } from '../../shared/insights/bill'
@@ -10,7 +10,7 @@ import {
   pricesOn,
   timePlanOf,
 } from '../../shared/insights/home'
-import { reportFor } from '../../shared/insights/report'
+import { printedCredits } from '../../shared/insights/credits'
 import {
   billSource,
   changeBetween,
@@ -26,6 +26,7 @@ import { exportCredits } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
 import { billDates, billUse, kwh, monthName } from '../bill/describe'
 import { programOf } from '../draft/draft'
+import { editLink } from '../start/useStep'
 import { Bars, Changes, NetByMonth, Outlook, Split } from './Charts'
 import DayCycle from './DayCycle'
 import { Evidence, InsightText, Proof, Savings, Sources } from './Evidence'
@@ -61,15 +62,25 @@ export function Today() {
   )
   const car = find('E1') ?? find('E4')
   const plan = timePlanOf(bill)
+  const hours =
+    plan && `${peakHours(plan)[0] - 12} to ${peakHours(plan)[1] - 12} pm`
+  // The bill can show evening use that the answers don't explain.
+  const share = eveningShare(bill)
+  const unexplained =
+    plan && share !== undefined && share > flatShare(bill, plan)
+      ? percent(share)
+      : undefined
   return (
     <Frame
       view="today"
       title={
         total.high >= 1
           ? `Small changes could save ${between(total)} a month`
-          : plan
-            ? 'You already avoid the expensive hours'
-            : 'Use less to pay less'
+          : unexplained
+            ? `You buy ${unexplained} of your electricity from ${hours}`
+            : plan
+              ? 'You already avoid the expensive hours'
+              : 'Use less to pay less'
       }
       intro={`Estimated from your ${monthName(bill)} bill and your answers.`}
     >
@@ -101,11 +112,18 @@ export function Today() {
                 )}
                 {!all.length && (
                   <p>
-                    {plan
-                      ? `Nothing you listed runs from ${peakHours(plan)[0] - 12} to ${peakHours(plan)[1] - 12} pm. Keep it that way, and tell us if that changes.`
-                      : bill.plan === 'D'
-                        ? 'Your price depends on how much you use, not on when. Moving a load to another hour won’t change it.'
-                        : 'We don’t have the prices of your plan, so we can’t say what moving a load would save.'}
+                    {unexplained
+                      ? `SCE charges the most from ${hours}, but nothing you listed runs then. Tell us what does, and we’ll show what moving it saves. `
+                      : plan
+                        ? `Nothing you listed runs from ${hours}. Keep it that way, and tell us if that changes. `
+                        : bill.plan === 'D'
+                          ? 'Your price depends on how much you use, not on when. Moving a load to another hour won’t change it.'
+                          : 'We don’t have the prices of your plan, so we can’t say what moving a load would save.'}
+                    {plan && (
+                      <Link to={editLink('habits', 'today')}>
+                        Change what runs in the evening
+                      </Link>
+                    )}
                   </p>
                 )}
                 {car && <InsightText insight={car} />}
@@ -324,7 +342,7 @@ export function YourSolar() {
   const { draft, bill, solar, find, waiting, problem, retry, center } = report
   if (!bill || !solar) return <Navigate replace to={routes.today} />
   const { imports, exports } = bill
-  const { credits } = reportFor(bill)
+  const credits = printedCredits(bill)
   const went = find('S1')
   const doubt = find('S2')
   const worth = find('N1') ?? find('N2')
@@ -481,7 +499,7 @@ function Meter({
   known,
 }: {
   bill: NonNullable<ReturnType<typeof useReport>['bill']>
-  credits: ReturnType<typeof reportFor>['credits']
+  credits: ReturnType<typeof printedCredits>
   known: boolean
 }) {
   return (

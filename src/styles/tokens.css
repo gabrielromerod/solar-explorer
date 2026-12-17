@@ -18,6 +18,8 @@
   --line: light-dark(#dddad4, #43474b);
   --edge: light-dark(#85898c, #8b9094);
   --error: light-dark(#b3261e, #ff9b8f);
+  --shadow: rgb(0 0 0 / 20%);
+  --shade: rgb(0 0 0 / 65%);
 
   --font: 'Archivo Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --title: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);

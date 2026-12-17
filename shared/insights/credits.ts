@@ -22,6 +22,22 @@ export const pvwatts = {
 
 const rulesLast = netMeteringYears.value
 
+/** Credits printed for the periods where a home sent more than it bought. */
+export const printedCredits = ({ periods }: BillReading) =>
+  periods.flatMap(({ season, period, net, netCredits }) =>
+    netCredits && net !== undefined && net < 0
+      ? [
+          {
+            ...netCredits,
+            season,
+            period,
+            kwh: -net,
+            total: netCredits.delivery + netCredits.generation,
+          },
+        ]
+      : [],
+  )
+
 /** What each kWh sent to SCE is worth, and for how long. */
 export function creditRules(
   bill: BillReading,

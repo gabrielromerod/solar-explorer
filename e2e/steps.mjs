@@ -47,40 +47,44 @@ export const step = async (page) => {
 export const draft = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('solar-explorer-draft')))
 
-/** Checks access rules, page scrolling, overflow and the one primary action rule. */
+/**
+ * Checks access rules, page scrolling, overflow and the one primary action
+ * rule, from small phones to laptops, in both themes.
+ */
 export async function audit(page) {
   const size = page.viewportSize()
-  for (const [width, colorScheme] of [
-    [320, 'light'],
-    [1280, 'dark'],
-  ]) {
-    await page.setViewportSize({ width, height: 800 })
-    await page.emulateMedia({ colorScheme })
-    const where = [page.url(), width, colorScheme].join(' ')
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect
-      .soft(
-        violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-        where,
-      )
-      .toEqual([])
-    const { overflow, tall, primary } = await page.evaluate(() => {
-      const root = document.querySelector('dialog[open]') ?? document
-      return {
-        overflow: document.documentElement.scrollWidth - innerWidth,
-        tall: document.documentElement.scrollHeight - innerHeight,
-        primary: [...root.querySelectorAll('.action')].filter((item) =>
-          item.checkVisibility(),
-        ).length,
-      }
-    })
-    expect.soft(overflow, where).toBeLessThanOrEqual(0)
-    // Only the part inside the frame may scroll, never the whole site.
-    expect.soft(tall, where).toBeLessThanOrEqual(0)
-    expect.soft(primary, where).toBeLessThanOrEqual(1)
-  }
+  for (const colorScheme of ['light', 'dark'])
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.emulateMedia({ colorScheme })
+      await settle(page)
+      const where = [page.url(), width, colorScheme].join(' ')
+      const { overflow, tall, primary } = await page.evaluate(() => {
+        const root = document.querySelector('dialog[open]') ?? document
+        return {
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          tall: document.documentElement.scrollHeight - innerHeight,
+          primary: [...root.querySelectorAll('.action')].filter((item) =>
+            item.checkVisibility(),
+          ).length,
+        }
+      })
+      expect.soft(overflow, where).toBeLessThanOrEqual(0)
+      // Only the part inside the frame may scroll, never the whole site.
+      expect.soft(tall, where).toBeLessThanOrEqual(0)
+      expect.soft(primary, where).toBeLessThanOrEqual(1)
+      // The access rules depend on the layout, and there are two of those.
+      if (width !== 320 && width !== 1280) continue
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect
+        .soft(
+          violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+          where,
+        )
+        .toEqual([])
+    }
   await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: 'light' })
 }

@@ -647,7 +647,7 @@ main fieldset legend {
   border: 1px solid var(--edge);
   border-radius: var(--corner);
   background: var(--page);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 20%);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow);
 }
 .suggestions ul {
   max-height: 15rem;
@@ -999,7 +999,7 @@ main section:has(> .small) {
 }
 .dates {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--gap);
 }
 .dates .switcher {
   flex: 1;
@@ -1024,9 +1024,6 @@ dialog th:first-child {
 }
 dialog form {
   margin-block-start: var(--gap);
-}
-.scroll {
-  overflow-x: auto;
 }
 table {
   width: 100%;
@@ -1232,7 +1229,7 @@ dialog p {
   margin-block: 0.75rem 1.25rem;
 }
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.65);
+  background: var(--shade);
 }
 
 @media (width < 60rem) {
@@ -1581,6 +1578,29 @@ dialog::backdrop {
   .studio:has(.views) main > .actions {
     justify-self: start;
     min-width: 20rem;
+  }
+}
+
+/* High contrast modes drop shadows and backgrounds, so choices need a line */
+@media (forced-colors: active) {
+  .choice {
+    border: 1px solid;
+  }
+  .choice:has(:checked),
+  .switcher [aria-pressed='true'] {
+    outline: 3px solid Highlight;
+  }
+  .views a[aria-current='page'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .day,
+  :is(.bars, .split, .payoff, .plot),
+  .switch {
+    forced-color-adjust: none;
+  }
+  .day {
+    background: var(--page);
   }
 }
 

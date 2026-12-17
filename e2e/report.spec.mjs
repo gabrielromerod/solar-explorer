@@ -281,3 +281,21 @@ test('A page that fails to load can be loaded again', async ({
   await click(page, 'Load it again')
   await heading(page, /panels and a battery/)
 })
+
+test('The report never contradicts the bill', async ({ page, bills }) => {
+  // This home listed nothing for the evening, but its bill shows use then.
+  await finishWithSolar(page, bills.nem2)
+  await heading(page, 'You buy 34% of your electricity from 4 to 9 pm')
+  await page
+    .getByRole('link', { name: 'Change what runs in the evening' })
+    .click()
+  await page.getByLabel('Dryer loads a week').fill('6')
+  await click(page, 'Save and return')
+  await expect(page).toHaveURL('/summary')
+  await heading(page, /^Small changes could save \$\d+–\$\d+ a month$/)
+  await expect(
+    page
+      .getByText('Dry clothes before 4 or after 9 pm', { exact: true })
+      .first(),
+  ).toBeVisible()
+})
