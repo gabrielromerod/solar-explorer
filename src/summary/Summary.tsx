@@ -49,7 +49,7 @@ function Frame({
   const [draft] = useDraft()
   const { profile } = useSession()
   const [now] = useState(() => new Date())
-  const { hasPanels, panelCount, habits } = draft
+  const answers = useAnswers(view)
   const callouts: Callout[] = [
     {
       at: 'grid',
@@ -57,27 +57,28 @@ function Frame({
       label: 'SCE, now',
     },
   ]
-  if (hasPanels !== 'no' && panelCount)
-    callouts.push({ at: 'panels', value: String(panelCount), label: 'Panels' })
-  if (habits.ev === 'yes' || habits.ev === 'planning')
-    callouts.push({
-      at: 'car',
-      value: habits.ev === 'yes' ? 'Yours' : 'Planned',
-      label: 'Electric car',
-    })
-  if (habits.battery)
-    callouts.push({ at: 'battery', value: 'Installed', label: 'Battery' })
+  for (const { name, to, spot } of answers)
+    if (spot) callouts.push({ ...spot, label: name, to })
   return (
     <Screen
       title={title}
       intro={intro}
-      example="Example results. They don’t use your bill or your answers yet."
       house={
         <House
           evening={isEvening(now)}
           callouts={callouts}
+          below={
+            <Answers
+              className="menu beside"
+              answers={answers.filter(
+                ({ name, spot }) => name !== 'Address' && !spot,
+              )}
+            />
+          }
           {...partsOf(draft)}
-        />
+        >
+          <Answers className="menu beside" answers={answers.slice(0, 1)} />
+        </House>
       }
       nav={
         <nav aria-label="Summary" className="views">
@@ -103,7 +104,10 @@ function Frame({
       }
     >
       {children}
-      <Answers view={view} />
+      <div className="answers">
+        <h2>Your answers</h2>
+        <Answers className="menu" answers={answers} />
+      </div>
       {profile === null && (
         <p>
           <Link to={routes.signIn}>Save this home</Link> to a free account to
@@ -123,89 +127,121 @@ const programs = {
 const count = (value: number, unit: string) =>
   value + ' ' + unit + (value === 1 ? '' : 's')
 
-type AnswerRow = {
-  step: 'address' | 'roof' | 'solar' | 'habits'
+type Answer = {
   icon: IconName
   name: string
   value: ReactNode
+  /** Where to change it. The bill settles some answers. */
+  to?: string
+  /** Where it shows on the house, if the home has it. */
+  spot?: Pick<Callout, 'at' | 'value'>
 }
 
-function Answers({ view }: { view: SummaryView }) {
+function useAnswers(view: SummaryView) {
   const [draft] = useDraft()
+  const { address, hasPanels, panelCount, habits } = draft
+  const { ev, dryerLoads, dishwasherRuns, airConditioning, battery } = habits
   const program = programOf(draft)
-  const { ev, dryerLoads, dishwasherRuns, airConditioning, battery } =
-    draft.habits
   const evening = [
     airConditioning && 'air conditioning',
     dryerLoads && count(dryerLoads, 'dryer load') + ' a week',
     dishwasherRuns && count(dishwasherRuns, 'dishwasher run') + ' a week',
-  ].filter(Boolean)
-  const rows: (AnswerRow | null | false)[] = [
-    { step: 'address', icon: 'pin', name: 'Address', value: draft.address },
-    draft.hasPanels !== 'no' && {
-      step: 'roof',
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const answers: Answer[] = [
+    {
+      icon: 'pin',
+      name: 'Address',
+      value: address,
+      to: editLink('address', view),
+    },
+  ]
+  if (hasPanels !== 'no')
+    answers.push({
       icon: 'panels',
       name: 'Solar panels',
-      value: draft.panelCount || 'None',
-    },
-    program && {
-      step: 'solar',
+      value: panelCount || 'None',
+      to: editLink('roof', view),
+      spot: panelCount
+        ? { at: 'panels', value: String(panelCount) }
+        : undefined,
+    })
+  if (program)
+    answers.push({
       icon: 'credit',
       name: 'Credit rules',
       value:
         programs[program.version] +
         (program.decidedBy === 'assumed' ? ', assumed' : ''),
-    },
+      to: program.decidedBy === 'bill' ? undefined : editLink('solar', view),
+    })
+  const to = editLink('habits', view)
+  answers.push(
     {
-      step: 'habits',
       icon: 'clock',
       name: 'From 4 to 9 pm',
-      value: evening.length ? evening.join(', ') : 'Nothing you listed',
+      value: evening
+        ? evening[0]!.toUpperCase() + evening.slice(1)
+        : 'Nothing you listed',
+      to,
     },
     {
-      step: 'habits',
       icon: 'car',
       name: 'Electric car',
       value: ev === 'yes' ? 'Yes' : ev === 'planning' ? 'Planning to' : 'No',
+      to,
+      spot:
+        ev === 'yes' || ev === 'planning'
+          ? { at: 'car', value: ev === 'yes' ? 'Yours' : 'Planned' }
+          : undefined,
     },
-    hasSolar(draft) && {
-      step: 'habits',
+  )
+  if (hasSolar(draft))
+    answers.push({
       icon: 'battery',
       name: 'Home battery',
       value: battery ? 'Yes' : 'No',
-    },
-  ]
+      to,
+      spot: battery ? { at: 'battery', value: 'Installed' } : undefined,
+    })
+  return answers
+}
+
+function Answers({
+  answers,
+  className,
+}: {
+  answers: Answer[]
+  className: string
+}) {
   return (
-    <section>
-      <h2>Your answers</h2>
-      <ul className="menu" role="list">
-        {rows.map((row) => {
-          if (!row) return null
-          const text = (
-            <>
-              <Icon name={row.icon} />
-              <span>
-                <strong>{row.name}</strong>
-                <small>{row.value}</small>
-              </span>
-            </>
-          )
-          return (
-            <li key={row.name}>
-              {row.step === 'solar' && program?.decidedBy === 'bill' ? (
-                <div>{text}</div>
-              ) : (
-                <Link to={editLink(row.step, view)}>
-                  <span className="hidden">Change </span>
-                  {text}
-                  <Icon name="next" />
-                </Link>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <ul className={className} role="list">
+      {answers.map(({ icon, name, value, to }) => {
+        const text = (
+          <>
+            <Icon name={icon} />
+            <span>
+              <strong>{name}</strong>
+              <small>{value}</small>
+            </span>
+          </>
+        )
+        return (
+          <li key={name}>
+            {to ? (
+              <Link to={to}>
+                <span className="hidden">Change </span>
+                {text}
+                <Icon name="next" />
+              </Link>
+            ) : (
+              <div>{text}</div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -300,9 +336,8 @@ export function YourBill() {
         <Rows rows={billChange} />
       </section>
       {read.length > 0 && (
-        <section>
+        <section className="tall">
           <h2>What we read from your bill</h2>
-          <p className="hint">These are your real numbers.</p>
           <Rows rows={read} />
         </section>
       )}
@@ -319,7 +354,7 @@ export function YourSolar() {
       title="Your home used most of its solar first"
       intro="Your panels made about 780 kWh. SCE only saw the 270 kWh you sent, so your bill doesn’t show the rest."
     >
-      <section>
+      <section className="wide">
         <h2>Where your solar went</h2>
         <p className="total">
           <b>{solarMade}</b> kWh made by your panels
@@ -352,7 +387,7 @@ export function Upgrades() {
           : 'Without panels, a battery can only save the gap between cheap and expensive hours.'
       }
     >
-      <section>
+      <section className="wide">
         <h2>Add a battery</h2>
         <p className="verdict">
           <b>

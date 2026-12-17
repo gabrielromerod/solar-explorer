@@ -105,7 +105,6 @@ export function HomeDetail() {
     <Screen
       title={draft.address ?? 'Your home'}
       house={<House {...partsOf(draft)} />}
-      example="Example history. It doesn’t use your bills yet."
       intro="Your peak share went from 22% to 38%. That is why the bill went up while your use went down."
     >
       <section>

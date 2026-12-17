@@ -182,7 +182,14 @@ test('The date question always leads to an answer', async ({ page }) => {
   await pick(page, 'Do you have an electric car?', 'No')
   await pick(page, 'Do you have a home battery?', 'No')
   await click(page, 'See my summary')
-  await expect(page.getByText(/NEM.2\), assumed/)).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
+  ).toBeVisible()
+  // Phones list the same answers after the report.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(
+    page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
+  ).toBeVisible()
 })
 
 test('Reload and Back keep every answer', async ({ page }) => {

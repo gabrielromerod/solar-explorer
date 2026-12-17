@@ -10,8 +10,6 @@ type Props = {
   /** The browser tab title, when it should differ from the heading. */
   tab?: string
   intro?: ReactNode
-  /** Says that the page shows example numbers. Read before the heading. */
-  example?: string
   progress?: { current: number; total: number }
   /** The picture beside the page. Without one, the page is a single column. */
   house?: ReactNode
@@ -23,7 +21,6 @@ export default function Screen({
   title,
   tab = title,
   intro,
-  example,
   progress,
   house,
   nav,
@@ -69,7 +66,6 @@ export default function Screen({
                     />
                   </div>
                 )}
-                {example && <p className="example">{example}</p>}
                 <h1 tabIndex={-1}>{title}</h1>
                 {intro && <p className="intro">{intro}</p>}
               </div>

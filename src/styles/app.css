@@ -228,6 +228,12 @@ h1:focus {
   font-size: 1.0625rem;
   font-weight: 600;
 }
+.callouts a {
+  display: inline-block;
+  padding-block: 0.125rem;
+  text-decoration-color: var(--on-stage-muted);
+  text-decoration-thickness: 1px;
+}
 .callouts dt {
   color: var(--on-stage-muted);
   font-size: 0.8125rem;
@@ -291,8 +297,10 @@ main {
   padding: 1.5rem var(--gutter) 1.25rem;
 }
 main form,
-main section {
+main section,
+.answers {
   display: grid;
+  align-content: start;
   gap: 1rem;
   min-width: 0;
 }
@@ -342,16 +350,6 @@ legend {
 main small {
   color: var(--muted);
   font-size: var(--note);
-}
-.example {
-  width: fit-content;
-  margin-block-end: 1rem;
-  border-radius: var(--corner);
-  background: var(--wash);
-  padding: 0.5rem 0.75rem;
-  font-size: var(--note);
-  font-weight: 600;
-  line-height: 1.35;
 }
 .problem {
   border-inline-start: 4px solid var(--error);
@@ -723,6 +721,11 @@ main fieldset legend {
   white-space: nowrap;
 }
 
+/* On wide screens the answers sit around the house instead of below the report */
+.beside {
+  display: none;
+}
+
 /* Savings with a price tag */
 .savings {
   display: grid;
@@ -1067,6 +1070,57 @@ dialog::backdrop {
   }
   .panel:has(.views) footer {
     padding-block-end: 1rem;
+  }
+
+  /* The report takes the room. The house and the answers keep to the left. */
+  .studio:has(.views) {
+    grid-template-columns: 27rem minmax(0, 1fr);
+  }
+  .studio:has(.views) .view {
+    justify-content: space-between;
+    padding-block: 0.75rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 62cqh);
+  }
+  .studio:has(.views) .callouts dd {
+    font-size: 1.25rem;
+  }
+  .studio:has(.views) .callouts dt {
+    font-size: 0.875rem;
+  }
+  .beside {
+    position: relative;
+    display: block;
+    padding-inline: 1.5rem;
+  }
+  .beside li > * {
+    min-height: 3.5rem;
+    padding-block: 0.375rem;
+  }
+  .beside :is(small, .icon:last-child) {
+    color: var(--on-stage-muted);
+    font-size: var(--note);
+  }
+  .answers {
+    display: none;
+  }
+  main:has(.answers) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    max-width: 72rem;
+  }
+  main:has(.answers) > :not(section),
+  main > .wide {
+    grid-column: 1 / -1;
+  }
+  main > .tall {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  main:has(.answers) > .actions {
+    justify-self: start;
+    min-width: 20rem;
   }
 }
 

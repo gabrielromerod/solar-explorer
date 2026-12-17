@@ -62,6 +62,9 @@ answers and the current SCE price.
   below it scrolls when its content doesn't fit.
 - Wide screens put the house on the left and a 496 px panel on the right. Phones
   put the house on top, and it stays in view during the questions.
+- On the summary, the report takes most of a wide screen. The address sits above
+  a smaller house and the other answers sit on it or below it. Phones list the
+  answers after the report.
 - The button that continues is always visible.
 - Each question should fit without scrolling at 1280 × 800. Put short answers
   side by side, and explain an answer after it is chosen.
@@ -92,7 +95,8 @@ its condensed width at 800, like a store sign.
 
 - Say what happened and what to do next. Use sentence case.
 - Every screen tells the user something the bill doesn't.
-- Label example results, estimates and assumptions on the screen itself.
+- Label estimates and assumptions on the screen itself. Sample results must be
+  replaced with real ones before anyone outside the team uses the app.
 
 ## Motion
 

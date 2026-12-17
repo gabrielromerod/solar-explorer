@@ -3,7 +3,7 @@ export default function DayStrip({ solar }: { solar: boolean }) {
   return (
     <figure className="day">
       <svg
-        viewBox="0 0 360 178"
+        viewBox={solar ? '0 0 360 178' : '0 126 360 52'}
         role="img"
         aria-label={
           (solar ? 'Solar peaks near noon. ' : '') +

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { Parts } from './parts'
 
 const images = import.meta.glob<string>('../assets/home/*.webp', {
@@ -14,13 +15,22 @@ const spots = {
   car: { left: 26.8, top: 58, side: 'below' },
   battery: { left: 73.4, top: 60, side: 'below' },
 } as const
-export type Callout = { at: keyof typeof spots; value: string; label: string }
+export type Callout = {
+  at: keyof typeof spots
+  value: string
+  label: string
+  /** Where to change this answer. */
+  to?: string
+}
 
 type Props = Parts & {
   evening?: boolean
   roof?: boolean
   callouts?: Callout[]
+  /** Shown above the house. */
   children?: ReactNode
+  /** Shown below the house. */
+  below?: ReactNode
 }
 
 function describe({ solar, car, battery }: Parts, evening: boolean) {
@@ -41,6 +51,7 @@ export default function House({
   roof = false,
   callouts = [],
   children,
+  below,
   ...parts
 }: Props) {
   const name = roof
@@ -77,7 +88,7 @@ export default function House({
             }
             onLoad={() => setLoaded(src)}
             src={src}
-            alt={roof ? 'An example roof from above' : describe(parts, evening)}
+            alt={roof ? 'A roof from above' : describe(parts, evening)}
             width={1500}
             height={1050}
             onAnimationEnd={() => setShown(src)}
@@ -85,7 +96,7 @@ export default function House({
           {roof && <span className="target" />}
           {callouts.length > 0 && (
             <dl className="callouts">
-              {callouts.map(({ at, value, label }) => {
+              {callouts.map(({ at, value, label, to }) => {
                 const { left, top, side } = spots[at]
                 return (
                   <div
@@ -99,13 +110,25 @@ export default function House({
                     }}
                   >
                     <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dd>
+                      {to ? (
+                        <Link
+                          to={to}
+                          aria-label={`Change ${label.toLowerCase()}, ${value}`}
+                        >
+                          {value}
+                        </Link>
+                      ) : (
+                        value
+                      )}
+                    </dd>
                   </div>
                 )
               })}
             </dl>
           )}
         </div>
+        {below}
       </div>
     </div>
   )

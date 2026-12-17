@@ -16,7 +16,6 @@ export default function Roof() {
       <Screen
         title="Is this your roof?"
         intro={draft.address}
-        example="Example roof. The Google map isn’t connected yet."
         progress={progress}
         house={<House roof />}
       >
@@ -45,7 +44,6 @@ export default function Roof() {
           callouts={[{ at: 'panels', value: String(count), label: 'Panels' }]}
         />
       }
-      example="Example count. The Google roof check isn’t connected yet."
       progress={progress}
     >
       <form
