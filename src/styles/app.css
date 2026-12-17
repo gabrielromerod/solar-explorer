@@ -244,16 +244,22 @@ h1:focus {
   color: var(--on-stage-muted);
   font-size: 0.8125rem;
 }
+.map {
+  position: relative;
+  height: 100%;
+}
+/* The middle of the map, so the person moves their roof into it. */
 .target {
   position: absolute;
   z-index: 1;
-  top: 45%;
-  left: 57%;
-  width: 42%;
-  aspect-ratio: 2.4;
+  inset: 50% auto auto 50%;
+  width: min(11rem, 60cqh, 50%);
+  aspect-ratio: 1;
   border: 3px solid var(--orange);
   border-radius: var(--corner);
+  box-shadow: 0 0 0 1px var(--stage);
   translate: -50% -50%;
+  pointer-events: none;
 }
 
 /* A store price, for the one number that matters */

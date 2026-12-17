@@ -25,7 +25,6 @@ export type Callout = {
 
 type Props = Parts & {
   evening?: boolean
-  roof?: boolean
   callouts?: Callout[]
   /** Shown above the house. */
   children?: ReactNode
@@ -48,23 +47,20 @@ function describe({ solar, car, battery }: Parts, evening: boolean) {
 /** The home people build with their answers. */
 export default function House({
   evening = false,
-  roof = false,
   callouts = [],
   children,
   below,
   ...parts
 }: Props) {
-  const name = roof
-    ? 'roof'
-    : [
-        'home',
-        evening ? 'evening' : 'day',
-        parts.solar && 'solar',
-        parts.car && 'car',
-        parts.battery && 'battery',
-      ]
-        .filter(Boolean)
-        .join('-')
+  const name = [
+    'home',
+    evening ? 'evening' : 'day',
+    parts.solar && 'solar',
+    parts.car && 'car',
+    parts.battery && 'battery',
+  ]
+    .filter(Boolean)
+    .join('-')
   const src = images[`../assets/home/${name}.webp`]!
   // The old picture stays underneath until the new one has faded in.
   const [shown, setShown] = useState(src)
@@ -88,12 +84,11 @@ export default function House({
             }
             onLoad={() => setLoaded(src)}
             src={src}
-            alt={roof ? 'A roof from above' : describe(parts, evening)}
+            alt={describe(parts, evening)}
             width={1500}
             height={1050}
             onAnimationEnd={() => setShown(src)}
           />
-          {roof && <span className="target" />}
           {callouts.length > 0 && (
             <dl className="callouts">
               {callouts.map(({ at, value, label, to }) => {

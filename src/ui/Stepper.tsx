@@ -6,7 +6,8 @@ type Props = {
   /** What is being counted, for the button names: "Fewer panels". */
   unit: string
   icon: IconName
-  value: number
+  /** Null until the person gives an answer. */
+  value: number | null
   min?: number
   max: number
   onChange: (value: number) => void
@@ -22,6 +23,7 @@ export default function Stepper({
   onChange,
 }: Props) {
   const id = useId()
+  const start = value ?? min - 1
   const set = (next: number) => {
     if (Number.isInteger(next)) onChange(Math.min(max, Math.max(min, next)))
   }
@@ -33,8 +35,8 @@ export default function Stepper({
         <button
           type="button"
           aria-label={'Fewer ' + unit}
-          aria-disabled={value <= min}
-          onClick={() => set(value - 1)}
+          aria-disabled={start <= min}
+          onClick={() => set(start - 1)}
         >
           −
         </button>
@@ -44,15 +46,16 @@ export default function Stepper({
           inputMode="numeric"
           min={min}
           max={max}
-          value={value}
+          required
+          value={value ?? ''}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => set(event.currentTarget.valueAsNumber)}
         />
         <button
           type="button"
           aria-label={'More ' + unit}
-          aria-disabled={value >= max}
-          onClick={() => set(value + 1)}
+          aria-disabled={start >= max}
+          onClick={() => set(start + 1)}
         >
           +
         </button>

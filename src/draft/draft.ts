@@ -66,6 +66,7 @@ export type DraftAction =
       found?: { placeId: string; center: Position }
     }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
+  | { type: 'roof'; center: Position }
   | { type: 'count'; count: number }
   | { type: 'approval'; answers: Partial<Approval> }
   | { type: 'habits'; habits: Partial<Habits> }
@@ -137,6 +138,8 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return action.hasPanels === 'no'
         ? { ...next, hasPanels: 'no', panelCount: null, approval: noApproval }
         : { ...next, hasPanels: action.hasPanels }
+    case 'roof':
+      return { ...next, center: action.center, panelCount: null }
     case 'count':
       return { ...next, panelCount: action.count }
     case 'approval': {

@@ -43,6 +43,42 @@ Copy [server/.env.example](server/.env.example) to `server/.env` if it does not 
 
 Leaving both email fields empty enables browser-local sign-in on localhost during development. This uses `solar_explorer_local`. Email sign-in uses `solar_explorer`. Set `MONGODB_DB` to change the base name. The two modes keep separate accounts and reports.
 
+## Google Maps
+
+The app uses two keys. Keep them in separate Google Cloud projects, and set daily
+quotas in both.
+
+1. **Browser key.** Enable [Maps JavaScript API](https://developers.google.com/maps/documentation/javascript/get-api-key)
+   and [Places API (New)](https://developers.google.com/maps/documentation/places/web-service/op-overview).
+   Allow only those two, and only this site's addresses. Set
+   `VITE_GOOGLE_MAPS_KEY` in the root `.env.local`, then restart Vite or rebuild.
+   Anyone can see this key.
+2. **Server key.** Enable Geocoding API and Solar API. Allow only those two, and
+   only the server's IP address. Set `GOOGLE_SERVER_KEY` in `server/.env`.
+
+Without the browser key, people type their address and enter their panel count.
+Without the server key, they can continue without a map.
+
+`node scripts/updateServiceArea.mjs` downloads the utility outlines again. They
+come from the [California Energy Commission](https://services3.arcgis.com/bWPjFyq029ChCGur/ArcGIS/rest/services/ElectricLoadServingEntities_IOU_POU/FeatureServer),
+which says they are approximate.
+
+### Saved roof photos and charging comparisons
+
+Open **My profile → Open report**. A signed-in homeowner can save a photo with
+editable marks in MongoDB. **Save draft** keeps the review with the home.
+Only confirm the panel count after checking the marks. A saved draft has no
+effect on the production estimate.
+
+For seasonal charging costs, save an installed solar system and an EV plan for
+the same home. Use a bill with complete SCE TOU-D-4-9PM seasonal rates. Set
+`PVWATTS_API_KEY` in `server/.env` and restart Express for a dedicated quota.
+The public demo key can run out. When hourly data is unavailable, the report
+can reconstruct a typical day using saved monthly production and roof settings.
+[Calculation assumptions](docs/architecture/api-integration.md#production-and-charging-scenarios)
+and [review steps](docs/design/user-flows.md#compare-solar-and-ev-costs) explain
+which values are estimates.
+
 ## Navigation
 
 React Router and Express use the same [paths](shared/routes.ts). Open `/bill`, `/ev`, `/solar` or `/outage` directly. The URL selects the screen. React holds draft details and files in memory. Reloading a dependent screen without its inputs returns to the corresponding starting point. Open saved reports from your profile.

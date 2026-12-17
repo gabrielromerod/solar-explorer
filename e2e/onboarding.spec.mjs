@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { parseBill } from '../shared/bill/parseBill.ts'
 import { textOf } from '../shared/bill/samples.mjs'
 import { address, makeBills } from './bills.mjs'
-import { center, useGoogle } from './google.mjs'
+import { center, roofs, useGoogle } from './google.mjs'
 
 let bills
 const errors = new WeakMap()
@@ -129,6 +129,12 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   await audit(page)
   await click(page, 'This is my roof')
   await heading(page, 'We found about 18 panels. Is that right?')
+  await expect(page.getByText('picture from March 2025')).toBeVisible()
+  // 7.2 kW times the 120 kWh that each makes in October.
+  await expect(page.getByText(/In a typical October, 18 panels/)).toContainText(
+    '860 kWh',
+  )
+  await fits(page)
   await click(page, 'More panels')
   await expect(page.getByLabel('Panels on your roof')).toHaveValue('19')
   await audit(page)
@@ -214,6 +220,94 @@ test('The date question always leads to an answer', async ({ page }) => {
   await expect(
     page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
   ).toBeVisible()
+})
+
+test('The roof check explains every outcome', async ({ page }) => {
+  const asked = []
+  let answer = { json: roofs.noneFound }
+  await page.route('**/api/roof', (route) => {
+    asked.push(route.request().postDataJSON().center)
+    return route.fulfill(answer)
+  })
+  const shapes = () => page.evaluate(() => window.testMap.shapes.size)
+  async function move(lat, lng) {
+    // Nobody can confirm a roof before its picture arrives.
+    await expect(
+      page.getByRole('button', { name: 'This is my roof' }),
+    ).toBeEnabled()
+    await page.evaluate((to) => window.testMap.moveCamera({ center: to }), {
+      lat,
+      lng,
+    })
+  }
+  const count = page.getByLabel('Panels on your roof')
+  await upload(page, bills.nem2)
+  await click(page, 'Yes, continue')
+  await heading(page, 'Is this your roof?')
+  await fits(page)
+  // The check uses the place where the person left the map.
+  await move(33.8761, -117.5671)
+  await click(page, 'This is my roof')
+  await expect(page.getByText(/We didn’t see any/)).toBeVisible()
+  expect(asked).toEqual([{ latitude: 33.8761, longitude: -117.5671 }])
+  await expect(count).toHaveValue('')
+  await audit(page)
+  await fits(page)
+  await click(page, 'Yes, continue')
+  // A count is still missing, so the page stays.
+  await expect(page).toHaveURL('/start/roof')
+
+  answer = { json: roofs.wrongBuilding }
+  await click(page, 'Check a different roof')
+  await move(33.877, -117.568)
+  await click(page, 'This is my roof')
+  await expect(page.getByText(/match that spot to a building/)).toBeVisible()
+
+  answer = {
+    status: 429,
+    json: {
+      code: 'too_many_requests',
+      message: 'You’ve reached the limit. Try again in 3 hours.',
+      retryable: true,
+    },
+  }
+  await click(page, 'Check a different roof')
+  await move(33.878, -117.569)
+  await click(page, 'This is my roof')
+  await expect(page.getByText(/reached the limit/)).toBeVisible()
+
+  answer = { json: roofs.found }
+  await click(page, 'Check a different roof')
+  await move(33.879, -117.57)
+  await click(page, 'This is my roof')
+  await expect(count).toHaveValue('18')
+  await expect.poll(shapes).toBe(2)
+  await count.fill('21')
+  await click(page, 'Yes, continue')
+  await heading(page, 'What runs from 4 to 9 pm?')
+  // Going back keeps the count and the outlines, without a second check.
+  const checks = asked.length
+  await page.goBack()
+  await expect(count).toHaveValue('21')
+  await expect.poll(shapes).toBe(2)
+  expect(asked).toHaveLength(checks)
+})
+
+test('Without a map, the person enters the count', async ({ page }) => {
+  await page.route('https://maps.googleapis.com/**', (route) => route.abort())
+  await upload(page, bills.nem2)
+  await click(page, 'Yes, continue')
+  await heading(page, 'How many panels are on your roof?')
+  await audit(page)
+  // Google can also load and then refuse the key.
+  await useGoogle(page)
+  await page.reload()
+  await heading(page, 'Is this your roof?')
+  await page.evaluate(() => window.gm_authFailure())
+  await heading(page, 'How many panels are on your roof?')
+  await page.getByLabel('Panels on your roof').fill('12')
+  await click(page, 'Yes, continue')
+  await heading(page, 'What runs from 4 to 9 pm?')
 })
 
 test('Address suggestions work with a keyboard', async ({ page }) => {

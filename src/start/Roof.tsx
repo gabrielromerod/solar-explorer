@@ -1,55 +1,185 @@
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { billMonth } from '../../shared/contracts/bill'
+import { production, productionPath } from '../../shared/contracts/production'
+import {
+  roofPath,
+  roofResult,
+  type RoofResult,
+} from '../../shared/contracts/roof'
+import { monthOutput } from '../../shared/insights/solar'
+import { planning } from '../../shared/rates/assumptions'
+import { api } from '../api'
+import { mapsKey } from '../maps/key'
 import House from '../ui/House'
 import Screen from '../ui/Screen'
 import Stepper from '../ui/Stepper'
 import { useStep } from './useStep'
 
-// Stands in for the Google roof check until it is connected.
-const exampleCount = 18
+const RoofMap = lazy(() => import('../maps/RoofMap'))
+
+/** Each check uses one of the visitor's tries, so an answer is kept. */
+const kept = { staleTime: Infinity, gcTime: Infinity, retry: false }
+
+const monthIn = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(date).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' })
+
+/** What to ask once the roof was checked, and why. */
+function explain(roof: RoofResult | undefined, failure: string | undefined) {
+  const ask = 'How many panels are on your roof?'
+  const taken =
+    roof && 'capturedOn' in roof && roof.capturedOn
+      ? monthIn(roof.capturedOn, { month: 'long', year: 'numeric' })
+      : undefined
+  switch (roof?.status) {
+    case 'found':
+      return {
+        title: `We found about ${roof.estimatedCount} panels. Is that right?`,
+        intro: taken && `Estimated from a satellite picture from ${taken}.`,
+      }
+    case 'none-found':
+      return {
+        title: ask,
+        intro: taken
+          ? `We didn’t see any in a satellite picture from ${taken}. Newer panels won’t show.`
+          : 'We didn’t see any in the satellite picture. Newer panels won’t show.',
+      }
+    case 'wrong-building':
+      return {
+        title: ask,
+        intro:
+          'We couldn’t match that spot to a building. Move the map, or count them yourself.',
+      }
+    case 'no-coverage':
+      return {
+        title: ask,
+        intro:
+          'We have no satellite check for that roof. Your solar contract lists the number.',
+      }
+    default:
+      return {
+        title: ask,
+        intro: failure ?? 'Your solar contract lists the number.',
+      }
+  }
+}
 
 export default function Roof() {
   const { draft, dispatch, finish, editing, progress } = useStep('roof')
-  const [found, setFound] = useState(draft.panelCount !== null)
-  const count = draft.panelCount || exampleCount
-  if (!found)
+  const [mapFailed, setMapFailed] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const pointed = useRef(draft.center)
+  const [confirmed, setConfirmed] = useState(draft.panelCount !== null)
+  const [asked, setAsked] = useState(false)
+  const { center } = draft
+  const mapped = center !== null && mapsKey !== '' && !mapFailed
+
+  const check = useQuery({
+    ...kept,
+    queryKey: ['roof', center],
+    queryFn: ({ signal }) =>
+      api.request(roofPath, roofResult, { body: { center }, signal }),
+    enabled: asked && mapped,
+  })
+  const solar = useQuery({
+    ...kept,
+    queryKey: ['production', center],
+    // One kilowatt, so changing the count doesn't ask again.
+    queryFn: ({ signal }) =>
+      api.request(productionPath, production, {
+        body: {
+          center,
+          kilowatts: 1,
+          ...planning.usualRoof,
+        },
+        signal,
+      }),
+    enabled: confirmed && center !== null,
+  })
+
+  const roof = check.data
+  const choosing = mapped && !confirmed
+  const checking = mapped && check.isFetching
+  const picture =
+    mapped && center ? (
+      <Suspense fallback={<div className="stage" />}>
+        <RoofMap
+          center={center}
+          onMove={(point) => {
+            pointed.current = point
+          }}
+          onSeen={() => setSeen(true)}
+          areas={
+            confirmed ? (roof?.status === 'found' ? roof.areas : []) : undefined
+          }
+          onFail={() => setMapFailed(true)}
+        />
+      </Suspense>
+    ) : (
+      <House solar />
+    )
+
+  if (choosing || checking)
     return (
       <Screen
-        title="Is this your roof?"
-        intro={draft.address}
+        title={checking ? 'Looking for your panels' : 'Is this your roof?'}
+        tab="Your roof"
+        intro={
+          checking
+            ? 'Google is checking a satellite picture of your roof.'
+            : 'Drag the map until your roof is in the box. Arrow keys work too.'
+        }
         progress={progress}
-        house={<House roof />}
+        house={picture}
       >
-        <div className="actions">
-          <button
-            type="button"
-            className="action"
-            onClick={() => setFound(true)}
-          >
-            This is my roof
-          </button>
-        </div>
+        {checking ? (
+          <div className="reading">
+            <label htmlFor="checking">Checking your roof</label>
+            <progress id="checking" />
+          </div>
+        ) : (
+          <div className="actions">
+            <button
+              type="button"
+              className="action"
+              disabled={!seen}
+              onClick={() => {
+                if (pointed.current)
+                  dispatch({ type: 'roof', center: pointed.current })
+                setConfirmed(true)
+                setAsked(true)
+              }}
+            >
+              This is my roof
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => setConfirmed(true)}
+            >
+              Enter the number myself
+            </button>
+          </div>
+        )}
       </Screen>
     )
+
+  const { title, intro } = explain(roof, check.error?.message)
+  const estimate = roof?.status === 'found' ? roof.estimatedCount : null
+  const count = draft.panelCount || estimate
+  const month = draft.bill && Number(billMonth(draft.bill).slice(5))
   return (
     <Screen
-      title={
-        editing
-          ? 'How many panels are on your roof?'
-          : `We found about ${exampleCount} panels. Is that right?`
-      }
+      title={title}
       tab="Your panels"
-      house={
-        <House
-          solar
-          callouts={[{ at: 'panels', value: String(count), label: 'Panels' }]}
-        />
-      }
+      intro={intro}
+      house={picture}
       progress={progress}
     >
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          finish({ type: 'count', count })
+          if (count) finish({ type: 'count', count })
         }}
       >
         <Stepper
@@ -61,6 +191,20 @@ export default function Roof() {
           value={count}
           onChange={(value) => dispatch({ type: 'count', count: value })}
         />
+        {solar.data && count && month && (
+          <p>
+            In a typical {monthIn(draft.bill!.endsOn, { month: 'long' })},{' '}
+            {count} {count === 1 ? 'panel' : 'panels'} could make about{' '}
+            <strong>
+              {(
+                Math.round(monthOutput(count, solar.data.monthly, month) / 10) *
+                10
+              ).toLocaleString('en-US')}{' '}
+              kWh
+            </strong>
+            . <small>Estimated with PVWatts for a south-facing roof.</small>
+          </p>
+        )}
         <div className="actions">
           <button className="action">
             {editing ? 'Save and return' : 'Yes, continue'}
@@ -72,6 +216,18 @@ export default function Roof() {
               onClick={() => finish({ type: 'count', count: 0 })}
             >
               No panels
+            </button>
+          )}
+          {mapped && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setConfirmed(false)
+                setAsked(false)
+              }}
+            >
+              Check a different roof
             </button>
           )}
         </div>

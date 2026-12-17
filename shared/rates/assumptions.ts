@@ -47,6 +47,8 @@ export const planning = {
   priceGrowthAfter2029: [0.03, 0.05],
   batteryWear: 0.02,
   panelWear: 0.0075,
+  /** Degrees from flat, and clockwise from north, so this roof faces south. */
+  usualRoof: { tilt: 20, direction: 180 },
 } as const
 
 export const panel = {
