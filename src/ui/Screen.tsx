@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { tou49 } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
 import { useSession } from '../homes/useSession'
 import Icon from './Icon'
-import PriceStrip from './PriceStrip'
+import PriceNow from './PriceNow'
+
+const pricesSince = new Date(tou49.effectiveDate).toLocaleDateString('en-US', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
 
 type Props = {
   title: string
@@ -30,7 +36,6 @@ export default function Screen({
   return (
     <>
       <title>{tab + ' | Solar Explorer'}</title>
-      <PriceStrip />
       <header className="site">
         <Link className="brand" to={routes.bill}>
           <svg aria-hidden="true" viewBox="0 0 32 32">
@@ -40,10 +45,11 @@ export default function Screen({
           </svg>
           Solar Explorer
         </Link>
+        <PriceNow />
         <nav aria-label="Site">
           <Link to={profile ? routes.account : routes.signIn}>
             <Icon name="account" />
-            {profile ? 'Account' : 'Sign in'}
+            <span>{profile ? 'Account' : 'Sign in'}</span>
           </Link>
         </nav>
       </header>
@@ -71,12 +77,22 @@ export default function Screen({
               </div>
               {children}
             </main>
-            <footer>
-              <Link to={routes.terms}>Terms and privacy</Link>
-            </footer>
           </div>
         </div>
       </div>
+      <footer>
+        <p>
+          Not affiliated with{' '}
+          <span className="roomy">Southern California Edison</span>
+          <abbr className="tight" title="Southern California Edison">
+            SCE
+          </abbr>
+        </p>
+        <p className="roomy">
+          Prices from {tou49.source}, {pricesSince}
+        </p>
+        <Link to={routes.terms}>Terms and privacy</Link>
+      </footer>
     </>
   )
 }

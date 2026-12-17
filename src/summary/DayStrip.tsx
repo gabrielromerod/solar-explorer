@@ -3,7 +3,7 @@ export default function DayStrip({ solar }: { solar: boolean }) {
   return (
     <figure className="day">
       <svg
-        viewBox={solar ? '0 0 360 178' : '0 126 360 52'}
+        viewBox={solar ? '0 64 360 114' : '0 126 360 52'}
         role="img"
         aria-label={
           (solar ? 'Solar peaks near noon. ' : '') +
@@ -13,7 +13,7 @@ export default function DayStrip({ solar }: { solar: boolean }) {
         {solar && (
           <polygon
             className="producing"
-            points="93,128 122,95 151,48 180,25 209,39 238,79 267,119 282,128"
+            points="93,128 122,110 151,84 180,71 209,79 238,101 267,123 282,128"
           />
         )}
         <rect className="cheap" x="6" y="134" width="230" height="22" />
@@ -43,7 +43,7 @@ export default function DayStrip({ solar }: { solar: boolean }) {
         </g>
       </svg>
       <figcaption className="hint">
-        Summer weekday, modeled. Your bill gives totals, not hours.
+        Modeled summer weekday. Bills don’t show hours.
       </figcaption>
     </figure>
   )

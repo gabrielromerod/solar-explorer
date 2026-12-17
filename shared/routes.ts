@@ -13,6 +13,7 @@ export const routes = {
   solar: '/start/solar',
   habits: '/start/habits',
   today: '/summary',
+  yourHome: '/summary/home',
   yourBill: '/summary/bill',
   yourSolar: '/summary/solar',
   upgrades: '/summary/upgrades',

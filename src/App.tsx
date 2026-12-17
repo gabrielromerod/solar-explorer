@@ -14,7 +14,13 @@ import Habits from './start/Habits'
 import Roof from './start/Roof'
 import SolarDate from './start/SolarDate'
 import { stepRoute } from './start/useStep'
-import { Today, Upgrades, YourBill, YourSolar } from './summary/Summary'
+import {
+  Today,
+  Upgrades,
+  YourBill,
+  YourHome,
+  YourSolar,
+} from './summary/Summary'
 import Terms from './Terms'
 
 /** Opens a step, or the first one that still needs an answer. */
@@ -58,6 +64,7 @@ function Pages() {
       </Route>
       <Route element={<Needs step="summary" />}>
         <Route path={routes.today} element={<Today />} />
+        <Route path={routes.yourHome} element={<YourHome />} />
         <Route path={routes.yourBill} element={<YourBill />} />
         <Route path={routes.yourSolar} element={<YourSolar />} />
         <Route path={routes.upgrades} element={<Upgrades />} />

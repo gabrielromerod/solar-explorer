@@ -261,9 +261,9 @@ Charts are plain SVG with `d3-scale` and `d3-shape`. Each has a text summary and
 The product owner first chose direction C, High-visibility, then rejected it once it was built because it looked templated. The approved look mixes the Tesla app and design page with Home Depot's store style.
 
 - A 3D house is the centre of nearly every screen. Panels, a car and a battery appear on it as people answer.
-- An orange strip at the top shows the price of electricity right now and when it changes.
+- An orange label in the header shows the price of electricity right now and when it changes.
 - The house is on the left and a narrow panel of questions is on the right. On phones the house is on top.
-- The site never scrolls as a whole. Only the content below the header does, and the continue button stays visible.
+- Every question and report tab fits on one screen without scrolling, on laptops and phones.
 - Savings look like price tags.
 
 [`DESIGN.md`](../DESIGN.md) has the colors, type and rules. Nothing is copied from either company.

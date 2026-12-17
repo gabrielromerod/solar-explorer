@@ -30,11 +30,12 @@ export default function Habits() {
   return (
     <Screen
       title="What runs from 4 to 9 pm?"
-      intro={`On a summer weekday, one dryer load costs about ${dollars(weekdayPeak)} at 5 pm and ${dollars(other)} at 3 pm on SCE’s 4–9 pm plan.`}
+      intro={`On a summer weekday, a dryer load costs about ${dollars(weekdayPeak)} at 5 pm and ${dollars(other)} at 3 pm.`}
       progress={progress}
       house={<House evening {...partsOf(draft)} />}
     >
       <form
+        className="pair"
         onSubmit={(event) => {
           event.preventDefault()
           finish({ type: 'confirm-habits' })
@@ -114,6 +115,7 @@ export default function Habits() {
         {hasSolar(draft) && (
           <Choices
             legend="Do you have a home battery?"
+            inline
             options={yesNo}
             value={toYesNo(habits.battery)}
             onChange={(value) => answer({ battery: value === 'yes' })}

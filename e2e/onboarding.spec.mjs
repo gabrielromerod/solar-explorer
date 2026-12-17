@@ -72,14 +72,22 @@ async function audit(page) {
   await page.emulateMedia({ colorScheme: 'light' })
 }
 
-/** Checks that a step shows everything at once on a common laptop screen. */
+/** Checks that a screen shows everything at once, without any scrolling. */
 async function fits(page) {
   const size = page.viewportSize()
-  await page.setViewportSize({ width: 1280, height: 800 })
-  const hidden = await page
-    .locator('.studio')
-    .evaluate((frame) => frame.scrollHeight - frame.clientHeight)
-  expect(hidden).toBeLessThanOrEqual(0)
+  for (const [width, height] of [
+    [1280, 720],
+    [1024, 768],
+    [375, 667],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const hidden = await page
+      .locator('.studio')
+      .evaluate((frame) => frame.scrollHeight - frame.clientHeight)
+    expect
+      .soft(hidden, [page.url(), width, height].join(' '))
+      .toBeLessThanOrEqual(0)
+  }
   await page.setViewportSize(size)
 }
 
@@ -119,14 +127,16 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   await pick(page, 'When would you charge it?', 'After 9 pm')
   await pick(page, 'Do you have a home battery?', 'No')
   await audit(page)
+  await fits(page)
   await click(page, 'See my summary')
-  for (const view of ['Your bill', 'Solar', 'Upgrades', 'Today']) {
+  for (const view of ['Bill', 'Solar', 'Upgrades', 'Today']) {
     await page
       .getByRole('navigation', { name: 'Summary' })
       .getByRole('link', { name: view })
       .click()
     await expect(page.locator('h1')).toBeFocused()
     await audit(page)
+    await fits(page)
   }
 })
 
@@ -135,7 +145,7 @@ test('A home without solar never sees solar screens', async ({ page }) => {
   const views = page.getByRole('navigation', { name: 'Summary' })
   await expect(views.getByRole('link')).toHaveText([
     'Today',
-    'Your bill',
+    'Bill',
     'Upgrades',
   ])
   await page.goto('/summary/solar')
@@ -185,8 +195,9 @@ test('The date question always leads to an answer', async ({ page }) => {
   await expect(
     page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
   ).toBeVisible()
-  // Phones list the same answers after the report.
+  // Phones show the house and the answers in their own view.
   await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(
     page.getByRole('listitem').filter({ hasText: /NEM.2\), assumed/ }),
   ).toBeVisible()

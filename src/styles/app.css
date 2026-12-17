@@ -80,24 +80,30 @@ h1:focus {
     scroll-behavior: smooth;
   }
 }
-.strip {
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.5rem;
+  border-radius: var(--corner);
   background: var(--orange);
+  padding: 0.375rem 0.75rem;
   color: var(--stage);
-  padding: 0.5rem var(--gutter);
   font-size: var(--note);
   line-height: 1.3;
-  text-align: center;
+  white-space: nowrap;
 }
-.strip strong {
+.price strong {
   font-weight: 800;
 }
 .site {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   background: var(--stage);
   color: var(--on-stage);
-  padding: 0.375rem var(--gutter);
+  padding: 0.25rem var(--gutter);
 }
 .site a {
   display: inline-flex;
@@ -297,8 +303,7 @@ main {
   padding: 1.5rem var(--gutter) 1.25rem;
 }
 main form,
-main section,
-.answers {
+main section {
   display: grid;
   align-content: start;
   gap: 1rem;
@@ -365,9 +370,21 @@ main section ul:not([role]) {
   padding-inline-start: 1.25rem;
 }
 footer {
-  padding: 0 var(--gutter) 1rem;
-  color: var(--muted);
-  font-size: var(--note);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-block-start: 1px solid var(--stage-line);
+  background: var(--stage);
+  padding: 0.5rem var(--gutter) max(0.5rem, env(safe-area-inset-bottom));
+  color: var(--on-stage-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+}
+footer abbr {
+  text-decoration: none;
+}
+footer :focus-visible {
+  outline-color: var(--on-stage);
 }
 
 /* Buttons */
@@ -588,6 +605,19 @@ main fieldset legend {
   border: 2px solid var(--error);
 }
 
+fieldset.inline {
+  display: flow-root;
+}
+.inline legend {
+  float: left;
+  width: 55%;
+  margin: 0;
+  padding: 0.625rem 0.5rem 0.625rem 0;
+}
+.inline .choices {
+  margin-inline-start: 55%;
+}
+
 /* Settings: an icon, a name and a control */
 .setting {
   display: grid;
@@ -721,9 +751,19 @@ main fieldset legend {
   white-space: nowrap;
 }
 
-/* On wide screens the answers sit around the house instead of below the report */
+/* Answers around the house */
 .beside {
-  display: none;
+  position: relative;
+  display: block;
+  padding-inline: 1.5rem;
+}
+.beside li > * {
+  min-height: 3.5rem;
+  padding-block: 0.375rem;
+}
+.beside :is(small, .icon:last-child) {
+  color: var(--on-stage-muted);
+  font-size: var(--note);
 }
 
 /* Savings with a price tag */
@@ -908,12 +948,13 @@ thead th {
 
 /* Summary views: a floating bar on phones, tabs beside the house */
 .views {
-  position: fixed;
+  position: sticky;
   z-index: 2;
-  inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
+  bottom: 0.5rem;
+  order: 1;
   display: flex;
   width: fit-content;
-  margin-inline: auto;
+  margin: 0 auto 0.5rem;
   border: 1px solid var(--stage-line);
   border-radius: 1.25rem;
   background: var(--stage);
@@ -925,8 +966,8 @@ thead th {
   justify-items: center;
   align-content: center;
   gap: 0.125rem;
-  min-width: 4.75rem;
-  min-height: 3.5rem;
+  min-width: min(4.75rem, 18.5vw);
+  min-height: 3rem;
   border-radius: 1rem;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -942,9 +983,6 @@ thead th {
 .views :focus-visible {
   outline-color: var(--on-stage);
   outline-offset: -3px;
-}
-.panel:has(.views) footer {
-  padding-block-end: 6.5rem;
 }
 
 dialog {
@@ -962,40 +1000,243 @@ dialog::backdrop {
   background: rgb(0 0 0 / 0.65);
 }
 
-@media (width < 30rem) {
-  .strip strong {
+@media (width < 60rem) {
+  .roomy {
+    display: none;
+  }
+  /* The house gives up its space to the questions, so both fit */
+  .stage {
+    flex: 1000 1 0;
+    min-height: 0;
+    max-height: 46%;
+    container-type: size;
+  }
+  .panel {
+    flex: 1 0 auto;
+  }
+  .view {
+    height: 100%;
+  }
+  .house {
+    width: min(100cqw, calc(100cqh / 0.7));
+  }
+  .stage:has(.offer) {
+    min-height: 15rem;
+    max-height: 62%;
+  }
+  .view:has(.offer) .house {
+    width: min(100cqw, calc((100cqh - 8rem) / 0.7));
+  }
+  main {
+    gap: 1.25rem;
+    padding-block: 1.125rem 0.75rem;
+  }
+  h1 {
+    font-size: 1.625rem;
+  }
+  .heading .intro {
+    margin-block-start: 0.25rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .heading:has(.progress) h1 {
+    font-size: 1.375rem;
+  }
+
+  /* Reports get the whole screen. The house has its own tab. */
+  .studio:has(.views) .stage {
+    display: none;
+  }
+  .studio:has(.yourHome[aria-current]) .stage {
+    display: block;
+    flex: 1000 0 auto;
+    max-height: none;
+    container-type: normal;
+  }
+  .studio:has(.views) .view {
+    justify-content: space-between;
+    padding-block: 0.5rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 60cqh);
+  }
+  .studio:has(.views) main {
+    gap: 1rem;
+  }
+  .studio:has(.views) section {
+    gap: 0.625rem;
+  }
+  .studio:has(.views) main .actions {
+    display: none;
+  }
+  .day {
+    padding: 0.75rem;
+  }
+  .day svg {
+    max-height: 19cqh;
+  }
+  .savings li > span:not(.tag) {
+    padding-block: 0.5rem;
+  }
+}
+@media (width < 60rem) {
+  .studio:has(.views) .save {
+    display: none;
+  }
+  .studio:has(.yourHome[aria-current]) .save {
     display: block;
   }
 }
-
-/* On phones the house stays in view while the answers change it */
-@media (width < 60rem) {
-  .view:has(.offer) .house {
-    width: min(100%, 46cqh);
-    margin-block: -2rem -1.25rem;
+@media (width < 30rem) {
+  main {
+    gap: 0.875rem;
+    padding-block: 0.875rem 0.5rem;
   }
-  .studio:has(.offer) main {
-    gap: 1.25rem;
+  main form,
+  main:has(.progress) {
+    gap: 0.75rem;
   }
-  .studio:has(.offer) .intro {
+  h2 {
+    font-size: 1.0625rem;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block-end: 0.5rem;
+    white-space: nowrap;
+  }
+  .progress label {
+    margin: 0;
+  }
+  main form .actions {
+    margin-block-start: -0.5rem;
+    padding-block: 0.5rem 0.25rem;
+  }
+  .choice {
+    padding: 0.25rem 0.625rem;
+  }
+  .choice label {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+  legend {
+    margin-block-end: 0.375rem;
+  }
+  main fieldset legend {
     font-size: 1rem;
   }
-  .studio:has(main form) {
-    scroll-padding-block-start: calc(26cqh + 1rem);
+  .setting {
+    gap: 0 0.75rem;
+    min-height: 3.25rem;
   }
-  .studio:has(main form) .stage {
-    position: sticky;
-    z-index: 2;
-    top: 0;
+  .stepper input {
+    width: 2.25rem;
   }
-  .studio:has(main form) .house {
-    width: min(100%, calc(26cqh / 0.7));
+  .studio:has(.views) .house {
+    width: min(100%, 52cqh);
+  }
+  .savings li {
+    grid-template-columns: 1fr auto;
+  }
+  .savings li > .icon {
+    display: none;
+  }
+  .savings strong {
+    font-size: 0.9375rem;
+  }
+  .rows li {
+    padding-block: 0.375rem;
+    font-size: 0.9375rem;
+  }
+  .rows b {
+    font-size: 1rem;
+  }
+  /* Facts from the bill, with the name above the value */
+  .tall .rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+  }
+  .tall .rows li {
+    display: grid;
+    gap: 0;
+    padding-block: 0.25rem;
+    line-height: 1.3;
+  }
+  .tall .rows b {
+    text-align: start;
+  }
+  .studio:has(.yourHome[aria-current]) .intro,
+  main:has(.bars) .intro {
+    display: none;
+  }
+  .bars {
+    gap: 0.5rem;
+  }
+  .bars > div {
+    gap: 0.125rem 1rem;
+  }
+  th,
+  td {
+    padding-block: 0.375rem;
+  }
+  .verdict {
+    padding-block: 0.625rem;
+  }
+}
+/* Short phones: everything a little smaller, still above 44 px to tap */
+@media (width < 30rem) and (height < 46rem) {
+  html {
+    font-size: 93.75%;
+  }
+  .studio:has(.pair) .intro {
+    display: none;
+  }
+  main {
+    gap: 0.625rem;
+    padding-block: 0.625rem 0.25rem;
+  }
+  main .pair {
+    gap: 0.5rem;
+  }
+  .pair .setting {
+    min-height: 3rem;
+  }
+  .studio:has(.views) main {
+    gap: 0.75rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 42cqh);
+  }
+  .day svg {
+    max-height: 17cqh;
+  }
+  .views a {
+    min-height: 2.75rem;
+  }
+}
+
+@media (width < 30rem) {
+  .site nav span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .site .brand {
+    font-size: 1rem;
   }
 }
 
 @media (width >= 60rem) {
   :root {
     --gutter: 2.25rem;
+  }
+  .tight,
+  .yourHome {
+    display: none !important;
   }
   .studio {
     display: grid;
@@ -1038,7 +1279,8 @@ dialog::backdrop {
   }
   .views {
     position: sticky;
-    top: 0;
+    inset: 0 auto auto;
+    order: 0;
     width: auto;
     margin: 0;
     border: 0;
@@ -1054,7 +1296,7 @@ dialog::backdrop {
     justify-content: center;
     gap: 0.5rem;
     min-width: 0;
-    min-height: 4rem;
+    min-height: 3.25rem;
     border-radius: 0;
     font-size: 0.9375rem;
   }
@@ -1068,13 +1310,30 @@ dialog::backdrop {
   .views :focus-visible {
     outline-color: var(--ink);
   }
-  .panel:has(.views) footer {
-    padding-block-end: 1rem;
+
+  /* Two columns of questions, so the longest step fits on a laptop */
+  .studio:has(.pair) {
+    grid-template-columns: minmax(0, 1fr) clamp(38rem, 55vw, 46rem);
+  }
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 2rem;
+  }
+  .pair > * {
+    grid-column: 2;
+  }
+  .pair > :first-child {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .pair > .actions {
+    grid-column: 1 / -1;
   }
 
   /* The report takes the room. The house and the answers keep to the left. */
   .studio:has(.views) {
-    grid-template-columns: 27rem minmax(0, 1fr);
+    grid-template-columns: clamp(20rem, 31vw, 27rem) minmax(0, 1fr);
   }
   .studio:has(.views) .view {
     justify-content: space-between;
@@ -1089,28 +1348,12 @@ dialog::backdrop {
   .studio:has(.views) .callouts dt {
     font-size: 0.875rem;
   }
-  .beside {
-    position: relative;
-    display: block;
-    padding-inline: 1.5rem;
-  }
-  .beside li > * {
-    min-height: 3.5rem;
-    padding-block: 0.375rem;
-  }
-  .beside :is(small, .icon:last-child) {
-    color: var(--on-stage-muted);
-    font-size: var(--note);
-  }
-  .answers {
-    display: none;
-  }
-  main:has(.answers) {
+  .studio:has(.views) main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2rem;
     max-width: 72rem;
   }
-  main:has(.answers) > :not(section),
+  .studio:has(.views) main > :not(section),
   main > .wide {
     grid-column: 1 / -1;
   }
@@ -1118,9 +1361,50 @@ dialog::backdrop {
     grid-column: 2;
     grid-row: 2 / span 2;
   }
-  main:has(.answers) > .actions {
+  .studio:has(.views) main > .actions {
     justify-self: start;
     min-width: 20rem;
+  }
+}
+
+/* A house too small to read is better left out */
+@container (height < 5rem) {
+  .stage .house {
+    display: none;
+  }
+}
+
+/* Short laptop windows */
+@media (width >= 60rem) and (height < 52rem) {
+  main {
+    padding-block: 1.25rem 0.75rem;
+  }
+  .studio:has(.views) main {
+    gap: 1.25rem;
+  }
+  .studio:has(.views) h1 {
+    font-size: 1.75rem;
+  }
+  .rows li {
+    padding-block: 0.625rem;
+  }
+  th,
+  td {
+    padding-block: 0.5rem;
+  }
+  .day svg {
+    max-height: 26cqh;
+  }
+}
+@media (60rem <= width < 80rem) {
+  .studio:has(.views) .callouts dd {
+    font-size: 1rem;
+  }
+  .savings li {
+    grid-template-columns: 1fr auto;
+  }
+  .savings li > .icon {
+    display: none;
   }
 }
 

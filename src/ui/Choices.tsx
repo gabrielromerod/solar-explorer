@@ -5,6 +5,8 @@ type Props<Value extends string> = {
   legend: string
   /** For a question that the page heading already asks. */
   hideLegend?: boolean
+  /** Puts a short question and its answers on one line. */
+  inline?: boolean
   hint?: ReactNode
   /** Each answer, its label and an optional line shown once it is chosen. */
   options: readonly (readonly [Value, string, string?])[]
@@ -16,6 +18,7 @@ type Props<Value extends string> = {
 export default function Choices<Value extends string>({
   legend,
   hideLegend,
+  inline,
   hint,
   options,
   value,
@@ -25,7 +28,10 @@ export default function Choices<Value extends string>({
   const about = options.find(([option]) => option === value)?.[2]
   const columns = options.length === 4 ? 2 : options.length
   return (
-    <fieldset aria-describedby={hint ? name + 'hint' : undefined}>
+    <fieldset
+      className={inline ? 'inline' : undefined}
+      aria-describedby={hint ? name + 'hint' : undefined}
+    >
       <legend className={hideLegend ? 'hidden' : undefined}>{legend}</legend>
       {hint && (
         <p className="hint" id={name + 'hint'}>

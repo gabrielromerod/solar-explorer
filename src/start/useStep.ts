@@ -17,6 +17,7 @@ export const addingBill = { adding: true }
 
 const views = {
   today: routes.today,
+  home: routes.yourHome,
   bill: routes.yourBill,
   solar: routes.yourSolar,
   upgrades: routes.upgrades,

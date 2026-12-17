@@ -58,22 +58,23 @@ answers and the current SCE price.
 
 ## Layout
 
-- The site never scrolls as a whole. The header stays put, and only the area
-  below it scrolls when its content doesn't fit.
-- Wide screens put the house on the left and a 496 px panel on the right. Phones
-  put the house on top, and it stays in view during the questions.
-- On the summary, the report takes most of a wide screen. The address sits above
-  a smaller house and the other answers sit on it or below it. Phones list the
-  answers after the report.
-- The button that continues is always visible.
-- Each question should fit without scrolling at 1280 × 800. Put short answers
-  side by side, and explain an answer after it is chosen.
+- Every question and report tab fits without scrolling from 360 × 640 up. Tests
+  check 1280 × 720, 1024 × 768 and 375 × 667. Cut words before shrinking text.
+- The header, with the current price, and the footer stay put. Long text, such as
+  the terms, scrolls between them.
+- Wide screens put the house on the left. The questions or the report are on the
+  right. On the summary, the address sits above a smaller house and the other
+  answers sit on it or below it.
+- Phones put the house above the questions, and it shrinks to make room for them.
+  On the summary, the house and the answers have their own Home tab.
+- The button that continues is always visible. Put short answers side by side, and
+  explain an answer after it is chosen.
 - Below 480 px of height, such as a phone on its side or 400% zoom, the whole
   page scrolls instead.
 
 ## Color
 
-- Orange marks the main action, the price strip, peak hours and savings. Use one
+- Orange marks the main action, the current price, peak hours and savings. Use one
   main action per screen.
 - White on orange is 3.08:1, so only use it for bold text of 19 px or more. Use
   the stage color for smaller text on orange, at 5.72:1.

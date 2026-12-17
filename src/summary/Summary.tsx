@@ -44,7 +44,7 @@ function Frame({
   view: SummaryView
   title: string
   intro: string
-  children: ReactNode
+  children?: ReactNode
 }) {
   const [draft] = useDraft()
   const { profile } = useSession()
@@ -57,8 +57,7 @@ function Frame({
       label: 'SCE, now',
     },
   ]
-  for (const { name, to, spot } of answers)
-    if (spot) callouts.push({ ...spot, label: name, to })
+  for (const { to, spot } of answers) if (spot) callouts.push({ ...spot, to })
   return (
     <Screen
       title={title}
@@ -82,13 +81,17 @@ function Frame({
       }
       nav={
         <nav aria-label="Summary" className="views">
+          <NavLink className="yourHome" to={routes.yourHome}>
+            <Icon name="home" />
+            Home
+          </NavLink>
           <NavLink end to={routes.today}>
             <Icon name="clock" />
             Today
           </NavLink>
           <NavLink to={routes.yourBill}>
             <Icon name="bill" />
-            Your bill
+            Bill
           </NavLink>
           {hasSolar(draft) && (
             <NavLink to={routes.yourSolar}>
@@ -104,12 +107,8 @@ function Frame({
       }
     >
       {children}
-      <div className="answers">
-        <h2>Your answers</h2>
-        <Answers className="menu" answers={answers} />
-      </div>
       {profile === null && (
-        <p>
+        <p className="save">
           <Link to={routes.signIn}>Save this home</Link> to a free account to
           add next month’s bill.
         </p>
@@ -134,7 +133,7 @@ type Answer = {
   /** Where to change it. The bill settles some answers. */
   to?: string
   /** Where it shows on the house, if the home has it. */
-  spot?: Pick<Callout, 'at' | 'value'>
+  spot?: Pick<Callout, 'at' | 'value' | 'label'>
 }
 
 function useAnswers(view: SummaryView) {
@@ -164,7 +163,7 @@ function useAnswers(view: SummaryView) {
       value: panelCount || 'None',
       to: editLink('roof', view),
       spot: panelCount
-        ? { at: 'panels', value: String(panelCount) }
+        ? { at: 'panels', value: String(panelCount), label: 'Panels' }
         : undefined,
     })
   if (program)
@@ -193,7 +192,11 @@ function useAnswers(view: SummaryView) {
       to,
       spot:
         ev === 'yes' || ev === 'planning'
-          ? { at: 'car', value: ev === 'yes' ? 'Yours' : 'Planned' }
+          ? {
+              at: 'car',
+              value: ev === 'yes' ? 'Yours' : 'Planned',
+              label: 'Electric car',
+            }
           : undefined,
     },
   )
@@ -203,7 +206,9 @@ function useAnswers(view: SummaryView) {
       name: 'Home battery',
       value: battery ? 'Yes' : 'No',
       to,
-      spot: battery ? { at: 'battery', value: 'Installed' } : undefined,
+      spot: battery
+        ? { at: 'battery', value: 'Installed', label: 'Battery' }
+        : undefined,
     })
   return answers
 }
@@ -245,6 +250,17 @@ function Answers({
   )
 }
 
+/** On phones the house and the answers have their own view. */
+export function YourHome() {
+  return (
+    <Frame
+      view="home"
+      title="Your home"
+      intro="These answers shape your report. Choose one to change it."
+    />
+  )
+}
+
 export function Today() {
   const [draft] = useDraft()
   const solar = hasSolar(draft)
@@ -252,7 +268,7 @@ export function Today() {
     <Frame
       view="today"
       title="You used less and paid more. Here’s why."
-      intro="Using 35 fewer kWh saved you about $14. Using more of it from 4 to 9 pm cost you about $24."
+      intro="Using 35 fewer kWh saved about $14. Using more from 4 to 9 pm cost about $24."
     >
       <section>
         <h2>Two changes worth about $18 a month</h2>
@@ -277,7 +293,7 @@ export function Today() {
       </section>
       <section>
         <h2>
-          5 pm: you pay the most{solar ? ', and your panels are fading' : ''}
+          {solar ? '5 pm: top price, fading solar' : '5 pm: you pay the most'}
         </h2>
         <DayStrip solar={solar} />
       </section>
