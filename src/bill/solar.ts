@@ -1,5 +1,5 @@
 import type { Home } from '../../shared/contracts/bill.ts'
-import type { SolarVersion } from '../../shared/insights/nem.ts'
+import type { SolarVersion } from '../../shared/contracts/reading.ts'
 
 /**
  * Looks for solar on a bill. Notices about solar go to every customer, so the

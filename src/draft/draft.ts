@@ -1,29 +1,19 @@
 import { z } from 'zod'
 import { billDraft } from '../../shared/contracts/bill.ts'
 import {
-  approvalSchema,
-  decideProgram,
-  noApproval,
-  solarVersion,
+  homeAnswers,
   type Approval,
+  type Habits,
   type SolarProgram,
-} from '../../shared/insights/nem.ts'
+} from '../../shared/contracts/home.ts'
+import { solarVersion } from '../../shared/contracts/reading.ts'
+import { decideProgram, noApproval } from '../../shared/insights/nem.ts'
 
 const billSchema = z.strictObject({
   facts: billDraft,
   hasSolar: z.boolean(),
   program: solarVersion.nullable(),
 })
-const habitsSchema = z.strictObject({
-  airConditioning: z.boolean(),
-  dryerLoads: z.number().int().min(0).max(30),
-  dishwasherRuns: z.number().int().min(0).max(30),
-  ev: z.enum(['yes', 'planning', 'no']).nullable(),
-  weeklyMiles: z.number().min(0).max(5000).nullable(),
-  charging: z.enum(['day', 'evening', 'night']).nullable(),
-  battery: z.boolean().nullable(),
-})
-
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
   version: z.literal(1),
@@ -33,14 +23,11 @@ export const draftSchema = z.strictObject({
   address: z.string().max(200).nullable(),
   /** A different address being typed, or null to use the one on the bill. */
   typedAddress: z.string().max(200).nullable(),
-  hasPanels: z.enum(['yes', 'no', 'unsure']).nullable(),
-  panelCount: z.number().int().min(0).max(200).nullable(),
-  approval: approvalSchema,
-  habits: habitsSchema,
+  ...homeAnswers.shape,
   habitsConfirmed: z.boolean(),
 })
 export type Draft = z.infer<typeof draftSchema>
-export type Habits = z.infer<typeof habitsSchema>
+export type { Habits }
 export type DraftBill = z.infer<typeof billSchema>
 
 export const emptyDraft = (): Draft => ({

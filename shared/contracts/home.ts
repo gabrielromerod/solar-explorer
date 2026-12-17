@@ -1,0 +1,93 @@
+import { z } from 'zod'
+import { billReading, month, solarVersion } from './reading.ts'
+
+export const addressPath = '/api/address'
+export const homesPath = '/api/homes'
+export const homePath = homesPath + '/:id'
+export const homeBillPath = homePath + '/bills/:month'
+
+export const positionSchema = z.strictObject({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+})
+export type Position = z.infer<typeof positionSchema>
+
+export const addressRequest = z.strictObject({
+  address: z.string().trim().min(5).max(200),
+})
+
+/** A building Google found for an address. */
+export const homeLocation = z.strictObject({
+  address: z.string().trim().min(5).max(200),
+  placeId: z.string().min(1).max(500),
+  center: positionSchema,
+})
+export type HomeLocation = z.infer<typeof homeLocation>
+
+export const era = z.enum(['before-2017', '2017-2023', 'after-2023'])
+
+/** What a person remembers about when SCE approved their solar. */
+export const approvalSchema = z.strictObject({
+  approved: z.enum([...era.options, 'unsure']).nullable(),
+  appliedInTime: z.boolean().nullable(),
+  movedInFirst: z.boolean().nullable(),
+  livedHereSince: era.nullable(),
+})
+export type Approval = z.infer<typeof approvalSchema>
+
+export const habitsSchema = z.strictObject({
+  airConditioning: z.boolean(),
+  dryerLoads: z.int().min(0).max(30),
+  dishwasherRuns: z.int().min(0).max(30),
+  ev: z.enum(['yes', 'planning', 'no']).nullable(),
+  weeklyMiles: z.number().min(0).max(5000).nullable(),
+  charging: z.enum(['day', 'evening', 'night']).nullable(),
+  battery: z.boolean().nullable(),
+})
+export type Habits = z.infer<typeof habitsSchema>
+
+/** Everything the person told us about the home. Null means not answered. */
+export const homeAnswers = z.strictObject({
+  hasPanels: z.enum(['yes', 'no', 'unsure']).nullable(),
+  panelCount: z.int().min(0).max(200).nullable(),
+  approval: approvalSchema,
+  habits: habitsSchema,
+})
+export type HomeAnswers = z.infer<typeof homeAnswers>
+
+export const solarProgram = z.strictObject({
+  version: solarVersion,
+  decidedBy: z.enum(['bill', 'answer', 'assumed']),
+})
+export type SolarProgram = z.infer<typeof solarProgram>
+
+/** Revision 0 creates the home. Any other must match the saved one. */
+export const homeUpdate = z.strictObject({
+  revision: z.int().min(0),
+  address: z.string().trim().min(5).max(200),
+  placeId: homeLocation.shape.placeId.optional(),
+  center: positionSchema.optional(),
+  answers: homeAnswers,
+})
+export type HomeUpdate = z.infer<typeof homeUpdate>
+
+export const maxBills = 120
+export const maxHomes = 20
+
+export const savedHome = homeUpdate.extend({
+  id: z.uuid(),
+  revision: z.int().positive(),
+  /** Oldest first, one for each month. */
+  bills: z
+    .array(billReading)
+    .max(maxBills)
+    .refine(
+      (bills) =>
+        bills.every((bill, i) => !i || bill.endsOn > bills[i - 1]!.endsOn),
+      'Bills go from oldest to newest.',
+    ),
+})
+export type SavedHome = z.infer<typeof savedHome>
+export const homeList = z.array(savedHome).max(maxHomes)
+export const homeParams = z.strictObject({ id: z.uuid() })
+export const homeBillParams = homeParams.extend({ month })

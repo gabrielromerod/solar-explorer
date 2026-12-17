@@ -1,29 +1,11 @@
-import { z } from 'zod'
-
-export const solarVersion = z.enum(['nem1', 'nem2', 'solar-billing'])
-export type SolarVersion = z.infer<typeof solarVersion>
-
-export const era = z.enum(['before-2017', '2017-2023', 'after-2023'])
-
-/** What a person remembers about when SCE approved their solar. */
-export const approvalSchema = z.strictObject({
-  approved: z.enum([...era.options, 'unsure']).nullable(),
-  appliedInTime: z.boolean().nullable(),
-  movedInFirst: z.boolean().nullable(),
-  livedHereSince: era.nullable(),
-})
-export type Approval = z.infer<typeof approvalSchema>
+import type { Approval, SolarProgram } from '../contracts/home.ts'
+import type { SolarVersion } from '../contracts/reading.ts'
 
 export const noApproval: Approval = {
   approved: null,
   appliedInTime: null,
   movedInFirst: null,
   livedHereSince: null,
-}
-
-export type SolarProgram = {
-  version: SolarVersion
-  decidedBy: 'bill' | 'answer' | 'assumed'
 }
 
 /**

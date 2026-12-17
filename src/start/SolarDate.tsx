@@ -1,4 +1,4 @@
-import type { Approval } from '../../shared/insights/nem'
+import type { Approval } from '../../shared/contracts/home'
 import Choices from '../ui/Choices'
 import House from '../ui/House'
 import { partsOf } from '../ui/parts'
