@@ -65,7 +65,7 @@ export default function Roof() {
           <button className="action">
             {editing ? 'Save and return' : 'Yes, continue'}
           </button>
-          {!draft.bill?.hasSolar && (
+          {!draft.bill?.solar && (
             <button
               type="button"
               className="quiet"

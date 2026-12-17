@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate, NavLink } from 'react-router'
 import { routes } from '../../shared/routes'
+import { billDates, billUse } from '../bill/describe'
 import { hasSolar, programOf } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
 import { useSession } from '../homes/useSession'
@@ -308,21 +309,20 @@ export function Today() {
 
 export function YourBill() {
   const [draft] = useDraft()
-  const facts = draft.bill?.facts ?? {}
+  const { bill } = draft
+  const use = bill && billUse(bill)
   const read: Row[] = [
-    { title: 'Dates', value: facts.period ?? '' },
-    { title: 'Plan', value: facts.rate ?? '' },
-    {
-      title: 'Bought from SCE',
-      value: facts.kwh === undefined ? '' : facts.kwh + ' kWh',
-    },
+    { title: 'Dates', value: bill ? billDates(bill) : '' },
+    { title: 'Plan', value: bill?.plan ?? '' },
+    { title: use?.label ?? '', value: use?.value ?? '' },
     {
       title: 'Sent to SCE',
-      value: facts.exports ? facts.exports + ' kWh' : '',
+      value: bill?.exports ? Math.round(bill.exports) + ' kWh' : '',
     },
     {
       title: 'Amount due',
-      value: facts.cost === undefined ? '' : '$' + facts.cost.toFixed(2),
+      value:
+        bill?.amountDue === undefined ? '' : '$' + bill.amountDue.toFixed(2),
     },
   ].filter((row) => row.value)
   return (

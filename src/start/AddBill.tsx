@@ -4,6 +4,7 @@ import { failures } from '../../shared/contracts/error'
 import { timePrices } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
 import { ApiFailure } from '../api'
+import { billDates } from '../bill/describe'
 import { BillProblem, readBill } from '../bill/read'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
@@ -122,16 +123,14 @@ function BillPicker() {
 function ReturningGuest() {
   const [draft, dispatch] = useDraft()
   const dialog = useRef<HTMLDialogElement>(null)
-  const address = draft.address ?? draft.bill?.facts.address
+  const address = draft.address ?? draft.bill?.address
   return (
     <Screen
       title="Your last analysis is still here"
       intro={address}
       house={<House evening {...partsOf(draft)} />}
     >
-      {draft.bill?.facts.period && (
-        <p>SCE bill for {draft.bill.facts.period}</p>
-      )}
+      {draft.bill && <p>SCE bill for {billDates(draft.bill)}</p>}
       <div className="actions">
         <Link className="action" to={stepRoute[nextStep(draft)]}>
           Continue

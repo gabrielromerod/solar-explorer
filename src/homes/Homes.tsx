@@ -66,7 +66,7 @@ export function Homes() {
             <Icon name="home" />
             <span>
               <strong>
-                {draft.address ?? draft.bill.facts.address ?? 'Your home'}
+                {draft.address ?? draft.bill.address ?? 'Your home'}
               </strong>
               <small>
                 {step === 'summary'

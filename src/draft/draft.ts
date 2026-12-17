@@ -1,24 +1,21 @@
 import { z } from 'zod'
-import { billDraft } from '../../shared/contracts/bill.ts'
 import {
   homeAnswers,
   type Approval,
   type Habits,
   type SolarProgram,
 } from '../../shared/contracts/home.ts'
-import { solarVersion } from '../../shared/contracts/reading.ts'
+import {
+  billReading,
+  type BillReading,
+} from '../../shared/contracts/reading.ts'
 import { decideProgram, noApproval } from '../../shared/insights/nem.ts'
 
-const billSchema = z.strictObject({
-  facts: billDraft,
-  hasSolar: z.boolean(),
-  program: solarVersion.nullable(),
-})
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   savedAt: z.iso.datetime(),
-  bill: billSchema.nullable(),
+  bill: billReading.nullable(),
   /** The address the person confirmed. */
   address: z.string().max(200).nullable(),
   /** A different address being typed, or null to use the one on the bill. */
@@ -28,10 +25,9 @@ export const draftSchema = z.strictObject({
 })
 export type Draft = z.infer<typeof draftSchema>
 export type { Habits }
-export type DraftBill = z.infer<typeof billSchema>
 
 export const emptyDraft = (): Draft => ({
-  version: 1,
+  version: 2,
   savedAt: new Date().toISOString(),
   bill: null,
   address: null,
@@ -52,7 +48,7 @@ export const emptyDraft = (): Draft => ({
 })
 
 export type DraftAction =
-  | { type: 'bill'; bill: DraftBill }
+  | { type: 'bill'; bill: BillReading }
   | { type: 'type-address'; text: string | null }
   | { type: 'address'; address: string }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
@@ -75,7 +71,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return {
         ...emptyDraft(),
         bill: action.bill,
-        hasPanels: action.bill.hasSolar ? 'yes' : null,
+        hasPanels: action.bill.solar ? 'yes' : null,
       }
     case 'type-address':
       return { ...next, typedAddress: action.text }

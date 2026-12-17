@@ -1,75 +1,196 @@
-import { inspectBill } from './billFiles.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseBill } from './parseBill.ts'
-import { homeSchema, documentRequest } from '../../shared/contracts/bill.ts'
-const bill = `Service address: 123 Sample Rd, Los Angeles CA 90012
-Billing period: 05/01/26 to 05/31/26 Your rate: TOUD-4-9PM (SCE)
-Amount due $119.80 Net kWh: 300 On peak 120 -20 100 Off peak 250 -50 200`
-test('A complete bill maps to the shared home record and separates imports, exports and net', () => {
-  const row = homeSchema.parse(parseBill(bill))
-  assert.equal(row.zip, '90012')
-  assert.equal(row.month, '2026-05')
-  assert.equal(row.kwh, 370)
-  assert.equal(row.peak, 120)
-  assert.equal(row.exports, 70)
-  assert.equal(row.net, 300)
-  assert.equal(row.cost, 119.8)
-  assert.equal(row.generation, undefined)
+import { inspectBill } from './billFiles.ts'
+import { identifyBill } from './identify.ts'
+import { parseBill, planOf } from './parseBill.ts'
+import { address, bills, textOf } from './samples.mjs'
+
+const read = (name) => parseBill(textOf(name))
+const period = (bill, name) => bill.periods.find((row) => row.period === name)
+const near = (actual, expected) =>
+  assert.ok(Math.abs(actual - expected) < 0.02, `${actual} is not ${expected}`)
+
+test('Every synthetic SCE bill is recognized and read', () => {
+  for (const name of Object.keys(bills)) {
+    if (name === 'otherUtility' || name === 'lease') continue
+    assert.equal(identifyBill(textOf(name)), 'sce', name)
+    const bill = read(name)
+    assert.ok(bill, name)
+    assert.equal(bill.address, address, name)
+    assert.equal(bill.zip, '92562', name)
+    assert.equal(bill.dueOn, '2026-11-02', name)
+    assert.ok(bill.periods.length >= 2, name)
+    assert.ok(bill.monthCost, name)
+  }
 })
-test('Incomplete readings do not invent grid purchases or service ZIP', () => {
-  assert.equal(parseBill(bill.replace('300', '201')).kwh, undefined)
-  assert.equal(parseBill('Mail checks to CA 90011').zip, '')
-  assert.equal(homeSchema.safeParse(parseBill('')).success, false)
+
+test('A standard bill keeps delivery, generation and surcharges apart', () => {
+  const bill = read('noSolar')
+  assert.equal(bill.startsOn, '2026-07-01')
+  assert.equal(bill.endsOn, '2026-07-30')
+  assert.equal(bill.plan, 'TOU-D-4-9PM')
+  assert.deepEqual(period(bill, 'on-peak'), {
+    season: 'summer',
+    period: 'on-peak',
+    imports: 222,
+    delivery: 0.391,
+    generation: 0.20086,
+  })
+  assert.equal(bill.imports, 812)
+  assert.equal(bill.amountDue, 331.44)
+  assert.equal(bill.baselineCredit, 0.091)
+  near(bill.surcharge, 0.0121)
+  assert.equal(bill.dailyCharge, 0.794)
+  assert.deepEqual(bill.dailyUse, { lastYear: 28, thisYear: 27.06 })
+  // Fixed charges and taxes are not part of the electricity cost.
+  near(bill.monthCost, 239.73 + 98.03 + 9.83 - 27.3)
+  assert.equal(bill.solar, false)
+  assert.equal(bill.discounted, false)
 })
-test('Handles other utility labels and zero cost', () => {
-  const record = parseBill(
-    'Service ZIP: 10001 Total consumption: 1,202 kWh Total due $0.00',
+
+test('NEM 1 is solar, but its version waits for the approval date', () => {
+  const bill = read('nem1')
+  assert.equal(bill.solar, true)
+  assert.equal(bill.program, undefined)
+  assert.equal(bill.net, 84)
+  assert.equal(bill.imports, 286)
+  assert.equal(bill.exports, 202)
+  assert.deepEqual(period(bill, 'mid-peak'), {
+    season: 'winter',
+    period: 'mid-peak',
+    net: 82,
+    imports: 96,
+    exports: 14,
+    delivery: 0.332,
+    generation: 0.1749,
+  })
+  assert.equal(bill.yearToDateNet, -240)
+})
+
+test('NEM 2 is known by the charges its credits can’t cover', () => {
+  const bill = read('nem2')
+  assert.equal(bill.program, 'nem2')
+  near(bill.nonbypassable, 0.0268)
+  near(bill.surcharge, 0.0062)
+  near(bill.monthCost, read('nem1').monthCost + 286 * 0.02681)
+})
+
+test('A bill that lists its charges twice counts them once', () => {
+  const text = textOf('nem1')
+  const tracked = text.slice(text.indexOf('Details of your tracked'))
+  assert.equal(
+    parseBill(text + ' ' + tracked).monthCost,
+    parseBill(text).monthCost,
   )
-  assert.equal(record.kwh, 1202)
-  assert.equal(record.cost, 0)
-  assert.equal(record.zip, '10001')
 })
-test('Cumulative settlement readings become monthly differences', () => {
-  const row = parseBill(
-    'Year-to-date kWh 01/01/2026 - 02/01/2026 $0.00 0.00 $0.00 0.00 -40 02/01/2026 - 03/01/2026 $0.00 0.00 $0.00 0.00 25',
+
+test('The Solar Billing Plan credits lower the cost of the month', () => {
+  const bill = read('solarBilling')
+  assert.equal(bill.program, 'solar-billing')
+  assert.equal(bill.exports, 442)
+  assert.equal(bill.imports, 812)
+  near(bill.exportCredit, 0.0833)
+  near(bill.monthCost, read('noSolar').monthCost - 442 * 0.08328)
+})
+
+test('Notices about solar plans and discounts change nothing', () => {
+  const bill = read('noSolar')
+  assert.equal(bill.solar, false)
+  assert.equal(bill.program, undefined)
+  // Since June 2026 every solar bill mentions the other plans.
+  assert.equal(read('nem2').program, 'nem2')
+})
+
+test('Community power takes generation only from the supply page', () => {
+  const bill = read('community')
+  assert.equal(bill.community, 'SAMPLE COMMUNITY POWER')
+  assert.equal(bill.plan, 'TOU-D-4-9PM')
+  assert.equal(period(bill, 'on-peak').generation, 0.18)
+  // This line prints no price, so it comes from the amount.
+  near(period(bill, 'mid-peak').generation, 0.11)
+  assert.equal(period(bill, 'off-peak').generation, 0.07)
+  near(bill.surcharge, 0.0028)
+})
+
+test('A settlement stays out of the cost of the month', () => {
+  const bill = read('settlement')
+  assert.equal(bill.amountDue, 883.2)
+  assert.equal(bill.monthCost, read('nem2').monthCost)
+  assert.deepEqual(bill.otherAmounts, [
+    { kind: 'past-balance', amount: 12.5 },
+    { kind: 'settlement', amount: 842 },
+  ])
+  const unclear = parseBill(
+    textOf('nem2') + ' This is your annual settlement bill',
   )
-  assert.deepEqual(row.history, [
-    { month: '2026-02', kwh: -40 },
-    { month: '2026-03', kwh: 65 },
+  assert.deepEqual(unclear.otherAmounts, [{ kind: 'settlement' }])
+})
+
+test('CARE and tiered bills are read', () => {
+  const care = read('care')
+  assert.equal(care.discounted, true)
+  assert.equal(care.plan, 'TOU-D-4-9PM')
+  near(care.monthCost, read('noSolar').monthCost - 74.1)
+  const tiered = read('tiered')
+  assert.equal(tiered.plan, 'D')
+  assert.equal(period(tiered, 'tier-1').imports, 400)
+  assert.equal(period(tiered, 'tier-2').delivery, 0.291)
+})
+
+test('A price change in the middle of a bill gives the average price', () => {
+  const lines = (kwh, price) =>
+    `${kwh} kWh x $${price.toFixed(5)} $${(kwh * price).toFixed(2)}`
+  const bill = parseBill(
+    `Billing period: 06/22/26 to 07/21/26 Delivery charges Energy-Summer On peak ${lines(100, 0.3)} On peak ${lines(300, 0.4)} Generation charges Energy-Summer On peak ${lines(100, 0.2)} On peak ${lines(300, 0.2)}`,
+  )
+  assert.equal(bill.periods.length, 1)
+  near(bill.periods[0].delivery, 0.375)
+  assert.equal(bill.periods[0].imports, 400)
+})
+
+test('Values that don’t add up are left out, not guessed', () => {
+  const broken = textOf('noSolar').replace('$86.80', '$68.80')
+  assert.notEqual(broken, textOf('noSolar'))
+  assert.equal(parseBill(broken).monthCost, undefined)
+  const mismatch = parseBill(
+    textOf('noSolar').replace('this month in kWh 812', 'this month in kWh 700'),
+  )
+  assert.equal(mismatch.imports, undefined)
+  assert.equal(mismatch.monthCost, undefined)
+  assert.equal(period(mismatch, 'on-peak').imports, undefined)
+  assert.equal(period(mismatch, 'on-peak').delivery, 0.391)
+  assert.equal(parseBill(textOf('lease')), null)
+})
+
+test('Yearly running totals become monthly use', () => {
+  const bill = parseBill(
+    textOf('nem1') +
+      ' Year-to-date kWh 01/01/2026 - 02/01/2026 $0.00 0.00 $0.00 0.00 -40 02/01/2026 - 03/01/2026 $0.00 0.00 $0.00 0.00 25',
+  )
+  assert.deepEqual(bill.history, [
+    { month: '2026-02', net: -40 },
+    { month: '2026-03', net: 65 },
   ])
 })
-test('Reject malformed documents and more than ten photos', () => {
-  assert.equal(documentRequest.safeParse({ pdf: 'bad!' }).success, false)
-  assert.equal(
-    documentRequest.safeParse({ images: Array(11).fill('aQ==') }).success,
-    false,
-  )
+
+test('Plan names are recognized in every spelling', () => {
+  for (const [printed, plan] of [
+    ['TOUD-4-9PM', 'TOU-D-4-9PM'],
+    ['TOU-D-4-9PM', 'TOU-D-4-9PM'],
+    ['TOUD-4-9PM-CARE', 'TOU-D-4-9PM'],
+    ['TD49', 'TOU-D-4-9PM'],
+    ['TOUD-5-8PM', 'TOU-D-5-8PM'],
+    ['TOU-D-PRIME', 'TOU-D-PRIME'],
+    ['D-CARE', 'D'],
+    ['TOU-D-A', undefined],
+    ['', undefined],
+  ])
+    assert.equal(planOf(printed), plan, printed)
 })
+
 test('A PDF at the limit gets one concise message without the filename', async () => {
   const file = new File([new Uint8Array(1000000)], 'long-document-name.pdf', {
     type: 'application/pdf',
   })
   assert.equal(await inspectBill(file), 'Upload a PDF under 1 MB.')
-})
-test('Pair seasonal energy charges only when both delivery and generation are known', () => {
-  const row = parseBill(
-    'Energy-Summer On peak 45 kWh x $0.32 Off peak 31 kWh x $0.24 Generation - On-Peak - Summer 45 kWh @ 0.25 Generation - Off-Peak - Winter 31 kWh @ 0.14',
-  )
-  assert.deepEqual(row.energyRates, [
-    { season: 'Summer', period: 'on peak', delivery: 0.32, generation: 0.25 },
-  ])
-})
-test('A printed purchase total is read in each wording', () => {
-  for (const [text, value] of [
-    ['Grid purchases (kWh): 370', 370],
-    ['Electricity purchased: 0 kWh', 0],
-    ['Imported from the grid 1,400.5 kWh', 1400.5],
-  ]) {
-    const photo = parseBill(
-      'Service ZIP: 90012 Billing period: 06/01/26 to 06/30/26 Amount due $112.50 ' +
-        text,
-    )
-    assert.equal(photo.kwh, value)
-  }
 })

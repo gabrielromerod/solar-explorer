@@ -15,7 +15,7 @@ const panelAnswers = [
 export default function Address() {
   const { draft, dispatch, finish, editing, progress } = useStep('address')
   const [removed, setRemoved] = useState(false)
-  const onBill = draft.bill?.facts.address ?? ''
+  const onBill = draft.bill?.address ?? ''
   const typing = draft.typedAddress !== null || !onBill
   const address = typing ? (draft.typedAddress ?? '') : onBill
   const moves =
@@ -63,7 +63,7 @@ export default function Address() {
             />
           </div>
         )}
-        {!draft.bill?.hasSolar && (
+        {!draft.bill?.solar && (
           <Choices
             legend="Do you have solar panels?"
             hint="Your bill doesn’t show any."

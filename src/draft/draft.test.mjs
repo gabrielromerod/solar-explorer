@@ -4,12 +4,19 @@ import { emptyDraft, programOf, reduceDraft } from './draft.ts'
 import { canOpen, nextStep, progress, stepsFor } from './steps.ts'
 import { loadDraft, saveDraft } from './storage.ts'
 
-const bill = (hasSolar, program = null) => ({
+const bill = (solar, program) => ({
   type: 'bill',
   bill: {
-    facts: { address: '1 Test Way, Corona, CA 92882' },
-    hasSolar,
-    program,
+    issuer: 'SCE',
+    startsOn: '2026-07-01',
+    endsOn: '2026-07-30',
+    address: '1 Test Way, Corona, CA 92882',
+    discounted: false,
+    periods: [],
+    otherAmounts: [],
+    history: [],
+    solar,
+    ...(program && { program }),
   },
 })
 const confirm = { type: 'address', address: '1 Test Way' }

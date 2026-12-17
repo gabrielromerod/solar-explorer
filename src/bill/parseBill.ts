@@ -1,146 +1,250 @@
-import type { Home } from '../../shared/contracts/bill.ts'
+import {
+  billReading,
+  type BillPeriod,
+  type BillReading,
+  type PlanId,
+  type Season,
+} from '../../shared/contracts/reading.ts'
+import { seasonOf } from '../../shared/insights/prices.ts'
+import { summarizeCharges, toNumber } from './charges.ts'
 
-const number = (value?: string) =>
-  value ? Number(value.replaceAll(',', '')) : undefined
-function monthOf(date?: string) {
-  if (!date) return
-  const [month, , year] = date.split('/')
-  return year && month
-    ? year.padStart(4, '20') + '-' + month.padStart(2, '0')
+/** Turns 07/31/26 into 2026-07-31. */
+function isoDate(text?: string) {
+  const [month, day, year] = text?.split('/') ?? []
+  return month && day && year
+    ? [
+        year.padStart(4, '20'),
+        month.padStart(2, '0'),
+        day.padStart(2, '0'),
+      ].join('-')
     : undefined
 }
-// SCE lists delivery and community generation separately, sometimes on different pages.
-function seasonalRates(text: string) {
-  const delivery = new Map<string, number>()
-  const rates: NonNullable<Home['energyRates']> = []
-  let season = ''
-  for (const line of text.matchAll(
-    /Energy-(Summer|Winter)|(Super off|On|Mid|Off) peak -?[\d,.]+ kWh x \$(\d+\.\d+)/gi,
-  )) {
-    if (line[1]) season = line[1].toLowerCase()
-    else if (season)
-      delivery.set(season + ' ' + line[2]!.toLowerCase(), Number(line[3]))
-  }
-  for (const line of text.matchAll(
-    /Generation - (On-Peak|Mid-Peak|Off-Peak|Super OfPk) - (Summer|Winter) -?[\d,.]+ kWh @ \$?(\d+\.\d+)/gi,
-  )) {
-    const band = line[1]!
-      .toLowerCase()
-      .replace('-peak', '')
-      .replace('super ofpk', 'super off')
-    const price = delivery.get(line[2]!.toLowerCase() + ' ' + band)
-    if (price !== undefined)
-      rates.push({
-        season: line[2]!,
-        period: band + ' peak',
-        delivery: price,
-        generation: Number(line[3]),
+
+/** SCE leaves out a hyphen, and community providers use their own codes. */
+export function planOf(printed: string): PlanId | undefined {
+  const name = printed
+    .toUpperCase()
+    .replace(/\(SCE\)/, '')
+    .trim()
+  if (/4-?9 ?PM|^TD49/.test(name)) return 'TOU-D-4-9PM'
+  if (/5-?8 ?PM|^TD58/.test(name)) return 'TOU-D-5-8PM'
+  if (/PRIME/.test(name)) return 'TOU-D-PRIME'
+  if (/^(D|DOMESTIC)(-(CARE|FERA))?$/.test(name)) return 'D'
+}
+
+/** The season of a bill, or undefined when it covers parts of both. */
+function onlySeason(startsOn: string, endsOn: string): Season | undefined {
+  const season = (date: string) => seasonOf(Number(date.slice(5, 7)))
+  return season(startsOn) === season(endsOn) ? season(startsOn) : undefined
+}
+
+const money = /\s*:?\s*(-?)\s?\$\s?([\d,]+\.\d{2})(?!\d)/.source
+function amountAfter(text: string, label: string) {
+  const match = text.match(new RegExp(label + money, 'i'))
+  return match ? (match[1] ? -1 : 1) * toNumber(match[2]!) : undefined
+}
+function numberAfter(text: string, label: string) {
+  const value = text.match(
+    new RegExp(label + '\\s*:?\\s*(-?[\\d,]+(?:\\.\\d+)?)', 'i'),
+  )?.[1]
+  return value ? toNumber(value) : undefined
+}
+
+function otherAmounts(text: string): BillReading['otherAmounts'] {
+  const found: BillReading['otherAmounts'] = []
+  const past = amountAfter(text, '\\bbalance forward')
+  if (past) found.push({ kind: 'past-balance', amount: past })
+  const settlement = amountAfter(
+    text,
+    '\\bsettlement (?:amount|charges?|balance|total|credits?)\\b(?: due)?',
+  )
+  if (
+    settlement !== undefined ||
+    /\bthis is your (?:annual |yearly |12-month )?settlement (?:bill|statement)\b/i.test(
+      text,
+    )
+  )
+    found.push({
+      kind: 'settlement',
+      ...(settlement !== undefined && { amount: settlement }),
+    })
+  const adjustment = amountAfter(text, '\\badjustments?')
+  if (adjustment) found.push({ kind: 'adjustment', amount: adjustment })
+  return found
+}
+
+/** Reads the older table that lists bought, sent and net kWh by period. */
+function addTable(
+  text: string,
+  net: number | undefined,
+  periods: BillPeriod[],
+) {
+  const rows = [
+    ...text.matchAll(
+      /\b(super off|off|on|mid) peak (\d[\d,]*) (-?[\d,]+) (-?[\d,]+)(?! ?kWh)/gi,
+    ),
+  ].map(([, name, imports, exports, total]) => ({
+    period: name!.toLowerCase().replace(' ', '-') + '-peak',
+    imports: toNumber(imports!),
+    exports: -toNumber(exports!),
+    net: toNumber(total!),
+  }))
+  const total = (key: 'imports' | 'exports') =>
+    rows.reduce((sum, row) => sum + row[key], 0)
+  if (
+    !rows.length ||
+    net === undefined ||
+    total('imports') - total('exports') !== net
+  )
+    return undefined
+  for (const period of periods) {
+    const same = rows.filter(
+      (row) => row.period === period.period && row.net === period.net,
+    )
+    // Two seasons can repeat a period, so the row must match its own charge.
+    if (same.length === 1)
+      Object.assign(period, {
+        imports: same[0]!.imports,
+        exports: same[0]!.exports,
       })
   }
-  return rates
+  return { imports: total('imports'), exports: total('exports') }
 }
-export function parseBill(raw: string): Partial<Home> {
-  const t = raw.replace(/\s+/g, ' ')
-  const address = t.match(
-    /service address[: ]+(\d{1,6}\s+[\w .#,-]{3,85}?,?\s+[A-Z]{2}\s+(\d{5}))\b/i,
+
+/** Turns the yearly table of running totals into monthly use. */
+function readHistory(text: string): BillReading['history'] {
+  if (!/year-to-date kwh/i.test(text)) return []
+  let previous = 0
+  return [
+    ...text.matchAll(
+      /\d{2}\/\d{2}\/\d{4} - (\d{2}\/\d{2}\/\d{4}) (?:-?\$?[\d,]+\.\d{2} ){4}(-?[\d,]+)/g,
+    ),
+  ].map(([, end, running]) => {
+    const current = toNumber(running!)
+    const net = current - previous
+    previous = current
+    return { month: isoDate(end)!.slice(0, 7), net }
+  })
+}
+
+function communityProvider(text: string) {
+  const named = text.match(
+    /\bsupply\/generation\s+(.{3,60}?)\s+supplies your electricity/i,
+  )?.[1]
+  if (named) return named
+  return /\bCCA cost responsibility surcharge\b|\bsub-?total of \w+ generation charges\b/i.test(
+    text,
   )
-  const period = t.match(
+    ? 'Your community power provider'
+    : undefined
+}
+
+/** Reads an SCE bill, or returns null when it has no billing period. */
+export function parseBill(raw: string): BillReading | null {
+  const text = raw.replace(/\s+/g, ' ')
+  const dates = text.match(
     /billing period:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})\s*(?:to|-)\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i,
   )
-  const rate = t.match(/(?:your rate|rate plan):\s*([\w-]+)/i)?.[1] ?? ''
-  const cost = number(
-    t.match(
-      /(?:amount due|total due|total amount due|total bill)\s*:?\s*\$\s*([\d,]+\.\d{2})/i,
-    )?.[1],
+  const startsOn = isoDate(dates?.[1])
+  const endsOn = isoDate(dates?.[2])
+  if (!startsOn || !endsOn) return null
+
+  const address = text.match(
+    /(?:service address:?|service account:?\s+8(?:\s?\d){9})\s+(\d{1,6}\s+[\w .#,'/-]{3,85}?,?\s+CA\s+(\d{5}))\b/i,
   )
-  const net = number(
-    t.match(
-      /(?:net kwh|total electricity usage this month in kwh)\s*:?\s*(-?[\d,]+)/i,
-    )?.[1],
+  const printedPlan = text.match(/\byour rate:\s*([\w-]+)/i)?.[1] ?? ''
+  const community = communityProvider(text)
+  const { periods, cost, ...prices } = summarizeCharges(text, {
+    community: community !== undefined,
+    season: onlySeason(startsOn, endsOn),
+  })
+
+  const used = numberAfter(text, 'electricity you used this month in kwh')
+  const sent = numberAfter(text, 'electricity you exported this month in kwh')
+  const charged = periods.reduce((sum, period) => sum + period.net!, 0)
+  const printedNet = numberAfter(
+    text,
+    '(?:\\bnet kwh|total electricity usage this month in kwh)',
   )
-  const purchases = number(
-    t.match(
-      /\b(?:grid purchases|(?:electricity|energy|power|kwh) (?:purchased|imported|delivered)(?: from (?:the )?grid)?|(?:imported|purchased) (?:electricity|energy)|(?:purchased|imported) from (?:the )?grid|total imports|grid imports|imported|purchased)\s*(?:\(kwh\)|kwh)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)\s*kwh\b/i,
-    )?.[1] ??
-      t.match(
-        /\b(?:grid purchases|electricity purchased|electricity imported|grid imports|imported|purchased|total imports)\s*\(?kwh\)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)\b/i,
-      )?.[1],
-  )
-  const rows = [
-    ...t.matchAll(
-      /\b(super off|off|on|mid) peak (\d[\d,]*) (-?[\d,]+) (-?[\d,]+)/gi,
-    ),
-  ]
-  const sum = (index: number, peakOnly = false) =>
-    rows.reduce(
-      (total, row) =>
-        total +
-        (peakOnly && !/^(mid|on)$/i.test(row[1]!) ? 0 : number(row[index])!),
-      0,
-    )
-  const valid = rows.length > 0 && net !== undefined && sum(2) + sum(3) === net
-  const totals = new Map<
-    string,
-    { label: string; imports: number; exports: number }
-  >()
-  if (valid)
-    for (const row of rows) {
-      const label = row[1]!.toLowerCase() + ' peak'
-      const total = totals.get(label) ?? { label, imports: 0, exports: 0 }
-      total.imports += number(row[2])!
-      total.exports -= number(row[3])!
-      totals.set(label, total)
+  const net = printedNet ?? (periods.length ? charged : undefined)
+  const table = addTable(text, net, periods)
+
+  const billingPlan =
+    prices.exportCredit !== undefined ||
+    /\bsolar billing plan (?:\(SBP\) )?month:? \d/i.test(text)
+  const netMetering =
+    /\bdetails of your tracked charges\b/i.test(text) ||
+    prices.nonbypassable !== undefined ||
+    Boolean(table?.exports)
+  const solar = billingPlan || netMetering || Boolean(sent)
+
+  // Without net metering, every charged kWh was bought from SCE.
+  if (!netMetering)
+    for (const period of periods) {
+      period.imports = period.net
+      delete period.net
     }
-  const history: Home['history'] = []
-  let previous = 0
-  if (/year-to-date kwh/i.test(t)) {
-    for (const row of t.matchAll(
-      /\d{2}\/\d{2}\/\d{4} - (\d{2}\/\d{2}\/\d{4}) (?:-?\$?[\d,]+\.\d{2} ){4}(-?[\d,]+)/g,
-    )) {
-      const current = number(row[2])!
-      history.push({ month: monthOf(row[1])!, kwh: current - previous })
-      previous = current
-    }
-  }
-  return {
-    address: address?.[1] ?? '',
-    zip:
-      address?.[2] ??
-      t.match(/(?:service zip|zip code):?\s*(\d{5})/i)?.[1] ??
-      '',
-    provider: /Southern California Edison|\(SCE\)/i.test(t)
-      ? 'Southern California Edison'
-      : (t.match(
-          /(?:utility provider|electric company):\s*([\w .&-]+?)(?= billing period| service address| rate plan|$)/i,
-        )?.[1] ?? ''),
-    period: period ? period[1] + ' – ' + period[2] : '',
-    month: monthOf(period?.[2]),
-    due: t.match(/due by (\d+\/\d+\/\d+)/i)?.[1] ?? '',
-    rate,
-    cost,
-    net,
-    energyRates: seasonalRates(t),
-    periods: [...totals.values()],
-    history,
-    kwh: valid
-      ? sum(2)
-      : (purchases ??
-        number(
-          t.match(
-            /(?:total usage|electricity used|total consumption)\s*:?\s*([\d,]+(?:\.\d+)?)\s*kwh/i,
-          )?.[1],
-        )),
-    exports: valid
-      ? -sum(3)
-      : number(
-          t.match(/(?:exported|sent to grid)\s*:?\s*([\d,.]+)\s*kwh/i)?.[1],
-        ),
-    generation: number(
-      t.match(
-        /(?:solar production|solar generated)\s*:?\s*([\d,.]+)\s*kwh/i,
-      )?.[1],
+  const imports =
+    used ??
+    table?.imports ??
+    (netMetering || !periods.length ? undefined : charged)
+  const addsUp =
+    netMetering || !periods.length || Math.abs(imports! - charged) <= 2
+  const careDiscount = amountAfter(text, '\\b(?:CARE|FERA) discount')
+  const tracked = amountAfter(text, '\\benergy charge total')
+  const trustedCost =
+    addsUp && cost !== undefined ? cost + (careDiscount ?? 0) : undefined
+
+  const lastYear = numberAfter(text, '\\blast year')
+  const thisYear = numberAfter(text, '\\bthis year')
+  const reading = billReading.safeParse({
+    issuer: 'SCE',
+    startsOn,
+    endsOn,
+    dueOn: isoDate(text.match(/\bdue by (\d+\/\d+\/\d+)/i)?.[1]),
+    address: address?.[1],
+    zip: address?.[2],
+    plan: planOf(printedPlan),
+    discounted: /-(?:CARE|FERA)\b/i.test(printedPlan) || Boolean(careDiscount),
+    community,
+    ...(addsUp && { imports }),
+    exports: sent ?? table?.exports,
+    net: netMetering ? net : undefined,
+    periods: addsUp
+      ? periods
+      : periods.map(({ imports: _imports, ...period }) => period),
+    amountDue: amountAfter(text, '\\bamount due'),
+    monthCost: trustedCost === undefined ? undefined : roundCents(trustedCost),
+    otherAmounts: otherAmounts(text),
+    dailyCharge: numberAfter(
+      text,
+      '\\b(?:base services|basic) charge \\d+ days x \\$',
     ),
-    peak: valid && /4-9PM/i.test(rate) ? sum(2, true) : undefined,
-    peakWindow: /4-9PM/i.test(rate) ? '4–9 pm' : '',
-  }
+    ...prices,
+    solar,
+    program: billingPlan
+      ? 'solar-billing'
+      : prices.nonbypassable !== undefined
+        ? 'nem2'
+        : undefined,
+    yearToDateNet: numberAfter(text, '\\byour year-to-date kwh'),
+    dailyUse:
+      lastYear !== undefined && thisYear !== undefined
+        ? { lastYear, thisYear }
+        : undefined,
+    history: readHistory(text),
+  })
+  if (!reading.success) return null
+  // SCE prints its own total on solar bills. A different one means a lost line.
+  const ownTotal = reading.data.monthCost
+  if (
+    tracked !== undefined &&
+    ownTotal !== undefined &&
+    prices.nonbypassable === undefined &&
+    Math.abs(ownTotal - tracked) > 0.05
+  )
+    delete reading.data.monthCost
+  return reading.data
 }
+
+const roundCents = (value: number) => Math.round(value * 100) / 100

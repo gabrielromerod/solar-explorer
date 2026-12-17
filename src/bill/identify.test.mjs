@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sceOnly } from '../../shared/contracts/error.ts'
-import { billProblems, identifyBill, isSceProvider } from './identify.ts'
+import { billProblems, identifyBill } from './identify.ts'
 
 // Synthetic documents. None of this text comes from a real customer.
 const sce = `Southern California Edison Your electricity bill Amount due $119.80
@@ -47,12 +47,4 @@ test('Documents that only mention SCE or electricity are not bills', () => {
 test('A document without enough text is unreadable', () => {
   assert.equal(identifyBill(''), 'unreadable')
   assert.equal(identifyBill('SCE  12 kWh'), 'unreadable')
-})
-
-test('The photo reader must name SCE', () => {
-  assert.equal(isSceProvider('Southern California Edison'), true)
-  assert.equal(isSceProvider('SCE'), true)
-  assert.equal(isSceProvider('San Diego Gas & Electric'), false)
-  assert.equal(isSceProvider('SCEG'), false)
-  assert.equal(isSceProvider(), false)
 })

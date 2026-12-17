@@ -9,6 +9,7 @@ import {
 } from '../../shared/contracts/profile'
 import { authPaths, routes, signInMinutes } from '../../shared/routes'
 import { api, ApiFailure } from '../api'
+import { billDates } from '../bill/describe'
 import { nextStep } from '../draft/steps'
 import { stepRoute } from '../start/useStep'
 import Icon from '../ui/Icon'
@@ -105,7 +106,7 @@ export default function SignIn() {
   }
 
   const { bill } = draft
-  const address = draft.address ?? bill?.facts.address
+  const address = draft.address ?? bill?.address
   const unavailable = local === undefined && problem !== ''
   return (
     <Screen
@@ -123,11 +124,7 @@ export default function SignIn() {
         {(bill
           ? ([
               ['home', address ?? 'Your home', 'With the answers you gave'],
-              [
-                'bill',
-                'Your first bill',
-                bill.facts.period ?? 'Southern California Edison',
-              ],
+              ['bill', 'Your first bill', billDates(bill)],
             ] as const)
           : ([
               [

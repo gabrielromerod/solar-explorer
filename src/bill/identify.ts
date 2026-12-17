@@ -38,11 +38,6 @@ export function identifyBill(text: string): BillCheck {
     : 'not-a-bill'
 }
 
-/** Checks the utility name returned by the photo reader. */
-export function isSceProvider(provider = '') {
-  return /\bsouthern california edison\b|\bSCE\b/i.test(provider)
-}
-
 export const billProblems: Record<Exclude<BillCheck, 'sce'>, string> = {
   'other-utility': sceOnly,
   'not-a-bill': notABill,

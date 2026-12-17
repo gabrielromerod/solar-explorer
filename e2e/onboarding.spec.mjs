@@ -105,7 +105,7 @@ test('A solar bill skips what it already answers', async ({ page }) => {
   // It checks every screen on the way, which takes a while on a busy computer.
   test.slow()
   await audit(page)
-  await upload(page, bills.solar)
+  await upload(page, bills.nem2)
   await heading(page, 'Is this your address?')
   await expect(page.getByText(address)).toBeVisible()
   await expect(page.getByRole('radio')).toHaveCount(0)
@@ -174,7 +174,7 @@ test('The home shows what the answers add to it', async ({ page }) => {
 })
 
 test('The date question always leads to an answer', async ({ page }) => {
-  await upload(page, bills.solarNoProgram)
+  await upload(page, bills.nem1)
   await click(page, 'Yes, continue')
   await click(page, 'This is my roof')
   await click(page, 'Yes, continue')
