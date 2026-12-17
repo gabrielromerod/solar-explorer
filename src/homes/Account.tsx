@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { routes } from '../../shared/routes'
@@ -10,8 +11,9 @@ import Screen from '../ui/Screen'
 import { useSession } from './useSession'
 
 export default function Account() {
-  const { profile, setProfile } = useSession()
-  const [draft] = useDraft()
+  const { account, setAccount } = useSession()
+  const [draft, dispatch] = useDraft()
+  const client = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   return (
@@ -19,7 +21,7 @@ export default function Account() {
       title="Your account"
       centered
       house={<House evening {...partsOf(draft)} />}
-      intro={profile?.local ? 'Local test account' : profile?.email}
+      intro={account?.local ? 'Local test account' : account?.email}
     >
       <ul className="menu" role="list">
         <li>
@@ -42,7 +44,10 @@ export default function Account() {
           setProblem('')
           try {
             await signOut()
-            setProfile(null)
+            // Someone else may use this browser next.
+            if (draft.saved) dispatch({ type: 'reset' })
+            client.clear()
+            setAccount(null)
           } catch {
             setProblem('We couldn’t sign you out. Try again.')
             setBusy(false)

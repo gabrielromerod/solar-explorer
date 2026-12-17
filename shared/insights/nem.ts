@@ -1,11 +1,21 @@
-import type { Approval, SolarProgram } from '../contracts/home.ts'
-import type { SolarVersion } from '../contracts/reading.ts'
+import type { Approval, Habits, SolarProgram } from '../contracts/home.ts'
+import type { SolarVersion } from '../contracts/bill.ts'
 
 export const noApproval: Approval = {
   approved: null,
   appliedInTime: null,
   movedInFirst: null,
   livedHereSince: null,
+}
+
+export const noHabits: Habits = {
+  airConditioning: false,
+  dryerLoads: 0,
+  dishwasherRuns: 0,
+  ev: null,
+  weeklyMiles: null,
+  charging: null,
+  battery: null,
 }
 
 /**

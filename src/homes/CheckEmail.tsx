@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
-import type { Profile } from '../../shared/contracts/profile'
+import type { Account } from '../../shared/contracts/account'
 import { signInMinutes } from '../../shared/routes'
 import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
@@ -25,7 +25,7 @@ type Props = {
   openLocally?: () => Promise<void>
   resend: () => Promise<void>
   changeEmail: () => void
-  onSignedIn: (profile: Profile) => void
+  onSignedIn: (account: Account) => void
 }
 
 /** Waits for the person to open the link from their email. */

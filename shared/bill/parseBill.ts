@@ -4,7 +4,7 @@ import {
   type BillReading,
   type PlanId,
   type Season,
-} from '../contracts/reading.ts'
+} from '../contracts/bill.ts'
 import { seasonOf } from '../insights/prices.ts'
 import { summarizeCharges, toNumber } from './charges.ts'
 

@@ -1,23 +1,37 @@
-import { generatePath, Link, Navigate, Outlet, useParams } from 'react-router'
+import {
+  generatePath,
+  Link,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useParams,
+} from 'react-router'
+import type { SavedHome } from '../../shared/contracts/home'
+import { eveningShare } from '../../shared/insights/bill'
 import { routes } from '../../shared/routes'
+import { billDates, monthName } from '../bill/describe'
+import { reduceDraft } from '../draft/draft'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
 import { addingBill, stepRoute } from '../start/useStep'
-import { months } from '../summary/sample'
 import House from '../ui/House'
 import { partsOf } from '../ui/parts'
 import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
+import { useHomes } from './savedHomes'
+import { SaveStatus } from './HomeSync'
 import { useSession } from './useSession'
 
-// Until homes are saved to the account, the only home is the one in this browser.
-const browserHome = 'this-browser'
+const dollars = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+})
 
 /** Shows a page to signed-in people and sends guests to sign in. */
 export function SignedInOnly() {
-  const { profile, failed, retry } = useSession()
-  if (profile) return <Outlet />
-  if (profile === null) return <Navigate replace to={routes.signIn} />
+  const { account, failed, retry } = useSession()
+  if (account) return <Outlet />
+  if (account === null) return <Navigate replace to={routes.signIn} />
   if (!failed)
     return (
       <Screen title="Opening your homes">
@@ -36,9 +50,48 @@ export function SignedInOnly() {
   )
 }
 
+function LoadingHomes({
+  problem,
+  retry,
+}: {
+  problem?: string
+  retry: () => void
+}) {
+  return problem ? (
+    <Screen title="We couldn’t open your homes" intro={problem}>
+      <button type="button" className="action" onClick={retry}>
+        Try again
+      </button>
+    </Screen>
+  ) : (
+    <Screen title="Opening your homes">
+      <p role="status">Getting your bills…</p>
+    </Screen>
+  )
+}
+
+const percent = (share: number) => Math.round(share * 100) + '%'
+
+/** One thing about the latest bill that the bill itself doesn't say. */
+function latest({ bills }: SavedHome) {
+  const bill = bills.at(-1)
+  if (!bill) return 'No bills yet'
+  const share = eveningShare(bill)
+  return share === undefined
+    ? 'Latest bill: ' + billDates(bill)
+    : `${monthName(bill)}: ${percent(share)} used from 4 to 9 pm`
+}
+
 export function Homes() {
   const [draft] = useDraft()
-  if (!draft.bill)
+  const { data: homes, error, refetch } = useHomes()
+  if (!homes)
+    return (
+      <LoadingHomes problem={error?.message} retry={() => void refetch()} />
+    )
+  // A home that isn't finished exists only in this browser.
+  const unsaved = draft.bill && !homes.some(({ id }) => id === draft.homeId)
+  if (!homes.length && !unsaved)
     return (
       <Screen
         title="Add your first bill"
@@ -52,32 +105,40 @@ export function Homes() {
       </Screen>
     )
   const step = nextStep(draft)
+  const rows = homes.map((home) => ({
+    key: home.id,
+    to: generatePath(routes.home, { id: home.id }),
+    title: home.address,
+    detail: latest(home),
+  }))
+  if (unsaved)
+    rows.unshift({
+      key: draft.homeId,
+      to: stepRoute[step],
+      title: draft.address ?? draft.bill?.address ?? 'Your home',
+      detail:
+        step === 'summary' ? 'Not saved yet' : 'Not finished. Pick up here.',
+    })
   return (
-    <Screen title="Your homes" house={<House {...partsOf(draft)} />}>
+    <Screen
+      title="Your homes"
+      house={<House {...partsOf(homes[0]?.answers ?? draft)} />}
+    >
       <ul className="menu" role="list">
-        <li>
-          <Link
-            to={
-              step === 'summary'
-                ? generatePath(routes.home, { id: browserHome })
-                : stepRoute[step]
-            }
-          >
-            <Icon name="home" />
-            <span>
-              <strong>
-                {draft.address ?? draft.bill.address ?? 'Your home'}
-              </strong>
-              <small>
-                {step === 'summary'
-                  ? 'Kept in this browser. Saving to your account isn’t connected yet.'
-                  : 'Not finished yet'}
-              </small>
-            </span>
-            <Icon name="next" />
-          </Link>
-        </li>
+        {rows.map(({ key, to, title, detail }) => (
+          <li key={key}>
+            <Link to={to}>
+              <Icon name="home" />
+              <span>
+                <strong>{title}</strong>
+                <small>{detail}</small>
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+        ))}
       </ul>
+      <SaveStatus />
       <div className="actions">
         <Link className="action" to={routes.bill} state={addingBill}>
           Add this month’s bill
@@ -89,8 +150,15 @@ export function Homes() {
 
 export function HomeDetail() {
   const { id } = useParams()
-  const [draft] = useDraft()
-  if (id !== browserHome || nextStep(draft) !== 'summary')
+  const [draft, dispatch] = useDraft()
+  const navigate = useNavigate()
+  const { data: homes, error, refetch } = useHomes()
+  if (!homes)
+    return (
+      <LoadingHomes problem={error?.message} retry={() => void refetch()} />
+    )
+  const home = homes.find((each) => each.id === id)
+  if (!home)
     return (
       <Screen
         title="We couldn’t find that home"
@@ -101,42 +169,68 @@ export function HomeDetail() {
         </Link>
       </Screen>
     )
+  function open(saved: SavedHome) {
+    const action = { type: 'open', home: saved } as const
+    dispatch(action)
+    void navigate(stepRoute[nextStep(reduceDraft(draft, action))])
+  }
   return (
     <Screen
-      title={draft.address ?? 'Your home'}
-      house={<House {...partsOf(draft)} />}
-      intro="Your peak share went from 22% to 38%. That is why the bill went up while your use went down."
+      title={home.address}
+      house={<House {...partsOf(home.answers)} />}
+      intro="SCE charges the most from 4 to 9 pm, so watch that column as well as the total."
     >
-      <section>
-        <h2>Bill history</h2>
-        <div className="scroll" role="region" aria-label="Bills" tabIndex={0}>
-          <table>
-            <caption>Each bill you added</caption>
-            <thead>
-              <tr>
-                <th scope="col">Month</th>
-                <th scope="col">Bought</th>
-                <th scope="col">Energy cost</th>
-                <th scope="col">From 4 to 9 pm</th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map(([month, ...values]) => (
-                <tr key={month}>
-                  <th scope="row">{month}</th>
-                  {values.map((value) => (
-                    <td key={value}>{value}</td>
-                  ))}
+      {home.bills.length > 0 && (
+        <section>
+          <h2>Bill history</h2>
+          <div className="scroll" role="region" aria-label="Bills" tabIndex={0}>
+            <table>
+              <caption>Each bill you added, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Bought</th>
+                  <th scope="col">Electricity cost</th>
+                  <th scope="col">From 4 to 9 pm</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {home.bills.toReversed().map((bill) => {
+                  const share = eveningShare(bill)
+                  return (
+                    <tr key={bill.endsOn}>
+                      <th scope="row">{monthName(bill)}</th>
+                      <td>
+                        {bill.imports === undefined
+                          ? 'Not on bill'
+                          : Math.round(bill.imports) + ' kWh'}
+                      </td>
+                      <td>
+                        {bill.monthCost === undefined
+                          ? 'Not on bill'
+                          : dollars.format(bill.monthCost)}
+                      </td>
+                      <td>
+                        {share === undefined ? 'Not on bill' : percent(share)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <div className="actions">
-        <Link className="action" to={routes.today}>
-          See this home’s summary
-        </Link>
+        {home.bills.length > 0 ? (
+          <button type="button" className="action" onClick={() => open(home)}>
+            See this home’s summary
+          </button>
+        ) : (
+          <Link className="action" to={routes.bill} state={addingBill}>
+            Add a bill
+          </Link>
+        )}
       </div>
     </Screen>
   )

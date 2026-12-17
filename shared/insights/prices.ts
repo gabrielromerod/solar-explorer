@@ -1,4 +1,4 @@
-import type { RatePeriod, Season } from '../contracts/reading.ts'
+import type { RatePeriod, Season } from '../contracts/bill.ts'
 import { timePrices, type TimePlan } from '../rates/sce.ts'
 
 const california = new Intl.DateTimeFormat('en-US', {

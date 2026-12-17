@@ -6,7 +6,7 @@ import {
   localLink,
   modePath,
   testPath,
-} from '../../shared/contracts/profile'
+} from '../../shared/contracts/account'
 import { authPaths, routes, signInMinutes } from '../../shared/routes'
 import { api, ApiFailure } from '../api'
 import { billDates } from '../bill/describe'
@@ -49,7 +49,7 @@ async function sendLink(email: string) {
 }
 
 export default function SignIn() {
-  const { profile, setProfile } = useSession()
+  const { account, setAccount } = useSession()
   const [draft] = useDraft()
   const [local, setLocal] = useState<boolean>()
   const [email, setEmail] = useState('')
@@ -69,7 +69,7 @@ export default function SignIn() {
     return () => controller.abort()
   }, [attempt])
 
-  if (profile) return <Navigate replace to={routes.homes} />
+  if (account) return <Navigate replace to={routes.homes} />
   const house = <House evening {...partsOf(draft)} />
   if (sent)
     return (
@@ -81,13 +81,13 @@ export default function SignIn() {
             ? async () => {
                 const active = await signInLocally().catch(() => null)
                 if (!active) throw Error('The test account didn’t open.')
-                setProfile(active)
+                setAccount(active)
               }
             : undefined
         }
         resend={() => sendLink(email)}
         changeEmail={() => setSent(false)}
-        onSignedIn={setProfile}
+        onSignedIn={setAccount}
       />
     )
 

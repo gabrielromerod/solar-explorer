@@ -1,41 +1,5 @@
-import { MongoClient, MongoServerError, type Db } from 'mongodb'
+import { MongoClient } from 'mongodb'
 import { mongodbAdapter } from '@better-auth/mongo-adapter'
-import { preferences, type Preferences } from '../shared/contracts/profile.ts'
-
-function mongoProfiles(db: Db) {
-  const collection = db.collection<{
-    _id: string
-    revision: number
-    data: Preferences
-  }>('solar_profiles')
-  return {
-    async read(owner: string) {
-      const row = await collection.findOne({ _id: owner })
-      return {
-        revision: row?.revision ?? 0,
-        data: preferences.parse(row?.data ?? { name: '' }),
-      }
-    },
-    async save(owner: string, revision: number, input: Preferences) {
-      const data = preferences.parse(input)
-      if (revision === 0) {
-        try {
-          await collection.insertOne({ _id: owner, revision: 1, data })
-          return true
-        } catch (error) {
-          if (error instanceof MongoServerError && error.code === 11000)
-            return false
-          throw error
-        }
-      }
-      const result = await collection.updateOne(
-        { _id: owner, revision },
-        { $set: { data }, $inc: { revision: 1 } },
-      )
-      return result.matchedCount === 1
-    },
-  }
-}
 
 export async function openDatabase(local: boolean) {
   const uri = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017'
@@ -60,7 +24,6 @@ export async function openDatabase(local: boolean) {
       db,
       shared: client.db(name),
       adapter: mongodbAdapter(db, { client, transaction: false }),
-      profiles: mongoProfiles(db),
       close: () => client.close(),
     }
   } catch (error) {

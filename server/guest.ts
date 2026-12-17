@@ -6,7 +6,7 @@ import {
 } from 'node:crypto'
 import type { Request, Response } from 'express'
 import { MongoServerError, type Db } from 'mongodb'
-import type { BillReading } from '../shared/contracts/reading.ts'
+import type { BillReading } from '../shared/contracts/bill.ts'
 import { AppError } from './errors.ts'
 import { guestLifetime, type Limits, type Visitor } from './limits.ts'
 

@@ -4,7 +4,7 @@ import {
   billPhotoPath,
   photoReadResponse,
   type BillReading,
-} from '../../shared/contracts/reading.ts'
+} from '../../shared/contracts/bill.ts'
 import { api } from '../api'
 import { inspectBill } from './billFiles'
 import { pageImages, photoImage } from './photos'

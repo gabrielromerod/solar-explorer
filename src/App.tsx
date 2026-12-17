@@ -1,10 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { routes } from '../shared/routes'
+import { ApiFailure } from './api'
 import { DraftProvider } from './draft/DraftProvider'
 import { canOpen, nextStep, type Step } from './draft/steps'
 import { useDraft } from './draft/useDraft'
 import Account from './homes/Account'
+import { HomeSync } from './homes/HomeSync'
 import { HomeDetail, Homes, SignedInOnly } from './homes/Homes'
 import { SessionProvider } from './homes/SessionProvider'
 import SignIn, { SignedIn } from './homes/SignIn'
@@ -82,12 +85,25 @@ function Pages() {
   )
 }
 
+const queries = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (count, error) =>
+        count < 2 && error instanceof ApiFailure && error.retryable,
+    },
+  },
+})
+
 export default function App() {
   return (
-    <SessionProvider>
-      <DraftProvider>
-        <Pages />
-      </DraftProvider>
-    </SessionProvider>
+    <QueryClientProvider client={queries}>
+      <SessionProvider>
+        <DraftProvider>
+          <HomeSync>
+            <Pages />
+          </HomeSync>
+        </DraftProvider>
+      </SessionProvider>
+    </QueryClientProvider>
   )
 }

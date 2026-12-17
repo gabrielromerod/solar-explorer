@@ -42,8 +42,3 @@ export const battery = {
     ['Lease pays off under', '$44 a month', '$44 a month', '$44 a month'],
   ],
 }
-
-export const months = [
-  ['August 2026', '620 kWh', '$248.64', '22%'],
-  ['September 2026', '585 kWh', '$258.96', '38%'],
-]

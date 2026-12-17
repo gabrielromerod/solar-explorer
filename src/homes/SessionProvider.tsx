@@ -5,12 +5,12 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { Profile } from '../../shared/contracts/profile'
+import type { Account } from '../../shared/contracts/account'
 import { session, sessionChannel } from './session'
 import { SessionContext } from './useSession'
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile | null>()
+  const [account, setAccount] = useState<Account | null>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -21,10 +21,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const active = await session(signal)
         if (signal.aborted) return
-        setProfile(active)
+        setAccount(active)
         setFailed(false)
       } catch {
-        // A lost connection doesn't mean the session ended, so keep the profile.
+        // A lost connection doesn't mean the session ended, so keep the account.
         if (!signal.aborted) setFailed(true)
       }
     }
@@ -43,8 +43,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAttempt((count) => count + 1)
   }, [])
   const value = useMemo(
-    () => ({ profile, failed, setProfile, retry }),
-    [profile, failed, retry],
+    () => ({ account, failed, setAccount, retry }),
+    [account, failed, retry],
   )
   return <SessionContext value={value}>{children}</SessionContext>
 }

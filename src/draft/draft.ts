@@ -3,18 +3,26 @@ import {
   homeAnswers,
   type Approval,
   type Habits,
+  type SavedHome,
   type SolarProgram,
 } from '../../shared/contracts/home.ts'
+import { billReading, type BillReading } from '../../shared/contracts/bill.ts'
 import {
-  billReading,
-  type BillReading,
-} from '../../shared/contracts/reading.ts'
-import { decideProgram, noApproval } from '../../shared/insights/nem.ts'
+  decideProgram,
+  noApproval,
+  noHabits,
+} from '../../shared/insights/nem.ts'
 
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
   version: z.literal(2),
   savedAt: z.iso.datetime(),
+  /** The home's ID from the start, so two tabs can't save it twice. */
+  homeId: z.uuid(),
+  /** The last version saved to an account, and the draft it came from. */
+  saved: z
+    .strictObject({ revision: z.int().positive(), at: z.string() })
+    .nullable(),
   bill: billReading.nullable(),
   /** The address the person confirmed. */
   address: z.string().max(200).nullable(),
@@ -29,21 +37,15 @@ export type { Habits }
 export const emptyDraft = (): Draft => ({
   version: 2,
   savedAt: new Date().toISOString(),
+  homeId: crypto.randomUUID(),
+  saved: null,
   bill: null,
   address: null,
   typedAddress: null,
   hasPanels: null,
   panelCount: null,
   approval: noApproval,
-  habits: {
-    airConditioning: false,
-    dryerLoads: 0,
-    dishwasherRuns: 0,
-    ev: null,
-    weeklyMiles: null,
-    charging: null,
-    battery: null,
-  },
+  habits: noHabits,
   habitsConfirmed: false,
 })
 
@@ -56,10 +58,33 @@ export type DraftAction =
   | { type: 'approval'; answers: Partial<Approval> }
   | { type: 'habits'; habits: Partial<Habits> }
   | { type: 'confirm-habits' }
+  | { type: 'saved'; homeId: string; at: string; home: SavedHome }
+  | { type: 'open'; home: SavedHome; bill?: BillReading }
   | { type: 'reset' }
 
 export const sameAddress = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Turns a saved home back into a draft, showing one of its bills. */
+function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
+  const { id, revision, address, answers } = home
+  // Panels added since the last bill still need to be counted.
+  const added =
+    bill?.solar && (answers.hasPanels === 'no' || answers.panelCount === 0)
+  const draft: Draft = {
+    ...emptyDraft(),
+    homeId: id,
+    bill,
+    address,
+    ...answers,
+    ...(added && { hasPanels: 'yes', panelCount: null }),
+    habitsConfirmed: true,
+  }
+  return {
+    ...draft,
+    saved: { revision, at: added ? 'changed' : draft.savedAt },
+  }
+}
 
 /** Applies one answer and clears only the answers that depended on the old one. */
 export function reduceDraft(draft: Draft, action: DraftAction): Draft {
@@ -67,6 +92,17 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
   switch (action.type) {
     case 'reset':
       return emptyDraft()
+    case 'open':
+      return openHome(action.home, action.bill)
+    case 'saved':
+      // Another home can be open by the time this one is saved.
+      return draft.homeId === action.homeId
+        ? {
+            ...draft,
+            homeId: action.home.id,
+            saved: { revision: action.home.revision, at: action.at },
+          }
+        : draft
     case 'bill':
       return {
         ...emptyDraft(),

@@ -4,6 +4,7 @@ import { routes } from '../../shared/routes'
 import { billDates, billUse } from '../bill/describe'
 import { hasSolar, programOf } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
+import { SaveStatus } from '../homes/HomeSync'
 import { useSession } from '../homes/useSession'
 import { editLink, type SummaryView } from '../start/useStep'
 import { isEvening, priceNow } from '../../shared/insights/prices'
@@ -48,7 +49,7 @@ function Frame({
   children?: ReactNode
 }) {
   const [draft] = useDraft()
-  const { profile } = useSession()
+  const { account } = useSession()
   const [now] = useState(() => new Date())
   const answers = useAnswers(view)
   const callouts: Callout[] = [
@@ -108,7 +109,8 @@ function Frame({
       }
     >
       {children}
-      {profile === null && (
+      <SaveStatus />
+      {account === null && (
         <p className="save">
           <Link to={routes.signIn}>Save this home</Link> to a free account to
           add next month’s bill.

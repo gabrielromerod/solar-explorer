@@ -3,11 +3,13 @@ import { rateLimit } from 'express-rate-limit'
 import { resolve } from 'node:path'
 import { healthPath, healthResponseSchema } from '../shared/contracts/health.ts'
 import { authBase, retiredPaths, routes } from '../shared/routes.ts'
-import { accounts } from './account.ts'
+import { accounts, requireAccount } from './account.ts'
 import { analyses } from './analysis.ts'
 import { AppError, sendError, unknownPath } from './errors.ts'
+import { homesRouter } from './homes.ts'
 import { services } from './services.ts'
 import { appOrigin, production } from './settings.ts'
+import { homes } from './store.ts'
 
 /** Refuses changes sent by a page on another site. */
 const sameOrigin: RequestHandler = (req, _res, next) => {
@@ -54,6 +56,7 @@ export function createApp() {
     res.json(healthResponseSchema.parse({ status: 'ok' }))
   })
   accounts(app)
+  app.use(homesRouter(homes, requireAccount))
   app.use(analyses)
   app.use(services)
   app.use('/api', unknownPath)

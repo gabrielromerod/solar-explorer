@@ -3,7 +3,7 @@ import test from 'node:test'
 import { analysisRequest, insight } from './analysis.ts'
 import { addressRequest, homeUpdate, savedHome } from './home.ts'
 import { production, productionRequest } from './production.ts'
-import { billMonth, billReading, photoReadRequest } from './reading.ts'
+import { billMonth, billReading, photoReadRequest } from './bill.ts'
 import { roofResult } from './roof.ts'
 
 const bill = {

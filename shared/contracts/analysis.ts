@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { homeAnswers } from './home.ts'
 import { production } from './production.ts'
-import { billReading } from './reading.ts'
+import { billReading } from './bill.ts'
 
 export const analysisPath = '/api/analysis'
 

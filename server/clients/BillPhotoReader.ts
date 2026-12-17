@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { parseBill } from '../../shared/bill/parseBill.ts'
 import { notABill, readerDown } from '../../shared/contracts/error.ts'
-import type { BillReading } from '../../shared/contracts/reading.ts'
+import type { BillReading } from '../../shared/contracts/bill.ts'
 import { AppError } from '../errors.ts'
 
 /** The model copies lines. It never works out or chooses a value. */

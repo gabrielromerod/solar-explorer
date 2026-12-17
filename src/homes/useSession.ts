@@ -1,11 +1,11 @@
 import { createContext, use } from 'react'
-import type { Profile } from '../../shared/contracts/profile'
+import type { Account } from '../../shared/contracts/account'
 
 export type Session = {
   /** Undefined until the first check finishes, and null for guests. */
-  profile: Profile | null | undefined
+  account: Account | null | undefined
   failed: boolean
-  setProfile: (profile: Profile | null) => void
+  setAccount: (account: Account | null) => void
   retry: () => void
 }
 export const SessionContext = createContext<Session | null>(null)

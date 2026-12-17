@@ -42,7 +42,7 @@ export const failures = {
   },
   changed_elsewhere: {
     status: 409,
-    message: 'This home changed in another tab. Reload it.',
+    message: 'This home changed in another tab or on another device.',
     retryable: false,
   },
   not_sce_bill: { status: 422, message: sceOnly, retryable: false },

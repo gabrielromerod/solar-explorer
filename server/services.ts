@@ -4,7 +4,7 @@ import {
   billPhotoPath,
   photoReadRequest,
   photoReadResponse,
-} from '../shared/contracts/reading.ts'
+} from '../shared/contracts/bill.ts'
 import {
   addressPath,
   addressRequest,

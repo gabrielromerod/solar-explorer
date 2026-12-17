@@ -36,3 +36,6 @@ playwright-report/
 *.sqlite
 *.sqlite-*
 *.tsbuildinfo
+
+# Private copies made when old data is moved
+backups/

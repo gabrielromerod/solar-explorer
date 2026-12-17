@@ -8,8 +8,10 @@ import { api, ApiFailure } from '../api'
 import { billDates } from '../bill/describe'
 import { BillProblem } from '../bill/problem'
 import { readBill } from '../bill/read'
+import { reduceDraft } from '../draft/draft'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
+import { addToSavedHome } from '../homes/savedHomes'
 import { useSession } from '../homes/useSession'
 import House from '../ui/House'
 import { partsOf } from '../ui/parts'
@@ -22,15 +24,16 @@ const extra = Math.round((weekdayPeak / other - 1) * 100)
 
 export default function AddBill() {
   const [draft] = useDraft()
-  const { profile } = useSession()
+  const { account } = useSession()
   const { state } = useLocation()
   const adding = Boolean((state as typeof addingBill | null)?.adding)
-  if (profile && !adding) return <Navigate replace to={routes.homes} />
+  if (account && !adding) return <Navigate replace to={routes.homes} />
   return draft.bill && !adding ? <ReturningGuest /> : <BillPicker />
 }
 
 function BillPicker() {
-  const [, dispatch] = useDraft()
+  const [draft, dispatch] = useDraft()
+  const { account } = useSession()
   const navigate = useNavigate()
   const reading = useRef<AbortController>(null)
   const [busy, setBusy] = useState(false)
@@ -51,9 +54,13 @@ function BillPicker() {
         body: { bill, earlierBills: [] },
         signal: controller.signal,
       })
+      const home = account && (await addToSavedHome(bill, controller.signal))
       if (controller.signal.aborted) return
-      dispatch({ type: 'bill', bill })
-      void navigate(routes.address)
+      const action = home
+        ? ({ type: 'open', home, bill } as const)
+        : ({ type: 'bill', bill } as const)
+      dispatch(action)
+      void navigate(stepRoute[nextStep(reduceDraft(draft, action))])
     } catch (error) {
       if (controller.signal.aborted) return
       setProblem(

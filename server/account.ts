@@ -6,13 +6,11 @@ import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { type Express, type Request, type Response } from 'express'
 import {
   accountMode,
-  modePath,
-  testPath,
   localLink,
-  profilePath,
-  profileSchema,
-  profileUpdate,
-} from '../shared/contracts/profile.ts'
+  modePath,
+  testDomain,
+  testPath,
+} from '../shared/contracts/account.ts'
 import { AppError } from './errors.ts'
 import { guestOf } from './guest.ts'
 import type { Visitor } from './limits.ts'
@@ -23,7 +21,7 @@ import {
   production,
   secret,
 } from './settings.ts'
-import { adapter, profiles } from './store.ts'
+import { adapter } from './store.ts'
 
 const links = new Map<string, string>()
 const auth = betterAuth({
@@ -78,15 +76,11 @@ export const requireAccount: express.RequestHandler = async (
   next,
 ) => {
   const session = await sessionOf(req)
-  if (!session && req.method === 'GET') return void res.json(null)
   if (!session) throw new AppError('signed_out')
-  res.locals.identity = {
-    owner: session.user.id,
-    email: session.user.email,
-    local,
-  }
+  res.locals.owner = session.user.id
   next()
 }
+
 export function accounts(app: Express) {
   app.get(modePath, (_req, res) => res.json(accountMode.parse({ local })))
   if (local)
@@ -97,7 +91,7 @@ export function accounts(app: Express) {
           /(?:^|; *)solar_local=([a-f0-9]{64})(?:;|$)/,
         )?.[1] ?? randomBytes(32).toString('hex')
       const email =
-        createHash('sha256').update(token).digest('hex') + '@example.com'
+        createHash('sha256').update(token).digest('hex') + testDomain
       if (links.has(email)) throw new AppError('changed_elsewhere')
       links.set(email, '')
       try {
@@ -115,35 +109,6 @@ export function accounts(app: Express) {
       } finally {
         links.delete(email)
       }
-    })
-  app
-    .route(profilePath)
-    .all(requireAccount)
-    .get(async (_req, res) => {
-      const identity = res.locals.identity
-      res.json(
-        profileSchema.parse({
-          ...identity,
-          ...(await profiles.read(identity.owner)),
-        }),
-      )
-    })
-    .put(express.json({ limit: '512kb' }), async (req, res) => {
-      const parsed = profileUpdate.safeParse(req.body)
-      if (!parsed.success) throw new AppError('invalid_request')
-      const { owner, revision, data } = parsed.data
-      if (
-        owner !== res.locals.identity.owner ||
-        !(await profiles.save(owner, revision, data))
-      )
-        throw new AppError('changed_elsewhere')
-      res.json(
-        profileSchema.parse({
-          ...res.locals.identity,
-          revision: revision + 1,
-          data,
-        }),
-      )
     })
   app.all(authBase + '/*splat', toNodeHandler(auth))
 }

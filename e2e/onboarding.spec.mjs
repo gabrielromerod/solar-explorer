@@ -402,9 +402,21 @@ test('The email step handles waiting, limits and expired links', async ({
   await heading(page, 'Check your email')
 })
 
-test('Signing in opens the homes page, and signing out ends it', async ({
-  page,
-}) => {
+async function openTestAccount(page) {
+  await page.getByLabel('Email address').fill('reader@example.com')
+  await click(page, 'Email me a sign-in link')
+  await heading(page, 'Email isn’t set up here')
+  await click(page, 'Open the test account')
+  await heading(page, 'Your homes')
+}
+const saved = async (page) =>
+  (await (await page.request.get('/api/homes')).json()).map((home) => ({
+    ...home,
+    bills: home.bills.map((bill) => bill.endsOn),
+  }))
+
+test('Signing in saves the home and its next bills', async ({ page }) => {
+  test.slow()
   await finishWithoutSolar(page)
   await page.getByRole('link', { name: 'Save this home' }).click()
   await heading(page, 'Save this home')
@@ -419,20 +431,79 @@ test('Signing in opens the homes page, and signing out ends it', async ({
   await expect(page.getByLabel('Email address')).toHaveValue(
     'reader@example.com',
   )
-  await click(page, 'Email me a sign-in link')
-  await click(page, 'Open the test account')
-  await heading(page, 'Your homes')
+  await openTestAccount(page)
+  await expect(page.getByText('Saved to your account.')).toBeVisible()
+  await expect(page.getByRole('link', { name: address })).toHaveCount(1)
   await audit(page)
+  expect(await saved(page)).toMatchObject([
+    { address, bills: ['2026-07-30'], answers: { hasPanels: 'no' } },
+  ])
+
+  // The next bill goes to the same home, without asking everything again.
+  await page.getByRole('link', { name: 'Add this month’s bill' }).click()
+  const next = { ...parseBill(textOf('noSolar')) }
+  Object.assign(next, { startsOn: '2026-08-01', endsOn: '2026-08-30' })
+  await page.route('**/api/bills/photo', (route) =>
+    route.fulfill({ json: next }),
+  )
+  await upload(page, bills.photo)
+  await expect(page).toHaveURL('/summary')
+  expect((await saved(page))[0].bills).toEqual(['2026-07-30', '2026-08-30'])
+
+  await page.goto('/homes')
   await page.getByRole('link', { name: address }).click()
   await heading(page, address)
+  await expect(page.getByRole('row')).toHaveCount(3)
+  await expect(
+    page.getByRole('row', { name: 'July 2026 812 kWh' }),
+  ).toContainText('38%')
   await audit(page)
+  await fits(page)
+
+  // A change in another tab is never overwritten without asking.
+  await click(page, 'See this home’s summary')
+  await expect(page).toHaveURL('/summary')
+  const [home] = await saved(page)
+  const { id, bills: _bills, ...update } = home
+  await page.request.put('/api/homes/' + id, {
+    headers: { origin: new URL(page.url()).origin },
+    data: {
+      ...update,
+      answers: {
+        ...home.answers,
+        habits: { ...home.answers.habits, dryerLoads: 5 },
+      },
+    },
+  })
+  await page.goto('/start/habits?edit=today')
+  await page.getByLabel('Air conditioning is on').click()
+  await page.goto('/summary')
+  await expect(page.getByRole('alert')).toContainText('another tab')
+  await click(page, 'Open the newest version')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect((await saved(page))[0].answers.habits.dryerLoads).toBe(5)
+
   await page.goto('/')
   await expect(page).toHaveURL('/homes')
-  await page.getByRole('link', { name: 'Add this month’s bill' }).click()
-  await heading(page, /Find out why/)
   await page.goto('/account')
   await heading(page, 'Your account')
   await audit(page)
   await click(page, 'Sign out')
   await expect(page).toHaveURL('/sign-in')
+  await heading(page, 'Sign in')
+  expect(
+    await page.evaluate(() => localStorage.getItem('solar-explorer-draft')),
+  ).toBeNull()
+})
+
+test('Two tabs that sign in together save one home', async ({ page }) => {
+  await finishWithoutSolar(page)
+  const other = await page.context().newPage()
+  await other.goto('/summary')
+  await page.goto('/sign-in')
+  await openTestAccount(page)
+  await other.reload()
+  for (const tab of [page, other])
+    await expect(tab.getByText('Saved to your account.')).toBeVisible()
+  expect(await saved(page)).toHaveLength(1)
 })

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { billReading, month, solarVersion } from './reading.ts'
+import { billReading, month, solarVersion } from './bill.ts'
 
 export const addressPath = '/api/address'
 export const homesPath = '/api/homes'

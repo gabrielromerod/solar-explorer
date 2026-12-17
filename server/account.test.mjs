@@ -5,10 +5,10 @@ import { randomBytes } from 'node:crypto'
 import express from 'express'
 import { once } from 'node:events'
 import {
-  profilePath,
-  profileSchema,
+  sessionAnswer,
+  sessionPath,
   testPath,
-} from '../shared/contracts/profile.ts'
+} from '../shared/contracts/account.ts'
 
 test('Email sign-in verifies a single-use link and creates a private profile without sending mail', async (t) => {
   const cleanup = isolateMongo(false)
@@ -74,11 +74,11 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     .getSetCookie()
     .map((c) => c.split(';')[0])
     .join('; ')
-  const profile = await request(url + profilePath, {
+  const profile = await request(url + sessionPath, {
     headers: { cookie, 'x-forwarded-for': '192.0.2.1' },
   })
   assert.equal(
-    profileSchema.parse(await profile.json()).email,
+    sessionAnswer.parse(await profile.json()).email,
     'reader@example.com',
   )
   const repeated = await verify()

@@ -443,6 +443,17 @@ main form .actions {
 .quiet:hover {
   box-shadow: inset 0 0 0 2px var(--edge);
 }
+.link {
+  min-height: 1.5rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .file {
   position: relative;
 }
@@ -1091,7 +1102,7 @@ dialog::backdrop {
   }
 }
 @media (width < 60rem) {
-  .studio:has(.views) .save {
+  .studio:has(.views) .save:not(:has([role='alert'])) {
     display: none;
   }
   .studio:has(.yourHome[aria-current]) .save {

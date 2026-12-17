@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import test from 'node:test'
 import { apiError } from '../shared/contracts/error.ts'
-import { profilePath, testPath } from '../shared/contracts/profile.ts'
+import { testPath } from '../shared/contracts/account.ts'
+import { homesPath } from '../shared/contracts/home.ts'
 import { isolateMongo } from './testDatabase.mjs'
 
 test('Every API failure has one shape and never shows its cause', async (t) => {
@@ -48,7 +49,7 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     [400, 'invalid_request'],
   )
   assert.deepEqual(
-    await failure(profilePath, { ...post({ origin }), method: 'PUT' }),
+    await failure(homesPath, { ...post({ origin }), method: 'PUT' }),
     [401, 'signed_out'],
   )
   assert.deepEqual(await failure('/api/bills/photo', post({ origin }, '{')), [

@@ -1,5 +1,5 @@
 import type { Source } from '../contracts/analysis.ts'
-import type { PlanId } from '../contracts/reading.ts'
+import type { PlanId } from '../contracts/bill.ts'
 
 const tariffs =
   'https://www.sce.com/regulatory/regulatory-information/tariff-books/rates-pricing-choices'

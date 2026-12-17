@@ -38,7 +38,7 @@ export default function Screen({
   centered,
   children,
 }: Props) {
-  const { profile } = useSession()
+  const { account } = useSession()
   return (
     <>
       <title>{tab + ' | Solar Explorer'}</title>
@@ -53,9 +53,9 @@ export default function Screen({
         </Link>
         <PriceNow />
         <nav aria-label="Site">
-          <Link to={profile ? routes.account : routes.signIn}>
+          <Link to={account ? routes.account : routes.signIn}>
             <Icon name="account" />
-            <span>{profile ? 'Account' : 'Sign in'}</span>
+            <span>{account ? 'Account' : 'Sign in'}</span>
           </Link>
         </nav>
       </header>
