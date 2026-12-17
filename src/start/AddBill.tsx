@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { failures } from '../../shared/contracts/error'
-import { tou49 } from '../../shared/rates/sce'
+import { timePrices } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
 import { ApiFailure } from '../api'
 import { BillProblem, readBill } from '../bill/read'
@@ -14,7 +14,7 @@ import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
 import { addingBill, stepRoute } from './useStep'
 
-const { weekdayPeak, other } = tou49.summer
+const { weekdayPeak, other } = timePrices['TOU-D-4-9PM'].summer
 const extra = Math.round((weekdayPeak / other - 1) * 100)
 
 export default function AddBill() {

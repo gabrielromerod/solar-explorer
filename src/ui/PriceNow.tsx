@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { priceNow } from '../../shared/insights/priceNow'
+import { priceNow } from '../../shared/insights/prices'
 
 const cents = (price: number) => Math.round(price * 100) + '¢'
 const clock = (hour: number) =>

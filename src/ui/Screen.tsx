@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { tou49 } from '../../shared/rates/sce'
+import { touSource } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
 import { useSession } from '../homes/useSession'
 import Icon from './Icon'
 import PriceNow from './PriceNow'
 
-const pricesSince = new Date(tou49.effectiveDate).toLocaleDateString('en-US', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-})
+const pricesSince = new Date(touSource.effectiveDate).toLocaleDateString(
+  'en-US',
+  {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  },
+)
 
 type Props = {
   title: string
@@ -92,7 +95,7 @@ export default function Screen({
           </abbr>
         </p>
         <p className="roomy">
-          Prices from {tou49.source}, {pricesSince}
+          Prices from {touSource.label}, {pricesSince}
         </p>
         <Link to={routes.terms}>Terms and privacy</Link>
       </footer>

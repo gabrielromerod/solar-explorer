@@ -1,4 +1,5 @@
-import { dryerLoad, tou49 } from '../../shared/rates/sce'
+import { loads } from '../../shared/rates/assumptions'
+import { timePrices } from '../../shared/rates/sce'
 import { hasSolar, type Habits as Answers } from '../draft/draft'
 import Choices from '../ui/Choices'
 import House from '../ui/House'
@@ -19,14 +20,15 @@ const charging = [
   ['evening', 'From 4 to 9 pm'],
   ['night', 'After 9 pm'],
 ] as const
-const dollars = (price: number) => '$' + (dryerLoad * price).toFixed(2)
+const dollars = (price: number) =>
+  '$' + (loads.dryer.kwhPerLoad * price).toFixed(2)
 
 export default function Habits() {
   const { draft, dispatch, finish, editing, progress } = useStep('habits')
   const { habits } = draft
   const answer = (changes: Partial<Answers>) =>
     dispatch({ type: 'habits', habits: changes })
-  const { weekdayPeak, other } = tou49.summer
+  const { weekdayPeak, other } = timePrices['TOU-D-4-9PM'].summer
   return (
     <Screen
       title="What runs from 4 to 9 pm?"
