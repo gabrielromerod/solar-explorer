@@ -22,17 +22,46 @@ const geocodeAnswer = z.object({
         location: positionSchema,
         granularity: z.string(),
         formattedAddress: z.string(),
+        types: z.array(z.string()).default([]),
         /** Missing when Google finds only a street or a city. */
         postalAddress: z
           .object({
             regionCode: z.string(),
             administrativeArea: z.string().optional(),
+            locality: z.string().optional(),
           })
           .optional(),
       }),
     )
     .default([]),
 })
+
+type Place = z.infer<typeof geocodeAnswer>['results'][number]
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+/**
+ * Whether Google found the home itself. Its exact matches are on the roof. For
+ * the rest it can answer with another city, so the number and city must match.
+ * The person then moves the map to the right roof.
+ */
+function isHome({ granularity, types, ...place }: Place, asked: string) {
+  if (granularity === 'ROOFTOP') return true
+  const building = ['street_address', 'premise', 'subpremise']
+  if (!types.some((type) => building.includes(type))) return false
+  const [number, ...rest] = plain(asked).split(' ')
+  const city = plain(place.postalAddress?.locality ?? '')
+  return (
+    /^\d/.test(number!) &&
+    plain(place.formattedAddress).split(' ')[0] === number &&
+    city !== '' &&
+    ` ${rest.join(' ')} `.includes(` ${city} `)
+  )
+}
 
 const ring = z
   .array(z.tuple([z.number(), z.number()]))
@@ -163,13 +192,14 @@ export class GoogleClient {
       'results.location',
       'results.granularity',
       'results.formattedAddress',
+      'results.types',
       'results.postalAddress',
     ])
     const home = results.find(
-      ({ granularity, postalAddress }) =>
-        granularity === 'ROOFTOP' &&
-        postalAddress?.regionCode === 'US' &&
-        postalAddress.administrativeArea === 'CA',
+      (place) =>
+        place.postalAddress?.regionCode === 'US' &&
+        place.postalAddress.administrativeArea === 'CA' &&
+        isHome(place, address),
     )
     if (!home)
       throw new AppError('not_found', {

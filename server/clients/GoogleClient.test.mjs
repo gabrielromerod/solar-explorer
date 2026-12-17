@@ -129,6 +129,41 @@ test('A street, another state or no result asks to check the address', async (t)
   }
 })
 
+test('A less exact match needs the same number and city', async (t) => {
+  const near = {
+    ...place,
+    granularity: 'RANGE_INTERPOLATED',
+    types: ['street_address'],
+    postalAddress: { ...place.postalAddress, locality: 'Murrieta' },
+  }
+  const find = async (result, address) => {
+    const { client, mock } = clientFor(t, Response.json({ results: [result] }))
+    try {
+      return await client.locate(address)
+    } catch (error) {
+      return error.code
+    } finally {
+      mock.restore()
+    }
+  }
+  const asked = '24601 Test Avenue, Murrieta, CA 92562'
+  assert.equal((await find(near, asked)).placeId, 'place-1')
+  const middle = {
+    ...near,
+    granularity: 'GEOMETRIC_CENTER',
+    types: ['premise'],
+  }
+  assert.equal((await find(middle, asked)).placeId, 'place-1')
+  for (const [result, address] of [
+    [near, '24603 Test Avenue, Murrieta, CA'],
+    [near, '24601 Test Avenue, Temecula, CA'],
+    [near, 'Test Avenue, Murrieta, CA'],
+    [{ ...near, types: ['route'] }, asked],
+    [{ ...near, postalAddress: place.postalAddress }, asked],
+  ])
+    assert.equal(await find(result, address), 'not_found', address)
+})
+
 test('A busy answer is tried once more, and both tries are counted', async (t) => {
   const busy = new Response('', { status: 429 })
   const { client, reserved, mock } = clientFor(t, busy, Response.json(provider))
