@@ -306,6 +306,7 @@ test('Without a map, the person enters the count', async ({ page }) => {
   await page.evaluate(() => window.gm_authFailure())
   await heading(page, 'How many panels are on your roof?')
   await page.getByLabel('Panels on your roof').fill('12')
+  await expect(page.getByText(/12 panels could make/)).toBeVisible()
   await click(page, 'Yes, continue')
   await heading(page, 'What runs from 4 to 9 pm?')
 })

@@ -90,6 +90,7 @@ export default function Roof() {
   })
   const center = draft.center ?? find.data?.center ?? null
   const mapped = center !== null && mapsKey !== '' && !mapFailed
+  const choosing = mapped && !confirmed
 
   const check = useQuery({
     ...kept,
@@ -111,11 +112,10 @@ export default function Roof() {
         },
         signal,
       }),
-    enabled: confirmed && center !== null,
+    enabled: !choosing && center !== null,
   })
 
   const roof = check.data
-  const choosing = mapped && !confirmed
   const checking = mapped && check.isFetching
   const picture =
     mapped && center ? (
