@@ -109,6 +109,10 @@ export const roofs = {
     squareMeters: 35.3,
     estimatedCount: 18,
     capturedOn: '2025-03-14',
+    planes: [
+      { tilt: 22, direction: 182, share: 0.7 },
+      { tilt: 21, direction: 268, share: 0.3 },
+    ],
   },
   noneFound: { status: 'none-found' },
   wrongBuilding: { status: 'wrong-building' },

@@ -13,6 +13,7 @@ import {
   openTestAccount,
   pick,
   test,
+  upload,
 } from './steps.mjs'
 
 const view = (page, name) =>
@@ -298,4 +299,89 @@ test('The report never contradicts the bill', async ({ page, bills }) => {
       .getByText('Dry clothes before 4 or after 9 pm', { exact: true })
       .first(),
   ).toBeVisible()
+})
+
+test('Solar uses the measured roof, or says it assumed one', async ({
+  page,
+  bills,
+}) => {
+  const asked = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/production'))
+      asked.push(request.postDataJSON().planes)
+  })
+  await finishWithSolar(page, bills.solarBilling)
+  assertPlanes(asked, [182, 268])
+  await view(page, 'Solar')
+  await page.getByRole('button', { name: /Where your solar went/ }).click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'Your panels’ roof: 22° facing south (70%) and 21° facing west (30%).',
+  )
+  await click(page, 'Close')
+  await expect(page.getByText(/assuming a south-facing roof/)).toHaveCount(0)
+
+  // Another visit, where Google has no model of the roof.
+  asked.length = 0
+  await page.evaluate(() => localStorage.clear())
+  await page.route('**/api/roof', (route) =>
+    route.fulfill({ json: { status: 'no-coverage' } }),
+  )
+  await page.goto('/')
+  await upload(page, bills.solarBilling)
+  await click(page, 'Yes, continue')
+  await click(page, 'This is my roof')
+  await page.getByLabel('Panels on your roof').fill('18')
+  await expect(page.getByText(/assuming a south-facing roof/)).toBeVisible()
+  assertPlanes(asked, [180])
+  await fits(page)
+  await click(page, 'Continue')
+  await pick(page, 'Do you have an electric car?', 'No')
+  await pick(page, 'Do you have a home battery?', 'No')
+  await click(page, 'See my summary')
+  await view(page, 'Solar')
+  await expect(page.getByText(/assuming a south-facing roof/)).toBeVisible()
+  await fits(page)
+  await view(page, 'Upgrades')
+  // A battery alone doesn't depend on the roof.
+  await pick(page, 'Upgrade to compare', 'Panels')
+  await expect(
+    page.getByText(/Assuming a south-facing roof at 20°/).first(),
+  ).toBeVisible()
+  await fits(page)
+})
+
+/** Every estimate asked for the same sides of the roof. */
+function assertPlanes(asked, directions) {
+  expect(asked.length).toBeGreaterThan(0)
+  for (const planes of asked)
+    expect(planes.map(({ direction }) => direction)).toEqual(directions)
+}
+
+test('A home without panels gets its roof checked for upgrades', async ({
+  page,
+  bills,
+}) => {
+  let checks = 0
+  await page.route('**/api/roof', (route) => {
+    checks++
+    return route.fulfill({
+      json: {
+        status: 'none-found',
+        planes: [{ tilt: 18, direction: 95, share: 1 }],
+      },
+    })
+  })
+  const asked = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/production'))
+      asked.push(request.postDataJSON().planes)
+  })
+  await finishWithoutSolar(page, bills.noSolar)
+  await view(page, 'Upgrades')
+  await heading(page, /panels and a battery/)
+  assertPlanes(asked, [95])
+  // A reload uses the shape we kept, not another of the visitor's tries.
+  await page.reload()
+  await heading(page, /panels and a battery/)
+  expect(checks).toBe(1)
 })

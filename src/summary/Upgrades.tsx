@@ -258,12 +258,23 @@ const rule = (id: UpgradeId, solar: boolean) =>
     : ({ panels: 'U2', battery: 'B1', both: 'U3' } as const)[id]
 
 export default function Upgrades() {
-  const { draft, bill, answers, earlierBills, production, find, waiting } =
-    useReport()
+  const {
+    draft,
+    bill,
+    answers,
+    earlierBills,
+    production,
+    planes,
+    find,
+    waiting,
+  } = useReport()
   const [chosen, setChosen] = useState<UpgradeId | null>(null)
   const solar = hasSolar(draft)
   const upgrades = bill
-    ? compareUpgrades({ bill, earlierBills, answers, production }, draft.quotes)
+    ? compareUpgrades(
+        { bill, earlierBills, answers, production, planes },
+        draft.quotes,
+      )
     : []
   const best = upgrades.reduce<Upgrade | undefined>(
     (top, each) =>
@@ -285,6 +296,11 @@ export default function Upgrades() {
     )
   const { id, results, quoted, notes } = shown
   const insight = find(rule(id, solar))
+  // An assumed roof is always said. A measured one needs no warning.
+  const warnings = [
+    ...notes.filter((note) => note === 'roof-assumed'),
+    ...notes.filter((note) => !note.startsWith('roof-')).slice(0, 1),
+  ]
   const what =
     id === 'battery'
       ? 'A battery'
@@ -316,7 +332,11 @@ export default function Upgrades() {
                 )}
                 <Comparison upgrade={shown} />
                 <div className="basis">
-                  {notes[0] && <span>{noteText[notes[0]]}</span>}
+                  {warnings.length > 0 && (
+                    <span>
+                      {warnings.map((note) => noteText[note]).join(' ')}
+                    </span>
+                  )}
                   {insight && (
                     <Evidence about="this comparison">
                       <p>

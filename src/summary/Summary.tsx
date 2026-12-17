@@ -393,7 +393,13 @@ export function YourSolar() {
                 )}
                 {went && <InsightText insight={went} />}
                 {doubt && <InsightText insight={doubt} />}
-                {went && <p className="hint">Estimated for typical weather.</p>}
+                {went && (
+                  <p className="hint">
+                    {went.notes?.includes('roof-assumed')
+                      ? 'Estimated for typical weather, assuming a south-facing roof.'
+                      : 'Estimated for typical weather.'}
+                  </p>
+                )}
                 {!went &&
                   !doubt &&
                   (exports === undefined ? (

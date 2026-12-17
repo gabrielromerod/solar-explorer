@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { parseBill } from '../../shared/bill/parseBill.ts'
+import { textOf } from '../../shared/bill/samples.mjs'
 import { confirmedCount } from '../../shared/contracts/home.ts'
 import { emptyDraft, programOf, reduceDraft } from './draft.ts'
 import { canOpen, nextStep, progress, stepsFor } from './steps.ts'
@@ -279,4 +281,40 @@ test('A saved estimate opens the report without confirming the count', () => {
     reduceDraft(draft, { ...confirm, address: '2 Other Street' }).panelEstimate,
     null,
   )
+})
+
+test('A roof’s shape is kept for 30 days and belongs to one roof', () => {
+  const planes = [{ tilt: 22, direction: 190, share: 1 }]
+  const center = { latitude: 33.87, longitude: -117.56 }
+  const before = {
+    ...emptyDraft(),
+    bill: parseBill(textOf('nem2')),
+    address: '1 Test St, Corona, CA 92882',
+    center,
+    locatedAt: new Date().toISOString(),
+  }
+  const known = reduceDraft(before, { type: 'planes', planes })
+  assert.deepEqual(known.roof.planes, planes)
+  // It isn't an answer, so the account has nothing new to save.
+  assert.equal(known.savedAt, before.savedAt)
+  // Google having none is remembered too, so we don't ask again.
+  const none = reduceDraft(before, { type: 'planes', planes: null })
+  assert.equal(none.roof.planes, null)
+  assert.equal(reduceDraft(known, { type: 'roof', center }).roof, null)
+  const other = { type: 'address', address: '9 Other St, Corona, CA 92882' }
+  assert.equal(reduceDraft(known, other).roof, null)
+
+  const values = new Map()
+  const browser = {
+    getItem: (name) => values.get(name) ?? null,
+    setItem: (name, value) => values.set(name, value),
+    removeItem: (name) => values.delete(name),
+  }
+  saveDraft(browser, known)
+  const day = 24 * 60 * 60 * 1000
+  assert.deepEqual(
+    loadDraft(browser, Date.now() + 29 * day).roof.planes,
+    planes,
+  )
+  assert.equal(loadDraft(browser, Date.now() + 31 * day).roof, null)
 })

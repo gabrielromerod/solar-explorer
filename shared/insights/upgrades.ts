@@ -1,7 +1,7 @@
 import type { Note } from '../contracts/analysis.ts'
 import type { BillReading, Season, SolarVersion } from '../contracts/bill.ts'
 import type { HomeAnswers } from '../contracts/home.ts'
-import type { Production } from '../contracts/production.ts'
+import type { Production, RoofPlane } from '../contracts/production.ts'
 import { battery, planning, solarPrice } from '../rates/assumptions.ts'
 import { exportCredits, yearlySurplus, type TimePlan } from '../rates/sce.ts'
 import { panelsFor, payOff, type Offer, type Saving } from './finance.ts'
@@ -21,7 +21,7 @@ import {
 } from './home.ts'
 import { hasPanels, programFor } from './nem.ts'
 import { seasonOf } from './prices.ts'
-import { daysOfMonth, kilowattsOf } from './solar.ts'
+import { roofNote, daysOfMonth, kilowattsOf } from './solar.ts'
 
 type BySeason<T> = Record<Season, T>
 
@@ -181,6 +181,8 @@ export type UpgradeHome = {
   answers: HomeAnswers
   /** What 1 kW of panels makes. */
   production?: Production
+  /** The roof it was estimated for, if Google has a model of it. */
+  planes?: RoofPlane[]
 }
 export type UpgradeId = 'panels' | 'battery' | 'both'
 export type Upgrade = {
@@ -203,7 +205,7 @@ const batteryPrice = battery.kwh * battery.pricePerKwh
 
 /** Compares each upgrade the answers allow. Missing data leaves one out. */
 export function compareUpgrades(
-  { bill, earlierBills, answers, production }: UpgradeHome,
+  { bill, earlierBills, answers, production, planes }: UpgradeHome,
   quotes: Quotes = {},
 ): Upgrade[] {
   const bills = [...earlierBills, bill]
@@ -226,7 +228,7 @@ export function compareUpgrades(
   let kilowatts: number | undefined
   let panelSavings: Saving[] | undefined
   let batterySavings: Saving[] | undefined
-  const panelNotes: Note[] = []
+  const panelNotes: Note[] = [roofNote(planes)]
   if (solar) {
     const count = answers.panelEstimate?.count
     if (production && prices && version) {

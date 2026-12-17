@@ -18,8 +18,7 @@ const answer = {
 const request = {
   center: { latitude: 33.5539, longitude: -117.2139 },
   kilowatts: 7.2,
-  tilt: 20,
-  direction: 180,
+  planes: [{ tilt: 20, direction: 180, share: 1 }],
 }
 
 test('A year of hours becomes a typical day for each month', () => {
@@ -71,7 +70,10 @@ test('Close requests share an answer, which survives a restart', async (t) => {
     assert.equal(headers['X-Api-Key'], 'mock-key')
     // A failure isn't remembered.
     mock.mockImplementation(async () => new Response('', { status: 500 }))
-    const other = { ...request, tilt: 5 }
+    const other = {
+      ...request,
+      planes: [{ tilt: 5, direction: 180, share: 1 }],
+    }
     await assert.rejects(client.estimate(other), {
       code: 'service_unavailable',
     })
@@ -82,8 +84,54 @@ test('Close requests share an answer, which survives a restart', async (t) => {
   }
 })
 
+test('Each side of a roof counts for its share of the panels', async (t) => {
+  t.after(isolateMongo(false))
+  // West makes half of what south makes.
+  const { mock } = t.mock.method(globalThis, 'fetch', async (url) => {
+    const factor = new URL(url).searchParams.get('azimuth') === '270' ? 0.5 : 1
+    return Response.json({
+      ...answer,
+      outputs: {
+        ac_monthly: monthly.map((kwh) => kwh * factor),
+        ac: ac.map((watts) => watts * factor),
+      },
+    })
+  })
+  const store = await openDatabase(false)
+  try {
+    let reserved = 0
+    const client = new PvwattsClient({
+      key: 'mock-key',
+      production: true,
+      db: store.db,
+      reserve: async () => void reserved++,
+    })
+    await client.prepare()
+    const { monthly: made, typicalDays } = await client.estimate({
+      ...request,
+      planes: [
+        { tilt: 22, direction: 180, share: 0.75 },
+        { tilt: 18, direction: 270, share: 0.25 },
+      ],
+    })
+    // 75% at full output and 25% at half of it.
+    assert.ok(Math.abs(made[0] - 600 * 0.875) < 1e-9)
+    assert.equal(typicalDays[0][12], 2 * 0.875)
+    assert.equal(reserved, 2)
+    const asked = mock.calls
+      .map(({ arguments: [url] }) => new URL(url).searchParams)
+      .map((query) => [query.get('tilt'), query.get('azimuth')].join('/'))
+    assert.deepEqual(asked.sort(), ['18/270', '22/180'])
+  } finally {
+    await store.close()
+  }
+})
+
 test('Rounding keeps a valid direction, and production needs a key', () => {
-  assert.equal(roundRequest({ ...request, direction: 359.8 }).direction, '0')
+  assert.equal(
+    roundRequest({ ...request, tilt: 20, direction: 359.8 }).direction,
+    '0',
+  )
   assert.throws(
     () => new PvwattsClient({ production: true }),
     /PVWATTS_API_KEY/,

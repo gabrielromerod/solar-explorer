@@ -3,8 +3,8 @@ import { draftSchema, type Draft } from './draft.ts'
 const key = 'solar-explorer-draft'
 const day = 24 * 60 * 60 * 1000
 const lifetime = 90 * day
-/** Google lets apps keep a location for 30 days, then it's looked up again. */
-const locationLifetime = 30 * day
+/** Google lets apps keep what it found for 30 days, then we ask again. */
+const googleLifetime = 30 * day
 
 /** Returns the saved draft, or null when it is missing, damaged or too old. */
 export function loadDraft(storage: Storage, now = Date.now()): Draft | null {
@@ -13,11 +13,14 @@ export function loadDraft(storage: Storage, now = Date.now()): Draft | null {
     if (!saved) return null
     const draft = draftSchema.safeParse(JSON.parse(saved))
     if (draft.success && now - Date.parse(draft.data.savedAt) < lifetime) {
-      const { locatedAt } = draft.data
-      const fresh = locatedAt && now - Date.parse(locatedAt) < locationLifetime
-      return fresh
-        ? draft.data
-        : { ...draft.data, center: null, locatedAt: null }
+      const { locatedAt, roof } = draft.data
+      const fresh = (date: string | undefined | null) =>
+        date && now - Date.parse(date) < googleLifetime
+      return {
+        ...draft.data,
+        ...(!fresh(locatedAt) && { center: null, locatedAt: null }),
+        ...(!fresh(roof?.readAt) && { roof: null }),
+      }
     }
     storage.removeItem(key)
   } catch {

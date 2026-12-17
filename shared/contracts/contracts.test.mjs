@@ -127,12 +127,18 @@ test('A roof check has four outcomes, and only one carries a count', () => {
   }
 })
 
+const plane = { tilt: 20, direction: 180, share: 1 }
 test('Production covers twelve months and a full day of each', () => {
-  refuses(
-    productionRequest,
-    { center, kilowatts: 7.2, tilt: 20, direction: 180 },
-    [{ kilowatts: 0 }, { tilt: 91 }, { direction: 360 }, { zip: '92562' }],
-  )
+  refuses(productionRequest, { center, kilowatts: 7.2, planes: [plane] }, [
+    { kilowatts: 0 },
+    { zip: '92562' },
+    { planes: [] },
+    { planes: [{ ...plane, tilt: 91 }] },
+    { planes: [{ ...plane, direction: 360 }] },
+    // The shares have to add up, and five sides are too many.
+    { planes: [{ ...plane, share: 0.5 }] },
+    { planes: Array(5).fill({ ...plane, share: 0.2 }) },
+  ])
   refuses(
     production,
     { monthly: Array(12).fill(9), typicalDays: Array(12).fill(day) },

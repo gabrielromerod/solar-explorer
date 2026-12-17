@@ -9,6 +9,10 @@ import {
   type Position,
   type SavedHome,
 } from '../../shared/contracts/home.ts'
+import {
+  roofPlanes,
+  type RoofPlane,
+} from '../../shared/contracts/production.ts'
 import { billReading, type BillReading } from '../../shared/contracts/bill.ts'
 import {
   hasPanels,
@@ -47,6 +51,14 @@ export const draftSchema = z.strictObject({
   center: homeLocation.shape.center.nullable().default(null),
   /** When Google gave us the center, because it can't be kept for long. */
   locatedAt: z.iso.datetime().nullable().default(null),
+  /**
+   * The roof's shape, or null planes when Google has none. Google lets apps
+   * keep it for 30 days, so it stays in this browser and never on an account.
+   */
+  roof: z
+    .strictObject({ planes: roofPlanes.nullable(), readAt: z.iso.datetime() })
+    .nullable()
+    .default(null),
   /** A different address being typed, or null to use the one on the bill. */
   typedAddress: z.string().max(200).nullable(),
   ...homeAnswers.shape,
@@ -67,6 +79,7 @@ export const emptyDraft = (): Draft => ({
   placeId: null,
   center: null,
   locatedAt: null,
+  roof: null,
   typedAddress: null,
   hasPanels: null,
   panelEstimate: null,
@@ -87,6 +100,7 @@ export type DraftAction =
   | { type: 'keep-address' }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
   | { type: 'roof'; center: Position }
+  | { type: 'planes'; planes: RoofPlane[] | null }
   | { type: 'count'; panels: PanelEstimate }
   | { type: 'approval'; answers: Partial<Approval> }
   | { type: 'habits'; habits: Partial<Habits> }
@@ -128,7 +142,10 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
     case 'open':
       return {
         ...openHome(action.home, action.bill),
-        ...(draft.homeId === action.home.id && { quotes: draft.quotes }),
+        ...(draft.homeId === action.home.id && {
+          quotes: draft.quotes,
+          roof: draft.roof,
+        }),
       }
     case 'saved':
       // Another home can be open by the time this one is saved.
@@ -156,6 +173,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         placeId: action.found?.placeId ?? null,
         center: action.found?.center ?? null,
         locatedAt: action.found ? next.savedAt : null,
+        roof: null,
         panelEstimate: moved ? null : draft.panelEstimate,
       }
     }
@@ -175,8 +193,14 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         ...next,
         center: action.center,
         locatedAt: draft.locatedAt ?? next.savedAt,
+        roof: null,
         panelEstimate: null,
       }
+    case 'planes':
+      // Nothing the person said, so there is nothing new to save.
+      return draft.roof
+        ? draft
+        : { ...draft, roof: { planes: action.planes, readAt: next.savedAt } }
     case 'count':
       return { ...next, panelEstimate: action.panels }
     case 'approval': {

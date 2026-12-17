@@ -10,10 +10,11 @@ import {
 import { pvwatts } from '../../shared/insights/credits'
 import { pricesOn } from '../../shared/insights/home'
 import { californiaTime, seasonOf } from '../../shared/insights/prices'
-import { kilowattsOf } from '../../shared/insights/solar'
+import { describeRoof, kilowattsOf } from '../../shared/insights/solar'
 import { sunSource } from '../../shared/insights/sun'
 import { billSource } from '../../shared/insights/why'
 import { noteText } from '../../shared/insights/wording'
+import { panel } from '../../shared/rates/assumptions'
 import { touSource } from '../../shared/rates/sce'
 import { editLink } from '../start/useStep'
 import { Evidence, Sources } from './Evidence'
@@ -53,7 +54,16 @@ export default function DayCycle({
 }) {
   const [today] = useState(now)
   const [{ date, minutes }, setMoment] = useState(today)
-  const { center, production, answers, solar, waiting, problem, retry } = report
+  const {
+    center,
+    production,
+    planes,
+    answers,
+    solar,
+    waiting,
+    problem,
+    retry,
+  } = report
   const { panelEstimate } = answers
   const panels = solar ? (panelEstimate?.count ?? 0) : 0
 
@@ -279,7 +289,10 @@ export default function DayCycle({
             {made && (
               <li>
                 Solar is a typical {dayName(date).split(' ')[1]} day for{' '}
-                {panels} panels of 400 W facing south. Clouds aren’t included.
+                {panels} panels of 400 W. Clouds aren’t included.{' '}
+                {planes
+                  ? `Your panels’ roof: ${describeRoof(planes)}.`
+                  : noteText['roof-assumed']}
                 {panelEstimate?.status === 'estimated' &&
                   ' ' + noteText['panels-estimated']}
               </li>
@@ -294,6 +307,7 @@ export default function DayCycle({
             sources={[
               ...(steps.length ? [printed ? billSource : touSource] : []),
               ...(made ? [pvwatts] : []),
+              ...(made && planes ? [panel.source] : []),
               ...(sun ? [sunSource] : []),
             ]}
           />

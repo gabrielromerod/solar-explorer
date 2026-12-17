@@ -52,6 +52,9 @@ export const noteText: Record<Note, string> = {
     'Your bill doesn’t show a full year, so credits could be worth less.',
   'panels-estimated': 'Using an estimated panel count you haven’t confirmed.',
   'example-size': 'Using an example size, because we don’t know your panels.',
+  'roof-assumed': `Assuming a south-facing roof at ${planning.usualRoof.tilt}°, because we have no data for yours.`,
+  'roof-measured':
+    'Using the slope and direction of your roof from the Google Solar API.',
 }
 
 const otherKinds: Record<string, string> = {
@@ -292,7 +295,8 @@ export function wordsFor({
         title: 'Where your solar went',
         text: `Your panels made about ${kwh(value('made'))}. Your home used ${kwh(value('used'))} right away, so SCE only saw the ${kwh(value('sent'))} you sent.`,
         how: [
-          `PVWatts’ typical weather for these dates × ${value('panels')} panels of 400 W facing south, minus the exports on your bill.`,
+          `PVWatts’ typical weather for these dates × ${value('panels')} panels of 400 W, minus the exports on your bill.`,
+          ...(labels.roof ? [`Your panels’ roof: ${labels.roof}.`] : []),
         ],
       }
     case 'S2':

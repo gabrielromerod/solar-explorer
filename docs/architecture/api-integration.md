@@ -24,7 +24,14 @@ Google Solar returns the outline of existing panel areas, not a count. The app d
 
 ## PVWatts
 
-Requests use the confirmed roof location, panel count × 400 W, 20° tilt, 180° direction, and 14% losses. The report says it assumes a south-facing roof. Results describe a typical weather year, not this month's weather. Without a registered key the app uses PVWatts' shared demo key, which runs out quickly.
+Requests use the confirmed roof location, panel count × 400 W, and 14% losses. The slope and direction come from Google's model of that building, in `server/clients/roofPlanes.ts`:
+
+- **Homes with panels** use the sides of the roof under the panels Google detected, weighted by area.
+- **Homes without detected panels** use the sides where Google would place the first 15.
+- **Up to four sides** are estimated, each with its own PVWatts request, and added up by their share.
+- **Without a model**, or when Google can't be reached, the app assumes 20° facing south and says so beside the number.
+
+The browser keeps the roof's shape for 30 days, the longest Google's [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) allow. It is never saved to an account. Results describe a typical weather year, not this month's weather. Without a registered key the app uses PVWatts' shared demo key, which runs out quickly.
 
 ## Bill photos
 

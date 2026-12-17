@@ -28,12 +28,13 @@ export default function Terms() {
           <li>Meta reads bill photos and scanned PDFs.</li>
           <li>
             Google suggests addresses as you type, shows the map and finds the
-            panels on your roof. Your browser connects to Google for the first
-            two, so Google also gets your IP address.
+            panels and the shape of your roof. Your browser connects to Google
+            for the first two, so Google also gets your IP address.
           </li>
           <li>
             The National Laboratory of the Rockies estimates solar production
-            from your location and system size.
+            from your location, system size and the slope and direction of your
+            roof.
           </li>
           <li>Resend delivers sign-in emails.</li>
         </ul>

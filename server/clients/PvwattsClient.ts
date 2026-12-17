@@ -5,6 +5,7 @@ import {
   production,
   type Production,
   type ProductionRequest,
+  type RoofPlane,
 } from '../../shared/contracts/production.ts'
 import { AppError } from '../errors.ts'
 
@@ -39,16 +40,13 @@ export function readProduction(payload: unknown): Production {
   return production.parse({ monthly: outputs.ac_monthly, typicalDays })
 }
 
+type Side = Omit<ProductionRequest, 'planes'> & Omit<RoofPlane, 'share'>
+
 /**
  * Rounds a request so that nearby homes share an answer. A hundredth of a
  * degree is under 1.2 km, and PVWatts uses weather for about 4 km squares.
  */
-export const roundRequest = ({
-  center,
-  kilowatts,
-  tilt,
-  direction,
-}: ProductionRequest) => ({
+export const roundRequest = ({ center, kilowatts, tilt, direction }: Side) => ({
   latitude: center.latitude.toFixed(2),
   longitude: center.longitude.toFixed(2),
   kilowatts: Math.max(0.1, kilowatts).toFixed(1),
@@ -84,7 +82,31 @@ export class PvwattsClient {
     await this.#saved.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   }
 
-  async estimate(request: ProductionRequest): Promise<Production> {
+  /** Adds up what each side of the roof makes with its share of the panels. */
+  async estimate({
+    planes,
+    ...request
+  }: ProductionRequest): Promise<Production> {
+    const sides = await Promise.all(
+      planes.map(async ({ share, ...plane }) => ({
+        share,
+        made: await this.#side({ ...request, ...plane }),
+      })),
+    )
+    const total = (of: (made: Production) => number) =>
+      sides.reduce((sum, { share, made }) => sum + share * of(made), 0)
+    return production.parse({
+      monthly: monthDays.map((_, i) => total(({ monthly }) => monthly[i]!)),
+      typicalDays: monthDays.map((_, i) =>
+        Array.from({ length: 24 }, (_, hour) =>
+          total(({ typicalDays }) => typicalDays[i]![hour]!),
+        ),
+      ),
+    })
+  }
+
+  /** What all the panels would make on one side of the roof. */
+  async #side(request: Side): Promise<Production> {
     const rounded = roundRequest(request)
     const id = Object.values(rounded).join(',')
     const saved = await this.#saved.findOne({ _id: id })

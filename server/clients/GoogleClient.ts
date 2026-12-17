@@ -13,6 +13,7 @@ import {
 } from '../../shared/contracts/roof.ts'
 import { panel } from '../../shared/rates/assumptions.ts'
 import { AppError } from '../errors.ts'
+import { planesOf, roofModel } from './roofPlanes.ts'
 
 const geocodeAnswer = z.object({
   results: z
@@ -77,8 +78,8 @@ const captureDate = z
   .pipe(z.iso.date())
 const roofAnswer = z.object({
   boundingBox: z.object({ sw: positionSchema, ne: positionSchema }),
-  solarPotential: z
-    .object({ maxArrayPanelsCount: z.int().nonnegative().optional() })
+  solarPotential: roofModel
+    .extend({ maxArrayPanelsCount: z.int().nonnegative().optional() })
     .optional(),
   detectedArrays: z
     .object({
@@ -134,6 +135,15 @@ export function readRoof(payload: unknown, center: Position): RoofResult {
     roofCapacity: solarPotential?.maxArrayPanelsCount,
     capturedOn: detectedArrays?.latestCaptureDate,
   }
+  const planes = (areas: Position[][][] = []) =>
+    solarPotential &&
+    planesOf(
+      solarPotential,
+      areas.map((area) => ({
+        outline: area[0]!,
+        squareMeters: panelArea(area),
+      })),
+    )
   switch (detectedArrays?.detectionStatus) {
     case 'DETECTION_STATUS_ARRAYS_DETECTED': {
       const areas = (detectedArrays.arrays ?? []).map(
@@ -151,13 +161,14 @@ export function readRoof(payload: unknown, center: Position): RoofResult {
           1,
           Math.round(squareMeters / panel.squareMeters),
         ),
+        planes: planes(areas),
         ...common,
       })
     }
     case 'DETECTION_STATUS_NO_ARRAYS_DETECTED':
-      return { status: 'none-found', ...common }
+      return { status: 'none-found', planes: planes(), ...common }
     default:
-      return { status: 'no-coverage' }
+      return { status: 'no-coverage', planes: planes() }
   }
 }
 
@@ -213,7 +224,7 @@ export class GoogleClient {
     })
   }
 
-  /** Looks for panels already installed on the building at a point. */
+  /** Looks for installed panels, and the shape of the roof, at a point. */
   async findPanels(center: Position): Promise<RoofResult> {
     const url = new URL(
       'https://solar.googleapis.com/v1/buildingInsights:findClosest',
@@ -234,7 +245,16 @@ export class GoogleClient {
             ? ({ status: 'no-coverage' } as const)
             : readRoof(payload, center),
         ),
-      ['boundingBox', 'solarPotential.maxArrayPanelsCount', 'detectedArrays'],
+      [
+        'boundingBox',
+        'solarPotential.maxArrayPanelsCount',
+        'solarPotential.roofSegmentStats.pitchDegrees',
+        'solarPotential.roofSegmentStats.azimuthDegrees',
+        'solarPotential.roofSegmentStats.center',
+        'solarPotential.solarPanels.center',
+        'solarPotential.solarPanels.segmentIndex',
+        'detectedArrays',
+      ],
     )
   }
 

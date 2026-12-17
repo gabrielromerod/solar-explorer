@@ -56,8 +56,13 @@ export const planning = {
   priceGrowthAfter2029: [0.03, 0.05],
   batteryWear: 0.02,
   panelWear: 0.0075,
-  /** Degrees from flat, and clockwise from north, so this roof faces south. */
+  /**
+   * Only for a roof Google has no model of. Degrees from flat, and clockwise
+   * from north, so it faces south.
+   */
   usualRoof: { tilt: 20, direction: 180 },
+  /** Panels placed on Google's best spots when a home has none yet. */
+  usualPanels: 15,
 } as const
 
 export const panel = {

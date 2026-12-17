@@ -11,16 +11,18 @@ import {
   prologue,
   solarWith,
 } from './samples.mjs'
+import { describeRoof } from './solar.ts'
 import { changeBetween } from './why.ts'
 import { wordsFor } from './wording.ts'
 
-const run = (bill, answers, { earlier = [], made = production } = {}) =>
+const run = (bill, answers, { earlier = [], made = production, planes } = {}) =>
   analysis.parse({
     insights: analyze({
       bill,
       earlierBills: earlier,
       answers,
       production: made ?? undefined,
+      planes,
     }),
   }).insights
 const find = (id, ...input) => run(...input).find((each) => each.id === id)
@@ -338,7 +340,7 @@ test('S1 splits the solar, and S2 asks about the count', () => {
   const low = solarWith({ panelEstimate: panels(5, 'estimated') })
   none('S1', selling, low)
   const check = find('S2', selling, low)
-  assert.deepEqual(check.notes, ['panels-estimated'])
+  assert.deepEqual(check.notes, ['roof-assumed', 'panels-estimated'])
   assert.equal(check.values.used, undefined)
   none('S2', selling, solarWith())
   for (const id of ['S1', 'S2']) {
@@ -470,4 +472,53 @@ test('Every rule can be said, with a formula and a source', () => {
     assert.ok(title && how.length && item.sources.length, item.id)
     assert.doesNotMatch([text, ...how].join(' '), /NaN|undefined|Infinity/)
   }
+})
+
+test('Solar estimates name the measured roof, or say it was assumed', () => {
+  const planes = [
+    { tilt: 22.4, direction: 178, share: 0.7 },
+    { tilt: 18, direction: 268, share: 0.3 },
+  ]
+  const measured = find('S1', selling, solarWith(), { planes })
+  assert.ok(measured.notes.includes('roof-measured'))
+  assert.ok(
+    wordsFor(measured).how.includes(
+      'Your panels’ roof: 22° facing south (70%) and 18° facing west (30%).',
+    ),
+  )
+  const assumed = find('S1', selling, solarWith())
+  assert.ok(assumed.notes.includes('roof-assumed'))
+  assert.ok(wordsFor(assumed).how.every((line) => !line.includes('roof')))
+  // Panels use the roof. A battery on its own doesn't.
+  for (const [id, answers] of [
+    ['U1', home],
+    ['U2', solarWith()],
+    ['U3', solarWith()],
+  ]) {
+    const bill = id === 'U1' ? summer : selling
+    assert.ok(find(id, bill, answers).notes.includes('roof-assumed'), id)
+    assert.ok(
+      find(id, bill, answers, { planes }).notes.includes('roof-measured'),
+      id,
+    )
+  }
+  assert.ok(
+    !find('B1', selling, solarWith()).notes.some((note) =>
+      note.startsWith('roof'),
+    ),
+  )
+  assert.equal(describeRoof([{ tilt: 1, direction: 0, share: 1 }]), 'flat')
+  assert.equal(
+    describeRoof([{ tilt: 20, direction: 350, share: 1 }]),
+    '20° facing north',
+  )
+  // Sides facing the same way are one, with their average slope.
+  assert.equal(
+    describeRoof([
+      { tilt: 10, direction: 230, share: 0.5 },
+      { tilt: 0, direction: 0, share: 0.25 },
+      { tilt: 4, direction: 220, share: 0.25 },
+    ]),
+    '8° facing southwest (75%) and flat (25%)',
+  )
 })

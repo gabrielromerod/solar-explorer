@@ -21,6 +21,7 @@ export function analyze({
   earlierBills,
   answers,
   production,
+  planes,
 }: AnalysisRequest): Insight[] {
   const bills = [
     ...earlierBills.filter(({ endsOn }) => endsOn < bill.endsOn),
@@ -41,7 +42,7 @@ export function analyze({
     ...(solar
       ? [
           ...creditRules(bill, program, known),
-          ...solarRules(bill, known, production),
+          ...solarRules(bill, known, production, planes),
         ]
       : []),
     ...upgradeRules(
@@ -50,6 +51,7 @@ export function analyze({
         earlierBills: bills,
         answers: known,
         production,
+        planes,
       }),
       solar,
     ),

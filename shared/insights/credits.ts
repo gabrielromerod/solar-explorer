@@ -1,7 +1,7 @@
 import type { Insight, Note } from '../contracts/analysis.ts'
 import type { BillReading } from '../contracts/bill.ts'
 import type { HomeAnswers, SolarProgram } from '../contracts/home.ts'
-import type { Production } from '../contracts/production.ts'
+import type { Production, RoofPlane } from '../contracts/production.ts'
 import { panel } from '../rates/assumptions.ts'
 import {
   exportCredits,
@@ -11,7 +11,7 @@ import {
   yearlySurplus,
 } from '../rates/sce.ts'
 import { exportValue, mainSeason, priceNotes, pricesOn } from './home.ts'
-import { billOutput } from './solar.ts'
+import { billOutput, describeRoof, roofNote } from './solar.ts'
 import { billSource } from './why.ts'
 
 export const pvwatts = {
@@ -103,6 +103,7 @@ export function solarRules(
   bill: BillReading,
   { panelEstimate }: HomeAnswers,
   production: Production | undefined,
+  planes?: RoofPlane[],
 ): Insight[] {
   const { exports } = bill
   if (!production || !panelEstimate?.count || exports === undefined) return []
@@ -116,7 +117,13 @@ export function solarRules(
         ...(exports <= made && { used: made - exports }),
         panels: panelEstimate.count,
       },
-      notes: panelEstimate.status === 'estimated' ? ['panels-estimated'] : [],
+      ...(planes && { labels: { roof: describeRoof(planes) } }),
+      notes: [
+        roofNote(planes),
+        ...(panelEstimate.status === 'estimated'
+          ? (['panels-estimated'] as const)
+          : []),
+      ],
       estimated: true,
       sources: [billSource, pvwatts, panel.source],
     },

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { homeAnswers } from './home.ts'
-import { production } from './production.ts'
+import { production, roofPlanes } from './production.ts'
 import { billReading } from './bill.ts'
 
 export const analysisPath = '/api/analysis'
@@ -56,6 +56,8 @@ export const note = z.enum([
   'year-unknown',
   'panels-estimated',
   'example-size',
+  'roof-assumed',
+  'roof-measured',
 ])
 export type Note = z.infer<typeof note>
 
@@ -82,6 +84,8 @@ export const analysisRequest = z.strictObject({
   answers: homeAnswers.optional(),
   /** What 1 kW of panels on this roof makes. */
   production: production.optional(),
+  /** The roof it was estimated for. Missing when we assumed one. */
+  planes: roofPlanes.optional(),
 })
 export type AnalysisRequest = z.infer<typeof analysisRequest>
 export const analysis = z.strictObject({ insights: z.array(insight) })

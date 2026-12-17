@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import {
   lazy,
   Suspense,
@@ -9,14 +8,9 @@ import {
 } from 'react'
 import { billMonth } from '../../shared/contracts/bill'
 import { confirmedCount, type Position } from '../../shared/contracts/home'
-import {
-  roofPath,
-  roofResult,
-  type RoofResult,
-} from '../../shared/contracts/roof'
-import { monthOutput } from '../../shared/insights/solar'
-import { api } from '../api'
-import { kept, useHomeCenter, useProduction } from '../homes/useProduction'
+import type { RoofResult } from '../../shared/contracts/roof'
+import { describeRoof, monthOutput } from '../../shared/insights/solar'
+import { useHomeCenter, useProduction, useRoof } from '../homes/useProduction'
 import { mapsKey } from '../maps/key'
 import House from '../ui/House'
 import Screen from '../ui/Screen'
@@ -80,14 +74,12 @@ export default function Roof() {
   const mapped = center !== null && mapsKey !== '' && !mapFailed
   const choosing = mapped && !confirmed
 
-  const check = useQuery({
-    ...kept,
-    queryKey: ['roof', center],
-    queryFn: ({ signal }) =>
-      api.request(roofPath, roofResult, { body: { center }, signal }),
-    enabled: asked && mapped,
-  })
-  const solar = useProduction(center, !choosing)
+  const { check, planes } = useRoof(center, asked && mapped)
+  const solar = useProduction(
+    center,
+    planes,
+    !choosing && (!asked || draft.roof !== null || check.isError),
+  )
 
   const roof = check.data
   // Saved before the person answers, so a reload doesn't lose it.
@@ -242,7 +234,12 @@ export default function Roof() {
               ).toLocaleString('en-US')}{' '}
               kWh
             </strong>
-            . <small>Estimated with PVWatts for a south-facing roof.</small>
+            .{' '}
+            <small>
+              {planes
+                ? `Estimated with PVWatts for your roof: ${describeRoof(planes)}.`
+                : 'Estimated with PVWatts, assuming a south-facing roof.'}
+            </small>
           </p>
         )}
         <div className="actions">
