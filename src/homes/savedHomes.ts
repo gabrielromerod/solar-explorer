@@ -52,10 +52,9 @@ export async function addToSavedHome(bill: BillReading, signal: AbortSignal) {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-const detailsOf = ({ address, placeId, center, answers }: SavedHome) => ({
+const detailsOf = ({ address, placeId, answers }: SavedHome) => ({
   address,
   placeId,
-  center,
   answers,
 })
 
@@ -64,7 +63,6 @@ async function saveOnce(draft: Draft, bill: BillReading, address: string) {
   const details = {
     address,
     placeId: draft.placeId ?? undefined,
-    center: draft.center ?? undefined,
     answers: { hasPanels, panelCount, approval, habits },
   }
   let home: SavedHome | undefined

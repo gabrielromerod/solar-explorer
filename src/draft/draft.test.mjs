@@ -229,4 +229,22 @@ test('The place Google found is kept, and cleared by a new address', () => {
   assert.equal(moved.panelCount, null)
   assert.equal(moved.center, null)
   assert.equal(moved.placeId, null)
+
+  // Google's location expires after 30 days. The rest of the draft stays.
+  const storage = new Map()
+  const browser = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: (key) => storage.delete(key),
+  }
+  saveDraft(browser, counted)
+  const day = 24 * 60 * 60 * 1000
+  assert.deepEqual(
+    loadDraft(browser, Date.now() + 29 * day).center,
+    found.center,
+  )
+  const later = loadDraft(browser, Date.now() + 31 * day)
+  assert.equal(later.center, null)
+  assert.equal(later.placeId, 'place')
+  assert.equal(later.panelCount, 18)
 })

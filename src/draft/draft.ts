@@ -32,6 +32,8 @@ export const draftSchema = z.strictObject({
   /** Where Google found it. Null when the person went on without a map. */
   placeId: homeLocation.shape.placeId.nullable().default(null),
   center: homeLocation.shape.center.nullable().default(null),
+  /** When Google gave us the center, because it can't be kept for long. */
+  locatedAt: z.iso.datetime().nullable().default(null),
   /** A different address being typed, or null to use the one on the bill. */
   typedAddress: z.string().max(200).nullable(),
   ...homeAnswers.shape,
@@ -49,6 +51,7 @@ export const emptyDraft = (): Draft => ({
   address: null,
   placeId: null,
   center: null,
+  locatedAt: null,
   typedAddress: null,
   hasPanels: null,
   panelCount: null,
@@ -65,6 +68,7 @@ export type DraftAction =
       address: string
       found?: { placeId: string; center: Position }
     }
+  | { type: 'keep-address' }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
   | { type: 'roof'; center: Position }
   | { type: 'count'; count: number }
@@ -77,7 +81,7 @@ export type DraftAction =
 
 /** Turns a saved home back into a draft, showing one of its bills. */
 function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
-  const { id, revision, address, placeId, center, answers } = home
+  const { id, revision, address, placeId, answers } = home
   // Panels added since the last bill still need to be counted.
   const added =
     bill?.solar && (answers.hasPanels === 'no' || answers.panelCount === 0)
@@ -87,7 +91,6 @@ function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
     bill,
     address,
     placeId: placeId ?? null,
-    center: center ?? null,
     ...answers,
     ...(added && { hasPanels: 'yes', panelCount: null }),
     habitsConfirmed: true,
@@ -131,15 +134,23 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         address: action.address.trim(),
         placeId: action.found?.placeId ?? null,
         center: action.found?.center ?? null,
+        locatedAt: action.found ? next.savedAt : null,
         panelCount: moved ? null : draft.panelCount,
       }
     }
+    case 'keep-address':
+      return next
     case 'panels':
       return action.hasPanels === 'no'
         ? { ...next, hasPanels: 'no', panelCount: null, approval: noApproval }
         : { ...next, hasPanels: action.hasPanels }
     case 'roof':
-      return { ...next, center: action.center, panelCount: null }
+      return {
+        ...next,
+        center: action.center,
+        locatedAt: draft.locatedAt ?? next.savedAt,
+        panelCount: null,
+      }
     case 'count':
       return { ...next, panelCount: action.count }
     case 'approval': {

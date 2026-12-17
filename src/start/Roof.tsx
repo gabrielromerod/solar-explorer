@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { billMonth } from '../../shared/contracts/bill'
+import {
+  addressPath,
+  addressResult,
+  type Position,
+} from '../../shared/contracts/home'
 import { production, productionPath } from '../../shared/contracts/production'
 import {
   roofPath,
@@ -68,10 +73,22 @@ export default function Roof() {
   const { draft, dispatch, finish, editing, progress } = useStep('roof')
   const [mapFailed, setMapFailed] = useState(false)
   const [seen, setSeen] = useState(false)
-  const pointed = useRef(draft.center)
+  const pointed = useRef<Position>(null)
   const [confirmed, setConfirmed] = useState(draft.panelCount !== null)
   const [asked, setAsked] = useState(false)
-  const { center } = draft
+  const { address, placeId } = draft
+  // A saved home has only its place ID, and a location expires.
+  const find = useQuery({
+    ...kept,
+    queryKey: ['address', address],
+    queryFn: ({ signal }) =>
+      api.request(addressPath, addressResult, {
+        body: { address },
+        signal,
+      }),
+    enabled: draft.center === null && placeId !== null,
+  })
+  const center = draft.center ?? find.data?.center ?? null
   const mapped = center !== null && mapsKey !== '' && !mapFailed
 
   const check = useQuery({
@@ -119,6 +136,21 @@ export default function Roof() {
       <House solar />
     )
 
+  if (find.isFetching && !confirmed)
+    return (
+      <Screen
+        title="Finding your home"
+        tab="Your roof"
+        intro={address}
+        progress={progress}
+        house={picture}
+      >
+        <div className="reading">
+          <label htmlFor="finding">Opening the map</label>
+          <progress id="finding" />
+        </div>
+      </Screen>
+    )
   if (choosing || checking)
     return (
       <Screen
@@ -144,8 +176,7 @@ export default function Roof() {
               className="action"
               disabled={!seen}
               onClick={() => {
-                if (pointed.current)
-                  dispatch({ type: 'roof', center: pointed.current })
+                dispatch({ type: 'roof', center: pointed.current ?? center })
                 setConfirmed(true)
                 setAsked(true)
               }}

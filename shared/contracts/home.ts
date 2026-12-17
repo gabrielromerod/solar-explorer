@@ -76,8 +76,8 @@ export type SolarProgram = z.infer<typeof solarProgram>
 export const homeUpdate = z.strictObject({
   revision: z.int().min(0),
   address: z.string().trim().min(5).max(200),
+  /** Google lets apps keep this, unlike a location. */
   placeId: homeLocation.shape.placeId.optional(),
-  center: positionSchema.optional(),
   answers: homeAnswers,
 })
 export type HomeUpdate = z.infer<typeof homeUpdate>

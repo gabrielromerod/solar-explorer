@@ -41,12 +41,9 @@ export default function Address() {
     dispatch({ type: 'type-address', text })
   }
   function submit() {
-    const known =
-      draft.address && draft.placeId && draft.center
-        ? { placeId: draft.placeId, center: draft.center }
-        : undefined
-    if (known && samePlace(draft.address!, address))
-      finish({ type: 'address', address: draft.address!, found: known })
+    // Nothing to look up when the home and its place are the same as before.
+    if (draft.address && draft.placeId && samePlace(draft.address, address))
+      finish({ type: 'keep-address' })
     else if (found) finish({ type: 'address', address: found.address, found })
     else
       lookup.mutate(address, {

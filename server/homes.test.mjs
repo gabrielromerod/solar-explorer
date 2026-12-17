@@ -21,7 +21,6 @@ const update = {
   revision: 0,
   address: '24601 Test Ave, Murrieta, CA 92562',
   placeId: 'place-1',
-  center: { latitude: 33.55, longitude: -117.21 },
   answers: {
     hasPanels: 'no',
     panelCount: null,
@@ -67,7 +66,7 @@ test('Homes can be used only by the account that owns them', async (t) => {
   const created = await send('ana', 'PUT', home, update)
   assert.equal(created.status, 200)
   assert.equal(savedHome.parse(created.body).revision, 1)
-  assert.deepEqual(created.body.center, update.center)
+  assert.equal(created.body.placeId, 'place-1')
 
   for (const [method, path, body] of [
     ['GET', home],
@@ -108,13 +107,9 @@ test('Homes can be used only by the account that owns them', async (t) => {
   const fewer = await send('ana', 'DELETE', home + '/bills/2026-07')
   assert.equal(fewer.body.bills.length, 1)
 
-  // Google locations expire after 30 days. The place ID stays.
-  await store.db
-    .collection('homes')
-    .updateOne({ _id: id }, { $set: { locatedAt: new Date('2026-01-01') } })
-  const later = (await send('ana', 'GET', home)).body
-  assert.equal(later.center, undefined)
-  assert.equal(later.placeId, 'place-1')
+  // An account keeps Google's place ID, but never its location.
+  const located = { ...update, center: { latitude: 33.55, longitude: -117.21 } }
+  assert.equal((await send('ana', 'PUT', home, located)).status, 400)
 
   assert.equal((await send('ana', 'GET', '')).body.length, 1)
   assert.equal((await send('ana', 'DELETE', home)).status, 204)

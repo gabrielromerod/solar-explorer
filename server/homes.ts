@@ -22,13 +22,9 @@ import {
 import type { RequestHandler } from 'express'
 import { AppError } from './errors.ts'
 
-/** Google lets apps keep a place ID, but a location for only 30 days. */
-const locationLifetime = 30 * 24 * 60 * 60 * 1000
-
 export type HomeRow = Omit<SavedHome, 'id'> & {
   _id: string
   owner: string
-  locatedAt?: Date
 }
 
 const missing = () =>
@@ -37,13 +33,8 @@ const missing = () =>
       'We couldn’t find that home. It may have been deleted, or it belongs to another account.',
   })
 
-function toHome(
-  { _id, owner: _owner, locatedAt, center, ...home }: HomeRow,
-  now = Date.now(),
-) {
-  const fresh = locatedAt && now - locatedAt.getTime() < locationLifetime
-  return savedHome.parse({ id: _id, ...home, ...(fresh && { center }) })
-}
+const toHome = ({ _id, owner: _owner, ...home }: HomeRow) =>
+  savedHome.parse({ id: _id, ...home })
 
 /** Saved homes. Every function finds a home only for the account that owns it. */
 export async function createHomes(db: Db) {
@@ -68,7 +59,6 @@ export async function createHomes(db: Db) {
       ...update,
       revision: 1,
       bills: [],
-      ...(update.center && { locatedAt: new Date() }),
     }
     try {
       await homes.insertOne(row, majority)
@@ -110,7 +100,7 @@ export async function createHomes(db: Db) {
     },
     async save(owner: string, id: string, update: HomeUpdate) {
       if (update.revision === 0) return create(owner, id, update)
-      const { revision, address, placeId, center, answers } = update
+      const { revision, address, placeId, answers } = update
       const row = await homes.findOneAndUpdate(
         { _id: id, owner, revision },
         {
@@ -118,11 +108,10 @@ export async function createHomes(db: Db) {
             address,
             answers,
             ...(placeId && { placeId }),
-            ...(center && { center, locatedAt: new Date() }),
           },
-          // A home that moved without a new location loses the old one.
+          // A home that moved to a place Google can't find loses the old one.
           ...(!placeId && {
-            $unset: { placeId: '', center: '', locatedAt: '' },
+            $unset: { placeId: '' },
           }),
           $inc: { revision: 1 },
         },
