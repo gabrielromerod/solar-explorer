@@ -554,6 +554,15 @@ test('Steps and pages without their data open the right one', async ({
   await audit(page)
   await page.goto('/terms')
   await heading(page, 'Terms and privacy')
+  for (const company of [
+    'Meta',
+    'Google',
+    'National Laboratory of the Rockies',
+    'Resend',
+  ])
+    await expect(
+      page.getByRole('listitem').filter({ hasText: company }),
+    ).toHaveCount(1)
   await audit(page)
   await page.goto('/signed-in?error=expired')
   await heading(page, 'This sign-in link has expired')
@@ -642,8 +651,17 @@ test('The email step handles waiting, limits and expired links', async ({
   await page.clock.runFor(31_000)
   await click(page, 'Send another link')
   await expect(page.getByRole('status')).toContainText('We sent a new link')
+  let checks = 0
+  page.on('request', (request) => {
+    if (request.url().includes('/get-session')) checks++
+  })
   await page.clock.runFor(5 * 60_000)
   await heading(page, 'That link has expired')
+  // This tab looked for the sign-in until the link expired, and then stopped.
+  expect(checks).toBeGreaterThan(0)
+  checks = 0
+  await page.clock.runFor(60_000)
+  expect(checks).toBe(0)
   await audit(page)
   await click(page, 'Send a new link')
   await heading(page, 'Check your email')
@@ -741,6 +759,43 @@ test('Signing in saves the home and its next bills', async ({ page }) => {
   expect(
     await page.evaluate(() => localStorage.getItem('solar-explorer-draft')),
   ).toBeNull()
+})
+
+test('A solar home moves into the account with its roof answers', async ({
+  page,
+}) => {
+  await upload(page, bills.nem2)
+  await click(page, 'Yes, continue')
+  await click(page, 'This is my roof')
+  await page.getByLabel('Panels on your roof').fill('21')
+  await click(page, 'Yes, continue')
+  await pick(page, 'Do you have an electric car?', 'No')
+  await pick(page, 'Do you have a home battery?', 'Yes')
+  await click(page, 'See my summary')
+  await page.getByRole('link', { name: 'Save this home' }).click()
+  await openTestAccount(page)
+  await expect(page.getByText('Saved to your account.')).toBeVisible()
+  const [home] = await saved(page)
+  expect(home).toMatchObject({
+    address,
+    placeId: 'test-place',
+    bills: ['2026-10-28'],
+    answers: { panelCount: 21, habits: { battery: true } },
+  })
+  expect(home).not.toHaveProperty('center')
+
+  // The account has no location, so the roof step looks it up again.
+  await page.getByRole('link', { name: address }).click()
+  await click(page, 'See this home’s summary')
+  await page.getByRole('link', { name: 'Change panels, 21' }).click()
+  await expect(page.getByLabel('Panels on your roof')).toHaveValue('21')
+  await expect(
+    page.getByRole('region', { name: 'Satellite map of your roof' }),
+  ).toBeVisible()
+  await audit(page)
+  await fits(page)
+  await click(page, 'Save and return')
+  await expect(page).toHaveURL('/summary')
 })
 
 test('Two tabs save one home, and deleting the account ends both', async ({

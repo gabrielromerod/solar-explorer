@@ -56,6 +56,10 @@ people answer. The pictures are in `src/assets/home/`, one for each combination,
 by day and in the evening. On the summary, thin lines connect the house to real
 answers and the current SCE price.
 
+On the roof step, a Google satellite map takes the place of the house. An orange
+box marks the roof to check, and yellow outlines show the panels Google found.
+Never cover Google's logo or credits.
+
 ## Layout
 
 - Every question and report tab fits without scrolling from 360 × 640 up. Tests
