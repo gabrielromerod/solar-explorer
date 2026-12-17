@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { confirmedCount } from '../../shared/contracts/home.ts'
 import { emptyDraft, programOf, reduceDraft } from './draft.ts'
 import { canOpen, nextStep, progress, stepsFor } from './steps.ts'
 import { loadDraft, saveDraft } from './storage.ts'
@@ -21,7 +22,7 @@ const bill = (solar, program) => ({
 })
 const confirm = { type: 'address', address: '1 Test Way' }
 const panels = (hasPanels) => ({ type: 'panels', hasPanels })
-const count = (value) => ({ type: 'count', count: value })
+const count = (value) => ({ type: 'count', panels: confirmedCount(value) })
 const approved = (answers) => ({ type: 'approval', answers })
 const nem2 = approved({ approved: '2017-2023' })
 const noEv = { type: 'habits', habits: { ev: 'no', battery: false } }
@@ -121,16 +122,16 @@ test('Changing an answer clears only what depended on it', () => {
   for (const action of [bill(true), confirm, count(18), nem2, noEv, habits])
     draft = reduceDraft(draft, action)
   const typing = reduceDraft(draft, { type: 'type-address', text: '2 Oth' })
-  assert.equal(typing.panelCount, 18)
+  assert.deepEqual(typing.panelEstimate, confirmedCount(18))
   assert.equal(nextStep(typing), 'summary')
   const moved = reduceDraft(draft, { ...confirm, address: '2 Other Rd' })
-  assert.equal(moved.panelCount, null)
+  assert.equal(moved.panelEstimate, null)
   assert.equal(moved.approval.approved, '2017-2023')
   assert.equal(moved.habits.ev, 'no')
   const same = reduceDraft(draft, { ...confirm, address: ' 1 TEST way ' })
-  assert.equal(same.panelCount, 18)
+  assert.deepEqual(same.panelEstimate, confirmedCount(18))
   const none = reduceDraft(draft, panels('no'))
-  assert.equal(none.panelCount, null)
+  assert.equal(none.panelEstimate, null)
   assert.equal(programOf(none), null)
   assert.equal(nextStep(none), 'summary')
 })
@@ -182,7 +183,7 @@ test('Damaged, outdated and expired drafts are discarded', () => {
   for (const value of [
     '{broken',
     JSON.stringify({ ...draft, version: 0 }),
-    JSON.stringify({ ...draft, panelCount: -4 }),
+    JSON.stringify({ ...draft, panelEstimate: confirmedCount(-4) }),
   ])
     assert.equal(loadDraft(memory({ [key]: value })), null)
   const storage = memory()
@@ -221,12 +222,15 @@ test('The place Google found is kept, and cleared by a new address', () => {
   assert.deepEqual(counted.center, found.center)
   // Google writes the same home differently, so its panels stay.
   const again = { type: 'address', address: '1 Test Wy, Corona, CA 92882-1234' }
-  assert.equal(reduceDraft(counted, again).panelCount, 18)
+  assert.deepEqual(
+    reduceDraft(counted, again).panelEstimate,
+    confirmedCount(18),
+  )
   const moved = reduceDraft(counted, {
     type: 'address',
     address: '2 Other St, Corona, CA 92882',
   })
-  assert.equal(moved.panelCount, null)
+  assert.equal(moved.panelEstimate, null)
   assert.equal(moved.center, null)
   assert.equal(moved.placeId, null)
 
@@ -246,10 +250,11 @@ test('The place Google found is kept, and cleared by a new address', () => {
   const later = loadDraft(browser, Date.now() + 31 * day)
   assert.equal(later.center, null)
   assert.equal(later.placeId, 'place')
-  assert.equal(later.panelCount, 18)
+  assert.deepEqual(later.panelEstimate, confirmedCount(18))
 })
 
 test('A saved estimate opens the report without confirming the count', () => {
+  const estimated = { count: 23, status: 'estimated', source: 'google' }
   const draft = reduceDraft(emptyDraft(), {
     type: 'open',
     home: {
@@ -259,18 +264,19 @@ test('A saved estimate opens the report without confirming the count', () => {
       bills: [bill(true, 'nem2').bill],
       answers: {
         hasPanels: 'yes',
-        panelEstimate: 23,
-        panelCount: null,
+        panelEstimate: estimated,
         habits: { ...emptyDraft().habits, ev: 'no', battery: false },
       },
     },
   })
   assert.equal(nextStep(draft), 'summary')
-  assert.equal(draft.panelCount, null)
-  assert.equal(draft.panelEstimate, 23)
-  assert.equal(reduceDraft(draft, count(24)).panelEstimate, undefined)
+  assert.deepEqual(draft.panelEstimate, estimated)
+  assert.deepEqual(
+    reduceDraft(draft, count(24)).panelEstimate,
+    confirmedCount(24),
+  )
   assert.equal(
     reduceDraft(draft, { ...confirm, address: '2 Other Street' }).panelEstimate,
-    undefined,
+    null,
   )
 })

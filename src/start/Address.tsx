@@ -23,7 +23,7 @@ export default function Address() {
   const typing = draft.typedAddress !== null || !onBill
   const address = typing ? (draft.typedAddress ?? '') : onBill
   const moves =
-    draft.panelCount !== null &&
+    draft.panelEstimate !== null &&
     draft.address !== null &&
     address.trim() !== '' &&
     !samePlace(draft.address, address)
@@ -85,7 +85,7 @@ export default function Address() {
             options={panelAnswers}
             value={draft.hasPanels}
             onChange={(hasPanels) => {
-              setRemoved(hasPanels === 'no' && draft.panelCount !== null)
+              setRemoved(hasPanels === 'no' && draft.panelEstimate !== null)
               dispatch({ type: 'panels', hasPanels })
             }}
           />

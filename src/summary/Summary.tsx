@@ -135,7 +135,7 @@ type Answer = {
 
 function useAnswers(view: SummaryView) {
   const [draft] = useDraft()
-  const { address, hasPanels, panelCount, habits } = draft
+  const { address, hasPanels, panelEstimate, habits } = draft
   const { ev, dryerLoads, dishwasherRuns, airConditioning, battery } = habits
   const program = programOf(draft)
   const evening = [
@@ -158,17 +158,21 @@ function useAnswers(view: SummaryView) {
       icon: 'panels',
       name: 'Solar panels',
       value:
-        panelCount ||
-        (draft.panelEstimate ? draft.panelEstimate + ' estimated' : 'None'),
+        panelEstimate === null
+          ? 'Unknown'
+          : panelEstimate.count === 0
+            ? 'None'
+            : panelEstimate.count +
+              (panelEstimate.status === 'estimated' ? ' estimated' : ''),
       to: editLink('roof', view),
-      spot:
-        panelCount || draft.panelEstimate
-          ? {
-              at: 'panels',
-              value: String(panelCount ?? draft.panelEstimate),
-              label: draft.panelEstimate ? 'Est. panels' : 'Panels',
-            }
-          : undefined,
+      spot: panelEstimate?.count
+        ? {
+            at: 'panels',
+            value: String(panelEstimate.count),
+            label:
+              panelEstimate.status === 'estimated' ? 'Est. panels' : 'Panels',
+          }
+        : undefined,
     })
   if (program)
     answers.push({
@@ -417,9 +421,9 @@ export function YourSolar() {
               {credit.period} hours.
             </p>
           ))}
-        {draft.panelEstimate && (
+        {draft.panelEstimate?.status === 'estimated' && (
           <p>
-            {draft.panelEstimate} panels estimated. Meter readings are
+            {draft.panelEstimate.count} panels estimated. Meter readings are
             independent of this count.
           </p>
         )}

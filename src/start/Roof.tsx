@@ -4,6 +4,7 @@ import { billMonth } from '../../shared/contracts/bill'
 import {
   addressPath,
   addressResult,
+  confirmedCount,
   type Position,
 } from '../../shared/contracts/home'
 import { production, productionPath } from '../../shared/contracts/production'
@@ -75,7 +76,7 @@ export default function Roof() {
   const [editedCount, setEditedCount] = useState<number | null>(null)
   const [seen, setSeen] = useState(false)
   const pointed = useRef<Position>(null)
-  const [confirmed, setConfirmed] = useState(draft.panelCount !== null)
+  const [confirmed, setConfirmed] = useState(draft.panelEstimate !== null)
   const [asked, setAsked] = useState(false)
   const { address, placeId } = draft
   // A saved home has only its place ID, and a location expires.
@@ -198,15 +199,21 @@ export default function Roof() {
 
   const { title, intro } = explain(roof, check.error?.message)
   const estimate = roof?.status === 'found' ? roof.estimatedCount : null
-  const count =
-    editedCount ?? (draft.panelCount || draft.panelEstimate || estimate)
+  const { panelEstimate } = draft
+  const count = editedCount ?? (panelEstimate?.count || estimate)
+  const saved = panelEstimate?.status === 'estimated'
   const month = draft.bill && Number(billMonth(draft.bill).slice(5))
+  const fromGoogle =
+    panelEstimate?.source === 'google' ? panelEstimate.count : estimate
+  /** The person agreed with Google's count, or gave their own. */
+  const confirm = (count: number) =>
+    confirmedCount(count, count === fromGoogle ? 'google' : 'user')
   return (
     <Screen
-      title={draft.panelEstimate ? 'Check your panel estimate' : title}
+      title={saved ? 'Check your panel estimate' : title}
       tab="Your panels"
       intro={
-        draft.panelEstimate
+        saved
           ? 'This is a saved estimate. Confirm only if you know the count.'
           : intro
       }
@@ -216,7 +223,7 @@ export default function Roof() {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (count) finish({ type: 'count', count })
+          if (count) finish({ type: 'count', panels: confirm(count) })
         }}
       >
         <Stepper
@@ -254,7 +261,9 @@ export default function Roof() {
             <button
               type="button"
               className="quiet"
-              onClick={() => finish({ type: 'count', count: 0 })}
+              onClick={() =>
+                finish({ type: 'count', panels: confirmedCount(0) })
+              }
             >
               No panels
             </button>

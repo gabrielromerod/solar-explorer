@@ -59,14 +59,13 @@ const detailsOf = ({ address, placeId, answers }: SavedHome) => ({
 })
 
 async function saveOnce(draft: Draft, bill: BillReading, address: string) {
-  const { homeId, saved, hasPanels, panelCount, approval, habits } = draft
+  const { homeId, saved, hasPanels, panelEstimate, approval, habits } = draft
   const details = {
     address,
     placeId: draft.placeId ?? undefined,
     answers: {
       hasPanels,
-      panelEstimate: draft.panelEstimate,
-      panelCount,
+      panelEstimate,
       approval,
       habits,
     },

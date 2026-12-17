@@ -6,6 +6,7 @@ import {
   type BillReading,
 } from '../shared/contracts/bill.ts'
 import {
+  confirmedCount,
   homeBillParams,
   homeBillPath,
   homeList,
@@ -33,8 +34,28 @@ const missing = () =>
       'We couldn’t find that home. It may have been deleted, or it belongs to another account.',
   })
 
+/**
+ * Homes saved before December 17, 2026 had a confirmed `panelCount`, and some
+ * an estimate without a source. The count stays and the estimate is dropped.
+ */
+function currentAnswers(
+  answers: HomeRow['answers'] & { panelCount?: unknown },
+) {
+  if (!('panelCount' in answers)) return answers
+  const { panelCount, ...rest } = answers
+  return {
+    ...rest,
+    panelEstimate:
+      typeof panelCount === 'number' ? confirmedCount(panelCount) : null,
+  }
+}
+
 const toHome = ({ _id, owner: _owner, ...home }: HomeRow) =>
-  savedHome.parse({ id: _id, ...home })
+  savedHome.parse({
+    id: _id,
+    ...home,
+    answers: currentAnswers(home.answers),
+  })
 
 /** Saved homes. Every function finds a home only for the account that owns it. */
 export async function createHomes(db: Db) {

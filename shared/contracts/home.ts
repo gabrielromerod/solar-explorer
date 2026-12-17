@@ -57,11 +57,25 @@ export const habitsSchema = z.strictObject({
 })
 export type Habits = z.infer<typeof habitsSchema>
 
+/**
+ * How many panels the home has, and how we know. Zero means no panels. Only the
+ * person can confirm a count.
+ */
+export const panelEstimate = z.strictObject({
+  count: z.int().min(0).max(200),
+  status: z.enum(['estimated', 'confirmed']),
+  source: z.enum(['google', 'user']),
+})
+export type PanelEstimate = z.infer<typeof panelEstimate>
+export const confirmedCount = (
+  count: number,
+  source: PanelEstimate['source'] = 'user',
+): PanelEstimate => ({ count, status: 'confirmed', source })
+
 /** Everything the person told us about the home. Null means not answered. */
 export const homeAnswers = z.strictObject({
   hasPanels: z.enum(['yes', 'no', 'unsure']).nullable(),
-  panelEstimate: z.int().min(1).max(200).optional(),
-  panelCount: z.int().min(0).max(200).nullable(),
+  panelEstimate: panelEstimate.nullable(),
   approval: approvalSchema,
   habits: habitsSchema,
 })

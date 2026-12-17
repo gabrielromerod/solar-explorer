@@ -4,6 +4,7 @@ import {
   homeLocation,
   type Approval,
   type Habits,
+  type PanelEstimate,
   type Position,
   type SavedHome,
   type SolarProgram,
@@ -18,7 +19,7 @@ import { samePlace } from '../homes/samePlace.ts'
 
 /** What a person has told us so far. It never holds the bill file itself. */
 export const draftSchema = z.strictObject({
-  version: z.literal(2),
+  version: z.literal(3),
   savedAt: z.iso.datetime(),
   /** The home's ID from the start, so two tabs can't save it twice. */
   homeId: z.uuid(),
@@ -43,7 +44,7 @@ export type Draft = z.infer<typeof draftSchema>
 export type { Habits }
 
 export const emptyDraft = (): Draft => ({
-  version: 2,
+  version: 3,
   savedAt: new Date().toISOString(),
   homeId: crypto.randomUUID(),
   saved: null,
@@ -54,7 +55,7 @@ export const emptyDraft = (): Draft => ({
   locatedAt: null,
   typedAddress: null,
   hasPanels: null,
-  panelCount: null,
+  panelEstimate: null,
   approval: noApproval,
   habits: noHabits,
   habitsConfirmed: false,
@@ -71,7 +72,7 @@ export type DraftAction =
   | { type: 'keep-address' }
   | { type: 'panels'; hasPanels: NonNullable<Draft['hasPanels']> }
   | { type: 'roof'; center: Position }
-  | { type: 'count'; count: number }
+  | { type: 'count'; panels: PanelEstimate }
   | { type: 'approval'; answers: Partial<Approval> }
   | { type: 'habits'; habits: Partial<Habits> }
   | { type: 'confirm-habits' }
@@ -84,7 +85,8 @@ function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
   const { id, revision, address, placeId, answers } = home
   // Panels added since the last bill still need to be counted.
   const added =
-    bill?.solar && (answers.hasPanels === 'no' || answers.panelCount === 0)
+    bill?.solar &&
+    (answers.hasPanels === 'no' || answers.panelEstimate?.count === 0)
   const draft: Draft = {
     ...emptyDraft(),
     homeId: id,
@@ -92,7 +94,7 @@ function openHome(home: SavedHome, bill = home.bills.at(-1) ?? null): Draft {
     address,
     placeId: placeId ?? null,
     ...answers,
-    ...(added && { hasPanels: 'yes', panelCount: null }),
+    ...(added && { hasPanels: 'yes', panelEstimate: null }),
     habitsConfirmed: true,
   }
   return {
@@ -135,8 +137,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         placeId: action.found?.placeId ?? null,
         center: action.found?.center ?? null,
         locatedAt: action.found ? next.savedAt : null,
-        panelEstimate: moved ? undefined : draft.panelEstimate,
-        panelCount: moved ? null : draft.panelCount,
+        panelEstimate: moved ? null : draft.panelEstimate,
       }
     }
     case 'keep-address':
@@ -146,8 +147,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
         ? {
             ...next,
             hasPanels: 'no',
-            panelEstimate: undefined,
-            panelCount: null,
+            panelEstimate: null,
             approval: noApproval,
           }
         : { ...next, hasPanels: action.hasPanels }
@@ -155,12 +155,11 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
       return {
         ...next,
         center: action.center,
-        panelEstimate: undefined,
         locatedAt: draft.locatedAt ?? next.savedAt,
-        panelCount: null,
+        panelEstimate: null,
       }
     case 'count':
-      return { ...next, panelEstimate: undefined, panelCount: action.count }
+      return { ...next, panelEstimate: action.panels }
     case 'approval': {
       const restart =
         action.answers.approved !== undefined &&
@@ -182,7 +181,7 @@ export function reduceDraft(draft: Draft, action: DraftAction): Draft {
 
 /** Whether this home has panels, as far as the answers say. */
 export const hasSolar = (draft: Draft) =>
-  draft.hasPanels !== 'no' && draft.panelCount !== 0
+  draft.hasPanels !== 'no' && draft.panelEstimate?.count !== 0
 
 /** The credit rules for this home. The bill wins over a remembered date. */
 export function programOf(draft: Draft): SolarProgram | null {

@@ -9,7 +9,7 @@ import {
   billReading,
   type BillReading,
 } from '../shared/contracts/bill.ts'
-import { savedHome } from '../shared/contracts/home.ts'
+import { confirmedCount, savedHome } from '../shared/contracts/home.ts'
 import { noApproval, noHabits } from '../shared/insights/nem.ts'
 import type { HomeRow } from './homes.ts'
 
@@ -109,6 +109,7 @@ function convertHome(owner: string, input: unknown): HomeRow | undefined {
     home.panelCount !== undefined && home.panelCount <= 200
       ? home.panelCount
       : null
+  // The old app's own estimates came from sources this app no longer uses.
   const solar = Boolean(panelCount) || bills.some((bill) => bill.solar)
   const row = {
     _id: idFor(owner, home.address),
@@ -117,7 +118,7 @@ function convertHome(owner: string, input: unknown): HomeRow | undefined {
     address: home.address,
     answers: {
       hasPanels: solar ? ('yes' as const) : null,
-      panelCount,
+      panelEstimate: panelCount === null ? null : confirmedCount(panelCount),
       approval: noApproval,
       habits: noHabits,
     },

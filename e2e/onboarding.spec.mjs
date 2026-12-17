@@ -782,7 +782,10 @@ test('A solar home moves into the account with its roof answers', async ({
     address,
     placeId: 'test-place',
     bills: ['2026-10-28'],
-    answers: { panelCount: 21, habits: { battery: true } },
+    answers: {
+      panelEstimate: { count: 21, status: 'confirmed', source: 'user' },
+      habits: { battery: true },
+    },
   })
   expect(home).not.toHaveProperty('center')
 

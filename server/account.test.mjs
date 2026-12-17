@@ -102,7 +102,7 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
       address: '24601 Test Ave, Murrieta, CA 92562',
       answers: {
         hasPanels: 'no',
-        panelCount: null,
+        panelEstimate: null,
         approval: noApproval,
         habits: noHabits,
       },

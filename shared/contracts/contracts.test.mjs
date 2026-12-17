@@ -19,7 +19,7 @@ const bill = {
 const center = { latitude: 33.55, longitude: -117.21 }
 const answers = {
   hasPanels: null,
-  panelCount: null,
+  panelEstimate: null,
   approval: {
     approved: null,
     appliedInTime: null,
@@ -94,7 +94,12 @@ test('Homes keep one bill for each month, oldest first', () => {
   refuses(homeUpdate, update, [
     { revision: -1 },
     { owner: 'someone' },
-    { answers: { ...answers, panelCount: 201 } },
+    {
+      answers: {
+        ...answers,
+        panelEstimate: { count: 201, status: 'confirmed', source: 'user' },
+      },
+    },
     { center: { latitude: 91, longitude: 0 } },
   ])
   const later = { ...bill, startsOn: '2026-08-01', endsOn: '2026-08-31' }

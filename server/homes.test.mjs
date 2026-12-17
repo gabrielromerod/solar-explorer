@@ -23,7 +23,7 @@ const update = {
   placeId: 'place-1',
   answers: {
     hasPanels: 'no',
-    panelCount: null,
+    panelEstimate: null,
     approval: noApproval,
     habits: noHabits,
   },
@@ -107,6 +107,27 @@ test('Homes can be used only by the account that owns them', async (t) => {
   const fewer = await send('ana', 'DELETE', home + '/bills/2026-07')
   assert.equal(fewer.body.bills.length, 1)
 
+  // Before estimates had a source, only the confirmed count was reliable.
+  const rows = store.db.collection('homes')
+  const answersNow = async (old) => {
+    await rows.updateOne(
+      { _id: id },
+      {
+        $set: {
+          'answers.panelCount': old.panelCount,
+          'answers.panelEstimate': old.panelEstimate,
+        },
+      },
+    )
+    return (await send('ana', 'GET', home)).body.answers.panelEstimate
+  }
+  assert.equal(await answersNow({ panelCount: null, panelEstimate: 26 }), null)
+  assert.deepEqual(await answersNow({ panelCount: 18 }), {
+    count: 18,
+    status: 'confirmed',
+    source: 'user',
+  })
+
   // An account keeps Google's place ID, but never its location.
   const located = { ...update, center: { latitude: 33.55, longitude: -117.21 } }
   assert.equal((await send('ana', 'PUT', home, located)).status, 400)
@@ -164,7 +185,11 @@ test('Old profiles move once, and roof photos go after a backup', async (t) => {
   })
   const homes = await createHomes(db)
   const [moved] = await homes.list('ana')
-  assert.equal(moved.answers.panelCount, 18)
+  assert.deepEqual(moved.answers.panelEstimate, {
+    count: 18,
+    status: 'confirmed',
+    source: 'user',
+  })
   assert.equal(moved.bills.length, 1)
   assert.equal(moved.bills[0].endsOn, '2026-05-31')
   assert.equal(moved.bills[0].imports, 370)
