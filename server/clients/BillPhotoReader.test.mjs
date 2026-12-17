@@ -6,19 +6,16 @@ import { notABill, sceOnly } from '../../shared/contracts/error.ts'
 import { BillPhotoReader } from './BillPhotoReader.ts'
 
 /** Makes a reader whose provider gives a fixed answer. */
-function readerFor(t, answer, status = 200) {
+function readerFor(t, answer) {
   let reserved = 0
   const { mock } = t.mock.method(globalThis, 'fetch', async () =>
-    Response.json(
-      {
-        status: 'completed',
-        output: [
-          { type: 'reasoning' },
-          { content: [{ type: 'output_text', text: JSON.stringify(answer) }] },
-        ],
-      },
-      { status },
-    ),
+    Response.json({
+      status: 'completed',
+      output: [
+        { type: 'reasoning' },
+        { content: [{ type: 'output_text', text: JSON.stringify(answer) }] },
+      ],
+    }),
   )
   const reader = new BillPhotoReader({
     key: 'mock-key',
@@ -84,9 +81,55 @@ test('Each kind of wrong document gets its own message', async (t) => {
 })
 
 test('A provider failure is logged and never shown', async (t) => {
-  const { read } = readerFor(t, { error: 'mock-key is over its quota' }, 429)
+  const error = {
+    type: 'authentication_error',
+    code: 'invalid_api_key',
+    message: 'mock-key is blocked',
+  }
+  const { read, mock } = readerFor(t, {})
+  mock.mockImplementation(async () => Response.json({ error }, { status: 401 }))
   const failure = await failureOf(read())
   assert.equal(failure.code, 'service_unavailable')
-  assert.doesNotMatch(failure.message, /quota|429|key/)
-  assert.match(failure.cause.message, /429/)
+  assert.doesNotMatch(failure.message, /blocked|401|key/)
+  assert.match(failure.cause.message, /401, authentication_error, invalid_api/)
+  assert.equal(mock.callCount(), 1)
+})
+
+test('Temporary failures are tried again, and every try is counted', async (t) => {
+  const refusal = (status, wait) =>
+    Response.json(
+      { error: { message: 'Try later' } },
+      { status, headers: wait ? { 'retry-after': wait } : {} },
+    )
+  const { read, mock, reserved } = readerFor(t, {
+    document: 'sce_bill',
+    lines: bills.noSolar,
+  })
+  mock.mockImplementationOnce(async () => refusal(429, '0'), 0)
+  mock.mockImplementationOnce(async () => refusal(503), 1)
+  assert.deepEqual(await read(), parseBill(textOf('noSolar')))
+  assert.equal(reserved(), 3)
+
+  // Nobody waits a minute, and a timeout would only happen again.
+  for (const answer of [refusal(503, '60'), refusal(504)]) {
+    const before = mock.callCount()
+    mock.mockImplementationOnce(async () => answer, before)
+    assert.equal((await failureOf(read())).code, 'service_unavailable')
+    assert.equal(mock.callCount(), before + 1)
+  }
+})
+
+test('A cut-off answer is our problem, not the photo’s', async (t) => {
+  const { read, mock } = readerFor(t, {})
+  mock.mockImplementation(async () =>
+    Response.json({ status: 'incomplete', output: [] }),
+  )
+  assert.equal((await failureOf(read())).code, 'service_unavailable')
+  mock.mockImplementation(async () =>
+    Response.json({
+      status: 'completed',
+      output: [{ content: [{ type: 'refusal', refusal: 'No' }] }],
+    }),
+  )
+  assert.equal((await failureOf(read())).code, 'unreadable_bill')
 })
