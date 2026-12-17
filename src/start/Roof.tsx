@@ -141,7 +141,7 @@ export default function Roof() {
         intro={
           checking
             ? 'Google is checking a satellite picture of your roof.'
-            : 'Drag the map until your roof is in the box. Arrow keys work too.'
+            : 'Let’s check your roof so we can tell you if more panels or a battery make sense. Drag the map until your roof is in the box. Arrow keys work too.'
         }
         progress={progress}
         house={picture}

@@ -60,7 +60,13 @@ Set these under **Google Maps Platform → Quotas** in each project:
 
 Check the restrictions: the browser key must fail from another website, and the server key must fail from your own computer.
 
-**Ask Google or a lawyer before launch.** The [Solar API terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) (section 21.1) allow it only for judging, designing, or installing an energy system. Comparing upgrades fits that. Counting panels somebody already has, to explain a bill, may not.
+**Decision on the Solar API terms (December 17, 2026).** Section 21.1 of the [Maps Service Specific Terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) lets an app use the Solar API "to determine the feasibility of installing energy systems for a particular address". The roof step feeds the upgrade analysis (more panels, a battery or both), so it fits. Section 21.2 allows caching Building Insights "for up to 30 consecutive calendar days". The decision was made by the product owner and is not a launch blocker. Three rules follow from it:
+
+- Google data (the panel estimate and the roof's slope and direction) is used only for the production estimate and the upgrade recommendations. Never for area statistics, resale or exports.
+- The roof step presents itself as part of that evaluation, not as an inventory: "Let’s check your roof so we can tell you if more panels or a battery make sense."
+- Building Insights data is kept for at most 30 days (the browser draft drops it after 30 days) and panel outlines are never stored. The count the person confirms is their own data and may be saved with the home.
+
+The page numbers these sections 21.1 and 21.2 as of its December 16, 2026 version.
 
 ## 3. HTTPS proxy
 
