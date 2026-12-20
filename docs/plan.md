@@ -514,7 +514,7 @@ One Express middleware turns every failure into `ApiError`. Unknown `/api` paths
 | Address lookups      | 5        | 20 a day  | 300 a day   |
 | Production estimates | 20 a day | 60 a day  | 900 an hour |
 
-- **Guest allowance.** A signed, HttpOnly cookie identifies the guest. MongoDB stores a one-way fingerprint of the analyzed bill, so the same bill can be recalculated freely and a different one is refused. Each IP address can start 5 guest analyses a day. Clearing cookies can get around the cookie, but not the IP limit. This discourages abuse. It does not make it impossible.
+- **Guest allowance.** A signed, HttpOnly cookie identifies the guest. MongoDB stores a one-way fingerprint of the analyzed bill, so the same bill can be recalculated freely and a different one is refused. Each IP address can start 5 guest analyses per minute. Non-SCE digital PDFs are rejected locally and use no tries. Clearing cookies can get around the cookie, but not the IP limit. This discourages abuse. It does not make it impossible.
 - **Whole-app limits** keep Google under its free monthly allowance of 10,000 events per service. The same caps are set in Google Cloud.
 - **Keys.** The browser key allows only Maps JavaScript and Places, from this site's addresses. The server key allows only Solar and Geocoding, from the server's IP address. They live in separate Google Cloud projects.
 - **Headers.** A Content Security Policy allows this site, Google Maps and nothing else. Security headers apply in every environment.

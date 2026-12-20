@@ -39,7 +39,7 @@ PDF bills work without any keys. The map, address search, roof detection, photo 
 
 React and TypeScript run in the browser. Express on Node.js 24 uses the same Zod contracts as the client. Better Auth manages sessions. MongoDB stores saved homes and monthly reports.
 
-[The live site](https://solarexplorer.top) supports digital SCE PDFs, sample reports, manual panel counts and email sign-in. Google lookups and Meta scan reading in the diagram are optional and disabled on this host.
+[The live site](https://solarexplorer.top) supports digital SCE PDFs, sample reports, manual panel counts and email sign-in. Production uses Google Maps and Solar for roof checks. Meta scan reading stays disabled.
 
 ```mermaid
 flowchart LR

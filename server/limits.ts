@@ -30,7 +30,7 @@ const allowances: Record<Service, Allowance> = {
     appWindow: 'hour',
   },
 }
-const guestAnalysesPerAddress = 5
+const guestAnalysesPerMinute = 5
 /** Guests behind one address, such as a family, share this many allowances. */
 const guestsPerAddress = 5
 
@@ -148,12 +148,18 @@ export async function createLimits(
     },
 
     async startGuestAnalysis(visitor: Visitor, now = new Date()) {
-      if (countAddresses)
-        await daily(
-          `address:${hash(visitor.address)}:analysis`,
-          guestAnalysesPerAddress,
-          now,
-        )
+      if (!countAddresses) return
+      // A busy shared network should never lock out a household until midnight.
+      const minute = Math.floor(now.getTime() / 60000)
+      const end = (minute + 1) * 60000
+      const id = `address:${hash(visitor.address)}:analysis:minute:${minute}`
+      if (!(await take(visitors, id, guestAnalysesPerMinute, end))) {
+        throw new AppError('too_many_requests', {
+          message:
+            'Several bills were started on this network. Try again in a minute.',
+          retryAfter: Math.ceil((end - now.getTime()) / 1000),
+        })
+      }
     },
 
     async forget(accountId: string) {

@@ -76,6 +76,16 @@ test('A guest can repeat one bill but not add another, even after a restart', as
     for (let i = 3; i < 8; i++)
       codes.push(await codeOf(store.guests.claim(guest('g' + i), bill, noon)))
     assert.equal(codes.at(-1), 'too_many_requests')
+    const lastSecond = new Date(noon.getTime() + 59000)
+    await assert.rejects(store.guests.claim(guest('g8'), bill, lastSecond), {
+      code: 'too_many_requests',
+      retryAfter: 1,
+    })
+    await store.guests.claim(
+      guest('g8'),
+      bill,
+      new Date(noon.getTime() + 60000),
+    )
     assert.equal(
       await codeOf(store.guests.claim(guest('g9'), bill, nextDay)),
       'ok',

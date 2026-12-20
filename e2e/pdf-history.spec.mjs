@@ -1,3 +1,4 @@
+import { analysisPath } from '../shared/contracts/analysis.ts'
 import sample from '../samples/sce-sample-bill.json' with { type: 'json' }
 import { address, monthlyPdfs } from './bills.mjs'
 import {
@@ -80,4 +81,24 @@ test('PDF errors are recoverable and two digital months survive reopening the ho
     { address, bills: ['2026-07-30', '2026-08-30'] },
   ])
   expect(photoRequests).toEqual([])
+})
+
+test('Three non-SCE PDFs leave the guest analysis available', async ({
+  page,
+  bills,
+}) => {
+  let starts = 0
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === analysisPath) starts++
+  })
+  for (let i = 0; i < 3; i++) {
+    await upload(page, bills.otherUtility)
+    await expect(page.getByRole('alert')).toContainText(
+      'Southern California Edison only',
+    )
+  }
+  expect(starts).toBe(0)
+  await upload(page, bills.noSolar)
+  await heading(page, 'Is this your address?')
+  expect(starts).toBe(1)
 })
