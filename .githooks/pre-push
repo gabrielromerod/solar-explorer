@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+while read -r source sha target old; do
+  if [[ "$target" == refs/heads/main && "$source" != "(delete)" ]]; then
+    bash scripts/verify-main.sh "$sha" </dev/null
+  fi
+done

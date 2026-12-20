@@ -6,6 +6,12 @@ The app is one Node.js process and one MongoDB database on one server. Express l
 
 **Not tried yet:** the MongoDB, Caddy, and systemd commands below follow the official docs, but weren't run. The tools aren't installed on the development computer. Rehearse them on the server before launch.
 
+## Local delivery gate
+
+GitHub blocked the first hosted job for billing. Leave the spending cap at zero. On a trusted checkout with Node 24, MongoDB, Gitleaks and Playwright Chromium installed, enable the [pre-push check](https://git-scm.com/docs/githooks#_pre_push) with `git config --local core.hooksPath .githooks` if there are no existing hooks. Pushes to main from this checkout test an archive of the proposed commit. Other clones and GitHub edits are outside this local gate.
+
+For an approved release, run `APPROVED_SHA=<reviewed-full-hash> bash scripts/verify-main.sh origin/main`. Only an exact match retains the tested package in `~/.solar-releases/<hash>`. Check the checksum before transferring it. Activation remains a separate administrative step on the shared host. Never install a runner on WTWR.
+
 ## GitHub Actions
 
 **Live release.** DNS and TLS are configured for `https://solarexplorer.top`. Set the production `BETTER_AUTH_URL` to that origin, leaving development on localhost. The verified Resend sender is `Solar Explorer <signin@mail.solarexplorer.top>`. Resend delivered the HTML and text link. Two test months persisted across sign-out and a fresh login. The [shared host procedure](../infra/shared/README.md) takes priority over the dedicated Caddy instructions below. Leave WTWR online. Neither workflow can deploy, apply Terraform or change billing.
