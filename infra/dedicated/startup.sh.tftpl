@@ -1,0 +1,108 @@
+#!/bin/bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile
+fi
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+swapon -a
+apt-get update
+apt-get install -y curl ca-certificates gnupg jq unattended-upgrades cron openssl
+curl -fsSL https://pgp.mongodb.com/server-8.0.asc | gpg --batch --yes --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
+echo "deb [signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" >/etc/apt/sources.list.d/mongodb-org-8.0.list
+curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt >/etc/apt/sources.list.d/caddy-stable.list
+curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/nodesource.gpg
+echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
+apt-get update
+apt-get install -y nodejs mongodb-org caddy
+node -e 'if(process.versions.node.split(".")[0]!=="24")process.exit(1)'
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'APT'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT
+
+id solar >/dev/null 2>&1 || useradd --system --home-dir /opt/solar --shell /usr/sbin/nologin solar
+install -d -m 700 /etc/solar
+install -d /opt/solar
+cat >/etc/mongod.conf <<'MONGO'
+storage:
+  dbPath: /var/lib/mongodb
+  wiredTiger:
+    engineConfig:
+      cacheSizeGB: 0.25
+net:
+  bindIp: 127.0.0.1
+security:
+  authorization: enabled
+MONGO
+systemctl enable mongod
+systemctl restart mongod
+(
+  umask 077
+  for key in admin app backup; do
+    test -s /etc/solar/$key || openssl rand -hex 32 >/etc/solar/$key
+  done
+  export ADMIN=$(cat /etc/solar/admin) APP=$(cat /etc/solar/app) BACKUP=$(cat /etc/solar/backup)
+  for attempt in {1..30}; do
+    mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1 && break
+    sleep 1
+  done
+  mongosh --quiet --eval '
+    const admin=db.getSiblingDB("admin")
+    try { admin.auth("operator",process.env.ADMIN) } catch {
+      admin.createUser({user:"operator",pwd:process.env.ADMIN,roles:["userAdminAnyDatabase"]})
+      admin.auth("operator",process.env.ADMIN)
+    }
+    const app=db.getSiblingDB("solar_explorer")
+    if (!app.getUser("solar")) app.createUser({user:"solar",pwd:process.env.APP,roles:["readWrite"]})
+    if (!app.getUser("dump")) app.createUser({user:"dump",pwd:process.env.BACKUP,roles:["read"]})
+  '
+  echo "MONGODB_URI=mongodb://solar:$APP@127.0.0.1/solar_explorer" >/etc/solar/mongo.env
+  echo "uri: mongodb://dump:$BACKUP@127.0.0.1/solar_explorer" >/etc/solar/dump.yml
+)
+cat >/usr/local/sbin/solar-backup <<'BACKUP'
+#!/bin/bash
+set -euo pipefail
+umask 077
+file=$(mktemp)
+trap 'rm -f "$file"' EXIT
+mongodump --config=/etc/solar/dump.yml --db=solar_explorer --gzip --archive="$file" --quiet
+token=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token | jq -er .access_token)
+printf 'Authorization: Bearer %s\n' "$token" | curl -fsS -H @- -H 'Content-Type: application/gzip' --data-binary @"$file" "https://storage.googleapis.com/upload/storage/v1/b/${bucket}/o?uploadType=media&ifGenerationMatch=0&name=$(date -u +%F).gz" >/dev/null
+BACKUP
+chmod 700 /usr/local/sbin/solar-backup
+echo '15 3 * * * root /usr/local/sbin/solar-backup' >/etc/cron.d/solar-backup
+cat >/etc/systemd/system/solar.service <<'UNIT'
+[Unit]
+After=mongod.service network-online.target
+Requires=mongod.service
+ConditionPathExists=/opt/solar/server/index.ts
+ConditionPathExists=/etc/solar/app.env
+[Service]
+User=solar
+WorkingDirectory=/opt/solar
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/solar/app.env
+EnvironmentFile=/etc/solar/mongo.env
+ExecStart=/usr/bin/node server/index.ts
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat >/etc/caddy/Caddyfile <<'CADDY'
+${host} {
+  encode zstd gzip
+  header /assets/* Cache-Control "public, max-age=31536000, immutable"
+  reverse_proxy 127.0.0.1:3000
+}
+CADDY
+systemctl daemon-reload
+systemctl enable --now cron caddy solar
+systemctl reload caddy

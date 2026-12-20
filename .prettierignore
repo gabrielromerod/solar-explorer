@@ -4,3 +4,4 @@ server/serviceArea.json
 
 test-results/
 playwright-report/
+dist-server/

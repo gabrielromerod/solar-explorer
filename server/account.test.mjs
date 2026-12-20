@@ -34,6 +34,13 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     assert.equal(email.from, 'test@example.com')
     assert.deepEqual(email.to, ['reader@example.com'])
     link = new URL(email.text.split(' ').at(-1))
+    assert.equal(email.subject, 'Sign in to Solar Explorer')
+    assert.equal(link.origin, origin)
+    assert.ok(
+      email.html.includes('href="' + link.href.replaceAll('&', '&amp;') + '"'),
+    )
+    assert.match(email.html, /expires in 5 minutes/)
+    assert.match(email.text, /expires in 5 minutes/)
     return Response.json({ id: 'test' })
   })
   const { accounts } = await import('./account.ts')
@@ -49,6 +56,15 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
   })
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + server.address().port
+  for (const cookie of [
+    '',
+    'solar_guest=guest',
+    '__Secure-better-auth.session_token=invalid',
+  ]) {
+    const guest = await request(url + sessionPath, { headers: { cookie } })
+    assert.equal(guest.status, 200)
+    assert.equal(sessionAnswer.parse(await guest.json()), null)
+  }
   const post = {
     method: 'POST',
     headers: {

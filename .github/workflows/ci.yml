@@ -1,0 +1,78 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: 'Full main commit to approve for one-day delivery. Leave blank to test only.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event.repository.private == false || vars.FREE_ACTIONS_CONFIRMED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:8.0
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan history for secrets
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/scan.tgz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/scan.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/scan.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --log-opts=--all
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run check
+      - run: npm test
+      - run: node --test infra/shutdown.test.mjs
+      - run: npm run build
+        env:
+          VITE_DIGITAL_ONLY: 'true'
+          VITE_GOOGLE_MAPS_KEY: ${{ github.ref == 'refs/heads/main' && vars.VITE_GOOGLE_MAPS_KEY || '' }}
+      - name: Test Chromium on changes and all browsers nightly
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            npx playwright install --with-deps chromium firefox webkit
+            npm run test:e2e
+          else
+            npx playwright install --with-deps chromium
+            npm run test:e2e -- --project=chromium
+          fi
+      - name: Package tested main build for review
+        if: github.ref == 'refs/heads/main'
+        run: bash scripts/package-release.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_sha == github.sha
+        with:
+          name: solar-${{ github.sha }}
+          path: |
+            solar.tar.gz
+            solar.sha256
+          retention-days: 1
+          if-no-files-found: error

@@ -193,7 +193,7 @@ export default function SignIn() {
               Try again
             </button>
           ) : (
-            <button className="action" disabled={busy}>
+            <button className="action" disabled={busy || local === undefined}>
               {busy ? 'Sending…' : 'Email me a sign-in link'}
             </button>
           )}

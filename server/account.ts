@@ -1,6 +1,8 @@
+import { signInEmail } from './signInEmail.ts'
 import { signedInPath, signInMinutes, authBase } from '../shared/routes.ts'
 import { createHash, randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
+import { getSessionCookie } from 'better-auth/cookies'
 import { magicLink } from 'better-auth/plugins'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { type Express, type Request, type Response } from 'express'
@@ -9,6 +11,7 @@ import {
   accountPath,
   localLink,
   modePath,
+  sessionPath,
   testDomain,
   testPath,
 } from '../shared/contracts/account.ts'
@@ -50,8 +53,7 @@ const auth = betterAuth({
           body: JSON.stringify({
             from: mail.from,
             to: [email],
-            subject: 'Sign in to Solar Explorer',
-            text: `Open this link in the browser where you asked for it. It works once, for ${signInMinutes} minutes. If you didn’t ask for it, ignore this email.\n\nSign in to Solar Explorer: ${url}`,
+            ...signInEmail(url),
           }),
         })
         if (!response.ok) throw new Error('Email delivery failed')
@@ -60,8 +62,11 @@ const auth = betterAuth({
   ],
 })
 
-const sessionOf = (req: Request) =>
-  auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
+function sessionOf(req: Request) {
+  // Cookie-only authentication. A token must still pass Better Auth validation.
+  const headers = fromNodeHeaders(req.headers)
+  return getSessionCookie(headers) ? auth.api.getSession({ headers }) : null
+}
 
 /** The signed-in account making a request, or a guest. */
 export async function visitorOf(req: Request, res: Response): Promise<Visitor> {
@@ -134,5 +139,9 @@ export function accounts(app: Express) {
         links.delete(email)
       }
     })
+  app.get(sessionPath, (req, res, next) => {
+    if (getSessionCookie(fromNodeHeaders(req.headers))) return next()
+    res.json(null)
+  })
   app.all(authBase + '/*splat', toNodeHandler(auth))
 }

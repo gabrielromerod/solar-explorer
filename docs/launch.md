@@ -6,6 +6,19 @@ The app is one Node.js process and one MongoDB database on one server. Express l
 
 **Not tried yet:** the MongoDB, Caddy, and systemd commands below follow the official docs, but weren't run. The tools aren't installed on the development computer. Rehearse them on the server before launch.
 
+## GitHub Actions
+
+**Live release.** DNS and TLS are configured for `https://solarexplorer.top`. Set the production `BETTER_AUTH_URL` to that origin, leaving development on localhost. The verified Resend sender is `Solar Explorer <signin@mail.solarexplorer.top>`. Resend delivered the HTML and text link. Two test months persisted across sign-out and a fresh login. The [shared host procedure](../infra/shared/README.md) takes priority over the dedicated Caddy instructions below. Leave WTWR online. Neither workflow can deploy, apply Terraform or change billing.
+
+1. After repository review, publish the approved branch to GitHub. No cloud keys or GitHub secrets are needed for checks or packaging.
+2. For a private repository, verify the account's [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and a spending limit that blocks paid usage before setting the Actions repository variable `FREE_ACTIONS_CONFIRMED=true`. Leave it unset if paid usage cannot be blocked. Skipped jobs give no test assurance. Standard public runners run automatically.
+3. Run **CI** manually on main. Confirm the **verify** job actually ran and passed before requiring it in branch protection where available. Pull requests and main run Chromium. Manual and nightly runs at 09:17 UTC add Firefox and WebKit. Dependabot checks npm and Actions weekly.
+4. For delivery, manually run CI on main with the exact reviewed 40-character commit in `approved_sha`. Only a matching successful build publishes the one-day archive. Verify its checksum and the run commit before staging it with temporary SSH access. Blank input runs tests only. Build locally with `VITE_DIGITAL_ONLY=true VITE_GOOGLE_MAPS_KEY='' npm run build` for the current free configuration. Set `VITE_GOOGLE_MAPS_KEY` only for a restricted public browser key on main. Without it the build supports the sample and manual fallback. Keep all server settings on the host.
+5. To rehearse locally, run `npm ci`, `npm run check`, `npm test`, `node --test infra/shutdown.test.mjs`, `npm run build`, `npm run test:e2e` and `bash scripts/package-release.sh` in a clean checkout. Verify with `shasum -a 256 -c solar.sha256`. Unpack into an empty directory and run `npm ci --omit=dev`. Never serve the archive itself.
+6. Infrastructure pull requests run formatting, validation and [mock plans](https://developer.hashicorp.com/terraform/cli/commands/test). These check expected VM attributes and a changed disk. Only a separate authorized [live review](../infra/README.md) can confirm actual resources.
+
+After database isolation, email delivery, cost controls and rollback have been verified, review deployment separately. A future automated rollout should use a protected environment, short-lived Google identity and IAP. No deployment identity is configured here.
+
 ## 1. Settings
 
 Server settings go in `/etc/solar-explorer/server.env`, readable only by the app's user (`chmod 600`). Never commit them.
@@ -36,27 +49,27 @@ Use new keys and a new secret for production. Don't reuse the ones from developm
 
 ## 2. Google keys and quotas
 
-Use two Google Cloud projects, as [Google recommends](https://developers.google.com/maps/api-security-best-practices), so one key can't spend the other's quota.
+This proposal uses one Google Cloud project. Keep [separate restricted keys](https://developers.google.com/maps/api-security-best-practices) for browser and server traffic. Both share billing-account allowances.
 
 | Key     | Allow only these APIs                    | Allow only these callers                        |
 | ------- | ---------------------------------------- | ----------------------------------------------- |
 | Browser | Maps JavaScript API and Places API (New) | Websites: `https://example.com/*`               |
 | Server  | Geocoding API and Solar API              | IP addresses: the server's public IPv4 and IPv6 |
 
-Set these under **Google Maps Platform → Quotas** in each project:
+Repeat the [live quota checks](../infra/README.md#verified-project-limits) before deployment.
 
-| API                                 | Daily quota | Google's free events a month |
-| ----------------------------------- | ----------- | ---------------------------- |
-| Geocoding                           | 300         | 10,000                       |
-| Solar, Building Insights            | 300         | 10,000                       |
-| Maps JavaScript, map loads          | 300         | 10,000                       |
-| Places (New), Autocomplete requests | 300         | 10,000                       |
+| API                                 | Daily quota                      | Google's free events a month |
+| ----------------------------------- | -------------------------------- | ---------------------------- |
+| Geocoding v4                        | 100                              | 10,000                       |
+| Solar, Building Insights            | 300 in app only (5/min in Cloud) | 10,000                       |
+| Maps JavaScript, map loads          | 300                              | 10,000                       |
+| Places (New), Autocomplete requests | 300                              | 10,000                       |
 
 - 300 a day is at most 9,300 a month, which stays inside the [free amounts](https://developers.google.com/maps/billing-and-pricing/pricing).
 - The app also stops at 300 a day for the server key (`server/limits.ts`). Nothing in the app limits the browser key, so its quota matters most.
 - Typing one address uses several Autocomplete requests. 300 covers roughly 50 addresses a day. After that, people can still type the whole address.
-- If the console offers no daily quota for an API, lower its quota per minute, and tell whoever maintains the app.
-- Add a budget alert too. It only sends an email and doesn't stop spending.
+- Block deployment if any daily quota cannot be enforced. A per-minute limit does not guarantee a daily cap.
+- Keep the project-wide billing cutoff disabled on the shared VM. It would interrupt the existing site. See the [host review](../infra/README.md).
 
 Check the restrictions: the browser key must fail from another website, and the server key must fail from your own computer.
 
@@ -69,6 +82,14 @@ Check the restrictions: the browser key must fail from another website, and the 
 The page numbers these sections 21.1 and 21.2 as of its December 16, 2026 version.
 
 ## 3. HTTPS proxy
+
+For the existing WTWR host use the [isolated service and rollback runbook](../infra/shared/README.md). Do not install the dedicated-host service below on that VM.
+
+Build on a separate machine with `npm run build`. Ship both `dist/` and `dist-server/` from the same build, plus package metadata and production dependencies. Restart the application after switching releases. Production caches the HTML template in memory and issues a fresh nonce per response.
+
+For a host already using Nginx, leave the existing website and its Node runtime alone. The [asset location](../infra/solar-assets.conf) belongs only inside a separate Solar Explorer server block with its own hostname. Use the standard MIME type mappings, including JavaScript for `.mjs`, and preserve the site's TLS security headers in that location. Only hashed assets may bypass Node. Proxy all other requests to the isolated Node 24 process on loopback port 3000, replacing forwarded client addresses. Recheck capacity before each release.
+
+### Dedicated host
 
 [Caddy](https://caddyserver.com/docs/automatic-https) gets and renews the certificate by itself. Point the domain's A and AAAA records at the server, open ports 80 and 443, and keep 3000 closed.
 
@@ -99,7 +120,7 @@ After=network-online.target
 User=solar
 WorkingDirectory=/srv/solar-explorer/current
 EnvironmentFile=/etc/solar-explorer/server.env
-ExecStart=/usr/bin/node server/index.ts
+ExecStart=/usr/bin/node dist-server/server/index.js
 Restart=on-failure
 
 [Install]
@@ -194,3 +215,20 @@ respond "Solar Explorer is being repaired. Please come back soon." 503
 ```
 
 **A leaked key.** Create a new one, put it in place, restart, then delete the old one. A new browser key also needs a new build. For `BETTER_AUTH_SECRET`, everyone has to sign in again.
+
+## Billing recovery
+
+The [proposed infrastructure](../infra/README.md) has no live budget handler yet. A billing disconnect can stop every service in the project, including Maps. If it fires, identify the charge, stop its source, verify remaining credits and quotas, and inspect pending budget messages before restoring service. A continued overrun can disconnect billing again.
+
+With the owner's approval, follow [Google's billing instructions](https://cloud.google.com/billing/docs/how-to/modify-project) to link the intended active billing account to the project. Check that the VM still owns its IP, start stopped services, verify the last backup, and test sign-in and reports. Export the project's itemized billing report after 48 hours and check both usage and credits.
+
+### Restore rehearsal
+
+Use an isolated empty MongoDB instance and a trusted archive. Keep the URI in a protected environment variable. Never point this command at the running application.
+
+```sh
+mongorestore --uri="${RESTORE_URI:?}" --gzip --archive=backup.gz \
+  --nsFrom='solar_explorer.*' --nsTo='solar_restore.*' --noIndexRestore
+```
+
+This [restore](https://www.mongodb.com/docs/database-tools/mongorestore/) was verified locally with synthetic data. Compare counts and sample records. Rebuild and verify indexes before any recovery cutover. Cloud retrieval and production recovery remain **UNVERIFIED**.

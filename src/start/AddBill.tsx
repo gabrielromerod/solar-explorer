@@ -8,7 +8,7 @@ import { routes } from '../../shared/routes'
 import { api, ApiFailure } from '../api'
 import { billDates } from '../bill/describe'
 import { BillProblem } from '../bill/problem'
-import { readBill } from '../bill/read'
+import { digitalOnly, readBill } from '../bill/read'
 import { reduceDraft } from '../draft/draft'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
@@ -126,11 +126,15 @@ function BillPicker() {
       ) : (
         <label className="action file">
           <Icon name="upload" />
-          Choose a PDF or photo
+          {digitalOnly ? 'Choose an SCE PDF' : 'Choose a PDF or photo'}
           <input
             type="file"
-            accept="application/pdf,image/jpeg,image/png"
-            multiple
+            accept={
+              digitalOnly
+                ? 'application/pdf'
+                : 'application/pdf,image/jpeg,image/png'
+            }
+            multiple={!digitalOnly}
             aria-describedby="reader"
             onChange={(event) => {
               const files = [...(event.currentTarget.files ?? [])]
@@ -152,8 +156,10 @@ function BillPicker() {
         <p>Your first bill is free. You don’t need an account.</p>
       )}
       <p className="hint" id="reader">
-        Photos and scanned PDFs are read by Meta. Other PDFs are read on your
-        device. We never store the file.
+        {digitalOnly
+          ? 'Use a digital PDF under 1 MB, up to 10 pages. Your device reads it.'
+          : 'Photos and scanned PDFs are read by Meta. Other PDFs are read on your device.'}{' '}
+        We never store the file.
       </p>
     </Screen>
   )

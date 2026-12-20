@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { addressPath, addressResult } from '../../shared/contracts/home'
 import { api } from '../api'
 import { samePlace } from '../homes/samePlace'
+import { mapsKey } from '../maps/key'
 import AddressField from '../maps/AddressField'
 import Choices from '../ui/Choices'
 import House from '../ui/House'
@@ -44,6 +45,7 @@ export default function Address() {
     // Nothing to look up when the home and its place are the same as before.
     if (draft.address && draft.placeId && samePlace(draft.address, address))
       finish({ type: 'keep-address' })
+    else if (!mapsKey) finish({ type: 'address', address })
     else if (found) finish({ type: 'address', address: found.address, found })
     else
       lookup.mutate(address, {
@@ -65,7 +67,11 @@ export default function Address() {
         draft.sample ? (
           'We’ll use your roof with the sample bill. Upload your own bill for a personal report.'
         ) : typing ? (
-          'The address finds your roof and the weather your panels get.'
+          mapsKey ? (
+            'The address finds your roof and the weather your panels get.'
+          ) : (
+            'Use your service address to group bills for this home.'
+          )
         ) : (
           <strong>{onBill}</strong>
         )

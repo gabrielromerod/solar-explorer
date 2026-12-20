@@ -10,6 +10,10 @@ import { inspectBill } from './billFiles'
 import { pageImages, photoImage } from './photos'
 import { BillProblem } from './problem'
 
+export const digitalOnly = import.meta.env?.VITE_DIGITAL_ONLY === 'true'
+const digitalHelp =
+  'Choose the original PDF downloaded from SCE. Photos and scans aren’t supported here.'
+
 /** Sends photos or scanned pages to our server to be read. */
 const readImages = (images: string[], signal: AbortSignal) =>
   api.request(billPhotoPath, photoReadResponse, { body: { images }, signal })
@@ -30,6 +34,8 @@ async function readPdf(file: File, signal: AbortSignal) {
     }
     const text = pages.join(' ')
     const check = identifyBill(text)
+    if (check === 'unreadable' && digitalOnly)
+      throw new BillProblem(digitalHelp)
     if (check === 'unreadable')
       return await readImages(await pageImages(pdf, signal), signal)
     if (check !== 'sce') throw new BillProblem(billProblems[check])
@@ -47,6 +53,10 @@ export async function readBill(
   files: File[],
   signal: AbortSignal,
 ): Promise<BillReading> {
+  if (digitalOnly && files.length > 1)
+    throw new BillProblem('Choose one PDF at a time.')
+  if (digitalOnly && files[0]?.type !== 'application/pdf')
+    throw new BillProblem(digitalHelp)
   const checked = []
   for (const file of files.slice(0, 11)) {
     const result = await inspectBill(file)

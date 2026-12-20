@@ -46,3 +46,7 @@ screenshots/
 review*/
 output/playwright/
 .playwright-cli/
+dist-server/
+
+/solar.tar.gz
+/solar.sha256

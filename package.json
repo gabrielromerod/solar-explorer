@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
     "lint": "oxlint",
     "preview": "vite preview",
     "format": "prettier --write .",
@@ -15,7 +15,7 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && node scripts/checkRates.mjs",
     "web:scan": "npx -y modern-web-guidance@latest legacy-scan src index.html --json",
     "dev:api": "node --env-file-if-exists=server/.env --watch server/index.ts",
-    "start": "node --env-file-if-exists=server/.env server/index.ts",
+    "start": "node --env-file-if-exists=server/.env dist-server/server/index.js",
     "test": "node --test \"src/**/*.test.mjs\" \"server/**/*.test.mjs\" \"shared/**/*.test.mjs\"",
     "test:e2e": "npm run typecheck && VITE_GOOGLE_MAPS_KEY=test vite build --outDir dist-e2e && playwright test"
   },

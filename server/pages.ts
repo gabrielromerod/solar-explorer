@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import express, { type RequestHandler } from 'express'
 import { noncePlaceholder } from '../shared/csp.ts'
 import { retiredPaths, routes } from '../shared/routes.ts'
-import { pagesFolder } from './settings.ts'
+import { pagesFolder, production } from './settings.ts'
 
 export const securityHeaders: RequestHandler = (_req, res, next) => {
   res.set({
@@ -36,6 +36,9 @@ const pagePolicy = (nonce: string) =>
     "frame-ancestors 'none'",
   ].join('; ')
 
+// A production process serves one build. Only cache the unmodified template.
+let template: string | undefined
+
 export const pages = express.Router()
 // Only the assets are plain files, because the page itself needs a nonce.
 pages.use(
@@ -45,7 +48,8 @@ pages.use(
 pages.get(retiredPaths, (_req, res) => res.redirect(routes.bill))
 pages.get(Object.values(routes), async (_req, res) => {
   const nonce = randomBytes(16).toString('base64')
-  const html = await readFile(pagesFolder + '/index.html', 'utf8')
+  const html = template ?? (await readFile(pagesFolder + '/index.html', 'utf8'))
+  if (production) template = html
   res
     .set({
       'Content-Security-Policy': pagePolicy(nonce),
