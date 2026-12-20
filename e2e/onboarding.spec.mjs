@@ -571,7 +571,7 @@ test('The email step handles waiting, limits and expired links', async ({
   )
   await page.clock.install()
   await page.goto('/sign-in')
-  await page.getByLabel('Email address').fill('reader@gmail.com')
+  await page.getByLabel('Email address').fill('solar.example+fixture@gmail.com')
   await click(page, 'Email me a sign-in link')
   await expect(page.getByRole('alert')).toHaveText(
     'That’s a lot of links. Wait a minute and try again.',

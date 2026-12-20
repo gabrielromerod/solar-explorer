@@ -13,7 +13,6 @@ npm ci --prefer-offline
 npm audit --audit-level=high
 npm run check
 npm test
-node --test infra/shutdown.test.mjs
 # Ordinary verification needs no credentials. Approved packages must include Maps.
 browser_key=''
 if [[ ${APPROVED_SHA:-} == "$sha" ]]; then

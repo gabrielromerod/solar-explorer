@@ -2,6 +2,8 @@
 
 **[Solar Explorer](https://solarexplorer.top) is live on the shared VM.** See the [shared service and rollback procedure](shared/README.md). The active [Terraform data sources](https://developer.hashicorp.com/terraform/language/data-sources) inspect the existing VM and six services. No managed resources, startup script, billing cutoff or deployment identity are active. The plan adds $0 in infrastructure. Existing [IPv4](https://cloud.google.com/vpc/network-pricing#ipaddress) and traffic charges continue independently.
 
+Set `TF_VAR_project_id`, `TF_VAR_instance_name` and `TF_VAR_zone` in your local shell. The quota check uses the same project ID. The offline Terraform tests supply their own fictional values.
+
 From this folder with Google Cloud CLI and [Terraform credentials](https://cloud.google.com/docs/terraform/authentication), run:
 
 ```sh
@@ -17,7 +19,7 @@ Expect [exit code 0](https://developer.hashicorp.com/terraform/cli/commands/plan
 
 On December 17, 2026 the existing Iowa e2-micro ran Ubuntu 24.04, Nginx on 80 and 443, a PM2-managed Node workload on loopback 3001 and MongoDB 8 on loopback 27017. The shell used Node 18. The VM had 414 MiB available out of 958 MiB, no swap and 3.3 GiB free on the root filesystem. Seven-day mean CPU utilization was 11.85%. The highest hourly mean was 17.81%. This does not establish peak memory headroom.
 
-Do not run the dedicated-host bootstrap on this VM. It would compete with Nginx and rewrite the database configuration. The old files in `dedicated/` are inactive design references. The project-wide shutdown function would also stop the existing site. [Google budgets cannot guarantee a hard spending limit](https://cloud.google.com/billing/docs/how-to/disable-billing-with-notifications).
+Do not run the dedicated-host bootstrap on this VM. It would compete with Nginx and rewrite the database configuration. The project-wide shutdown function would also stop the existing site. [Google budgets cannot guarantee a hard spending limit](https://cloud.google.com/billing/docs/how-to/disable-billing-with-notifications).
 
 Solar uses its own Node 24 runtime, restricted service user, loopback port 3000 and nginx hostname. A separate authenticated MongoDB service uses a private network namespace and Unix socket. WTWR retains its existing services. Test peak memory, backup growth, rollback and both sites on a local replica before increasing traffic. A second always-on VM would exceed the [shared free compute allowance](https://cloud.google.com/free/docs/free-cloud-features).
 

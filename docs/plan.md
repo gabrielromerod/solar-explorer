@@ -91,15 +91,15 @@
 
 ### Security and cost
 
-| ID  | Severity | Finding and evidence                                                                                                                                              | Impact                                     | Proposed fix                                                              |
-| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
-| S1  | Blocker  | The one-bill limit only checks how many files are selected at once (`src/App.tsx:481-482`). Two bills in a row were analyzed as a guest.                          | No abuse protection                        | Server-side guest allowance                                               |
-| S2  | High     | Every Express rate limit is inside the production check and kept in memory (`server/index.ts:27-56`).                                                             | Limits reset on restart and aren't shared  | Shared store in MongoDB                                                   |
-| S3  | High     | Anyone can post images to `/api/bill/scan`. It starts a Tesseract process for up to 25 seconds, with no origin check (`server/scan.ts`).                          | Easy to exhaust the server                 | Remove local OCR. Photos go to one AI provider behind the guest allowance |
-| S4  | High     | "Remove saved data" clears the profile but leaves roof photos in `roof_reviews` (`src/Account.tsx:241-251`, `server/database.ts:81-102`).                         | Private photos stay after deletion         | Stop storing photos, delete the collection, add account deletion          |
-| S5  | High     | The Esri pin map opens inside the Google detection panel (`src/RoofDetection.tsx:178-190`). Google's terms bar using its content "with or near a non-Google Map". | Terms of service risk                      | Google map only                                                           |
-| S6  | Medium   | Production responses set no Content Security Policy (`server/index.ts:29-36`).                                                                                    | Weaker protection against injected scripts | Add a policy that allows only Google Maps                                 |
-| S7  | Medium   | Without a PVWatts key, the server silently uses the public demo key (`server/solar.ts:140`).                                                                      | Estimates fail under light use             | Require the key in production                                             |
+| ID  | Severity | Finding and evidence                                                                                                                                              | Impact                                     | Proposed fix                                                               |
+| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------- |
+| S1  | Blocker  | The one-bill limit only checks how many files are selected at once (`src/App.tsx:481-482`). Two bills in a row were analyzed as a guest.                          | No abuse protection                        | Server-side guest allowance                                                |
+| S2  | High     | Every Express rate limit is inside the production check and kept in memory (`server/index.ts:27-56`).                                                             | Limits reset on restart and aren't shared  | Shared store in MongoDB                                                    |
+| S3  | High     | Anyone can post images to `/api/bill/scan`. It starts a Tesseract process for up to 25 seconds, with no origin check (`server/scan.ts`).                          | Easy to exhaust the server                 | Remove local OCR. Photos go to one photo reader behind the guest allowance |
+| S4  | High     | "Remove saved data" clears the profile but leaves roof photos in `roof_reviews` (`src/Account.tsx:241-251`, `server/database.ts:81-102`).                         | Private photos stay after deletion         | Stop storing photos, delete the collection, add account deletion           |
+| S5  | High     | The Esri pin map opens inside the Google detection panel (`src/RoofDetection.tsx:178-190`). Google's terms bar using its content "with or near a non-Google Map". | Terms of service risk                      | Google map only                                                            |
+| S6  | Medium   | Production responses set no Content Security Policy (`server/index.ts:29-36`).                                                                                    | Weaker protection against injected scripts | Add a policy that allows only Google Maps                                  |
+| S7  | Medium   | Without a PVWatts key, the server silently uses the public demo key (`server/solar.ts:140`).                                                                      | Estimates fail under light use             | Require the key in production                                              |
 
 ### Docs compared with the code
 
@@ -123,7 +123,7 @@
 | Do Google's Solar terms cover panels people already own?    | Yes. The app recommends panels and batteries, so it serves design and installation        | Use Google Solar as planned. This is the owner's reading of the terms, not a legal review. No launch condition. |
 | Keep "Start without a bill"?                                | Only the bill, if typing the numbers would cost accuracy. It would                        | A bill is required. No manual entry and no sample analysis.                                                     |
 | What uses up a guest's one bill?                            | One successful analysis                                                                   | Rejected or unreadable files don't count. "Start over" doesn't give another.                                    |
-| What if a value can't be read?                              | PDFs: extract everything from the text. Photos: use an AI provider, accepted in the terms | Local reading for PDFs, Meta for photos. No form. A missing value hides only the advice that needs it.          |
+| What if a value can't be read?                              | PDFs: extract everything from the text. Photos: use a photo reader, accepted in the terms | Local reading for PDFs, Meta for photos. No form. A missing value hides only the advice that needs it.          |
 | Support community power customers?                          | Yes                                                                                       | Use the prices printed on the bill and explain the second company.                                              |
 | Which look?                                                 | A mix of the Tesla app and Home Depot, after direction C was rejected                     | See section 5.3.                                                                                                |
 | When does a saving get its own recommendation?              | $5 a month or more                                                                        | Smaller savings share one line.                                                                                 |
@@ -134,7 +134,7 @@
 
 | Topic                         | Decision                                                                      | Reason                                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| AI provider                   | Meta Model API, `muse-ember-1.1`, behind one class                            | Chosen by the product owner on December 16, 2026. The model accepts images and structured output. |
+| Photo reader                  | Meta Model API, `muse-ember-1.1`, behind one class                            | Chosen by the product owner on December 16, 2026. The model accepts images and structured output. |
 | Photo consent                 | Terms cover it, and a one-line notice sits beside the photo button            | People should know before the photo leaves their phone.                                           |
 | Scanned PDF without text      | Treated as a photo                                                            | Same reader, same notice.                                                                         |
 | Bill files                    | Never stored                                                                  | Only the values needed for advice are kept, and only with an account.                             |
@@ -159,7 +159,7 @@
 flowchart TD
   A["/ Add your SCE bill"] --> B{"What file is it?"}
   B -->|PDF with text| C["Read on the device"]
-  B -->|Photo or scan| D["Read by the AI provider"]
+  B -->|Photo or scan| D["Read by the photo service"]
   C --> E{"SCE electricity bill?"}
   D --> E
   E -->|Not a bill or unreadable| A
@@ -520,20 +520,19 @@ One Express middleware turns every failure into `ApiError`. Unknown `/api` paths
 
 ## 8. Removals
 
-| Remove                                                                                  | Why                                                                                                                                                                                                                | Replaced by                                  |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| `/outage`, `/grid`, `PowerPlan.tsx`                                                     | Out of scope                                                                                                                                                                                                       | Nothing                                      |
-| `/ev`, `EVPlan.tsx`, `charging.ts`, `us-evs.json`                                       | 30 controls, sample prices, a separate journey                                                                                                                                                                     | Three EV questions and rules E1 to E4        |
-| `/solar`, `SolarPlan.tsx`, `PagedPicker.tsx`, goal screens                              | Separate journeys                                                                                                                                                                                                  | One onboarding                               |
-| Manual entry: `HomeIntake.tsx`, `BillQuestion.tsx`, `billQuestions.ts`, `billAmount.ts` | A bill is required                                                                                                                                                                                                 | Nothing                                      |
-| `RoofMap.tsx`, `HomePin.tsx`, `imagery.ts`, Leaflet                                     | Second map provider                                                                                                                                                                                                | Google Maps with `@vis.gl/react-google-maps` |
-| `RoofPhoto.tsx`, `locatePanels.ts`, `roof_reviews` collection                           | Second and third panel count, and stored photos                                                                                                                                                                    | Google estimate and one number               |
-| `GoogleRoofViewer.tsx`, `roofMapUrls.ts`, `googleMaps.ts`                               | Asked users to paste embed code                                                                                                                                                                                    | Interactive Google map                       |
-| Meta (bill photos)                                                                      | [Models](https://dev.meta.ai/docs/models), [prices](https://dev.meta.ai/docs/pricing-rate-limits), [data commitments](https://dev.meta.ai/legal/commitments), [terms](https://dev.meta.ai/legal/terms-of-service). |
-| Tesseract and `scan.ts`                                                                 | Open to abuse, needs a system install, weaker on photos                                                                                                                                                            | `BillPhotoReader`                            |
-| Esri, Census and Zippopotam.us                                                          | Street-level points and nationwide suggestions                                                                                                                                                                     | Google Places and Geocoding                  |
-| `SolarChargingReport.tsx`, `solarCharging.ts`                                           | Dense tables and a second production model                                                                                                                                                                         | Day cycle and rule E2                        |
-| Penpot files, `docs/design/wireframes/`, `docs/design/prototype/`                       | Penpot is retired                                                                                                                                                                                                  | `DESIGN.md`                                  |
+| Remove                                                                                  | Why                                                     | Replaced by                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
+| `/outage`, `/grid`, `PowerPlan.tsx`                                                     | Out of scope                                            | Nothing                                      |
+| `/ev`, `EVPlan.tsx`, `charging.ts`, `us-evs.json`                                       | 30 controls, sample prices, a separate journey          | Three EV questions and rules E1 to E4        |
+| `/solar`, `SolarPlan.tsx`, `PagedPicker.tsx`, goal screens                              | Separate journeys                                       | One onboarding                               |
+| Manual entry: `HomeIntake.tsx`, `BillQuestion.tsx`, `billQuestions.ts`, `billAmount.ts` | A bill is required                                      | Nothing                                      |
+| `RoofMap.tsx`, `HomePin.tsx`, `imagery.ts`, Leaflet                                     | Second map provider                                     | Google Maps with `@vis.gl/react-google-maps` |
+| `RoofPhoto.tsx`, `locatePanels.ts`, `roof_reviews` collection                           | Second and third panel count, and stored photos         | Google estimate and one number               |
+| `GoogleRoofViewer.tsx`, `roofMapUrls.ts`, `googleMaps.ts`                               | Asked users to paste embed code                         | Interactive Google map                       |
+| Tesseract and `scan.ts`                                                                 | Open to abuse, needs a system install, weaker on photos | `BillPhotoReader`                            |
+| Esri, Census and Zippopotam.us                                                          | Street-level points and nationwide suggestions          | Google Places and Geocoding                  |
+| `SolarChargingReport.tsx`, `solarCharging.ts`                                           | Dense tables and a second production model              | Day cycle and rule E2                        |
+| Penpot files, `docs/design/wireframes/`, `docs/design/prototype/`                       | Penpot is retired                                       | `DESIGN.md`                                  |
 
 **Added packages:** `@vis.gl/react-google-maps`, `@tanstack/react-query` and `@fontsource-variable/archivo`. **Removed packages:** `leaflet`, `@types/leaflet`.
 
@@ -605,256 +604,9 @@ Work in order, on a branch. Each task is one commit that passes `npm run check`,
 
 T27 can start with T05 so that screens are built once. The order above is for review, not a reason to style twice. `AGENTS.md` should be updated first, before T01, so the rules apply to all the work.
 
-## 10. Documentation edits
+## 10. Documentation
 
-Applied on December 16, 2026, with small corrections where the app works differently. The files themselves are the current version.
-
-### 10.1 `AGENTS.md`
-
-```diff
- # Solar Explorer
-
--Use Node.js 24 and npm. The app uses React, TypeScript, and Vite.
-+Use Node.js 24 and npm. The app uses React, Express, MongoDB, TypeScript, and Zod.
-+
-+The app explains Southern California Edison bills to homeowners. Follow the
-+[user flow](docs/design/user-flows.md). SCE is the only supported utility.
-
- ## Before editing
-@@
--- For UI work, read [DESIGN.md](DESIGN.md) and check which choices are still drafts.
-+- For UI work, read [DESIGN.md](DESIGN.md). Every screen must tell the user something the bill doesn't.
-+- Write all interface text, code, and docs in English.
-+- Advice comes from rules in `shared/insights/`, never from a language model. Give each number a source.
-+- Keep SCE prices and assumptions in `shared/rates/` with their source and date.
-+- Use Google for maps, addresses, and roof detection. Don't add a second provider.
-+- Call the API through `src/api.ts`. Call providers through `server/clients/`.
- - Before changing code, configuration, or dependencies, review the latest official docs, examples, and relevant release notes. Follow recommendations compatible with the installed versions.
-@@
- - Link the official sources behind key decisions and flag anything you couldn't verify.
-+- Don't add co-author trailers, "generated by" notes, badges, or signatures to commits, code, docs, or the interface.
-```
-
-In `.agents/skills/solar-api-contracts/SKILL.md`, change step 3 from "For PVWatts" to "For PVWatts, Google, and Meta".
-
-### 10.2 `README.md`
-
-Replace the whole file.
-
-````markdown
-# Solar Explorer
-
-Solar Explorer explains Southern California Edison (SCE) bills in plain English. Add a bill and it shows why the total changed, when electricity costs the most, what solar credits are worth, and whether a battery or solar panels would pay off.
-
-[User flow](docs/design/user-flows.md) · [Design](DESIGN.md) · [API setup](docs/architecture/api-integration.md) · [Contracts](docs/architecture/contracts.md)
-
-## Run it locally
-
-You need Node.js 24, npm, and MongoDB 8.
-
-```sh
-npm ci
-cp server/.env.example server/.env
-npm run dev:api
-```
-
-In a second terminal, run `npm run dev` and open the address Vite prints. `/api/health` should return `{"status":"ok"}`.
-
-PDF bills work without any keys. Address search, roof detection, photo reading, and email need the keys in [API setup](docs/architecture/api-integration.md). Without email keys, development uses a local sign-in link.
-
-## How it works
-
-1. The browser reads a PDF bill. The server sends photos to Meta to be read. Files are never stored.
-2. Google finds the home and outlines its panels. The user confirms the count.
-3. PVWatts estimates solar production.
-4. Fixed rules in `shared/insights/` turn those values into advice. Each number shows its source.
-
-Guests can analyze one bill. An account keeps several homes and their bill history.
-
-## Commands
-
-| Command            | What it does                                       |
-| ------------------ | -------------------------------------------------- |
-| `npm run check`    | Checks formatting, lint, and types                 |
-| `npm test`         | Tests rules, contracts, bill reading, and accounts |
-| `npm run test:e2e` | Builds the app and runs browser tests              |
-| `npm run build`    | Builds the frontend into `dist/`                   |
-| `npm start`        | Serves the API and the built app                   |
-
-Tests create and remove their own MongoDB database. Set `TEST_MONGODB_URI` to use another server.
-
-## Deploy
-
-Build, set the variables in [API setup](docs/architecture/api-integration.md), and run `NODE_ENV=production npm start` behind one HTTPS proxy. Before launch, check email delivery, key restrictions, daily quotas, and the date on the SCE price tables.
-````
-
-### 10.3 `docs/design.md`
-
-Replace the whole file. Delete `docs/design/design-system.md`, `docs/design/wireframes/` and `docs/design/prototype/`.
-
-```markdown
-# Design guide
-
-[DESIGN.md](../DESIGN.md) holds the look: colors, type, controls, and charts. `src/styles/tokens.css` is where those values live in code. Change both together.
-
-[User flow](design/user-flows.md) holds the order of the screens and what each one is for.
-
-## Reviewing a screen
-
-- It tells the user something the bill doesn't.
-- A 15-year-old can explain it after one read.
-- It has one main action.
-- Estimated numbers say "Estimated", and their source is one tap away.
-- It works at 320, 375, 768, and 1280 px, in light and dark, with a keyboard.
-- Loading, empty, and failed states are designed, not leftovers.
-```
-
-`DESIGN.md` is also rewritten: remove "Penpot review pending" and the draft wording, and replace its values with the approved look and the charts in section 5.2.
-
-### 10.4 `docs/product/requirements.md`
-
-Replace the whole file.
-
-```markdown
-# Product requirements
-
-Solar Explorer helps SCE homeowners understand their electricity bill and decide what to do about it. Many see their use go down and their bill go up, and can't tell why.
-
-## Who it's for
-
-Homeowners in SCE's area who are practical and not interested in energy jargon. A 40-year-old who rarely reads the bill and a 15-year-old should both understand every screen.
-
-## What it must do
-
-- Accept an SCE bill as a PDF or photo, and refuse other utilities politely.
-- Explain why the bill changed: use, timing, or price.
-- Show when electricity is cheap, when it is expensive, and when panels produce.
-- Work out the NEM version and explain what each exported kWh is worth.
-- Suggest changes to air conditioning, laundry, dishwashing, and EV charging, with monthly savings.
-- Compare a battery or solar by cash, loan, and lease over 10, 15, and 20 years.
-- Project the bill to 2029.
-- Let a guest analyze one bill. Save homes and history with an account.
-
-## Rules
-
-- Advice comes from fixed rules, and every number shows its source.
-- Estimates are labeled, and assumptions are visible.
-- Savings under $5 a month are grouped.
-- Bill files are never stored.
-
-## Not included
-
-Other utilities, typing in a bill by hand, outage planning, and hourly meter data.
-```
-
-### 10.5 `docs/product/user-stories.md`
-
-Replace the whole file.
-
-```markdown
-# User stories
-
-| As a homeowner, I want to…                 | So I can…                                  |
-| ------------------------------------------ | ------------------------------------------ |
-| Add my bill without typing numbers         | Get an answer in a few minutes             |
-| See why I paid more after using less       | Know whether it was timing, price, or use  |
-| See what my home is doing at 5 pm          | Know when to run the dryer                 |
-| Confirm my roof and panel count            | Trust the solar estimate                   |
-| Know what my exported solar is worth       | Decide whether to use it at home           |
-| See what charging an EV adds to my bill    | Pick a cheaper time, or plan for a new car |
-| Compare cash, loan, and lease for upgrades | Judge a salesperson's quote                |
-| Leave and come back                        | Continue where I stopped                   |
-| Save my homes and bills                    | Watch how my bill changes over time        |
-| Delete my account                          | Remove everything the app kept             |
-
-The [user flow](../design/user-flows.md) shows where each story happens.
-```
-
-### 10.6 `docs/architecture/api-integration.md`
-
-Replace the whole file.
-
-```markdown
-# API setup
-
-All providers are called from the server, except the Google map and address search. Each provider has one class in `server/clients/`.
-
-| Provider                       | Used for                  | Variable                                | Limit                       |
-| ------------------------------ | ------------------------- | --------------------------------------- | --------------------------- |
-| Google Maps JavaScript, Places | Map, address search       | `VITE_GOOGLE_MAPS_KEY`                  | Daily quota in Google Cloud |
-| Google Geocoding, Solar        | Building location, panels | `GOOGLE_SERVER_KEY`                     | 300 a day each              |
-| PVWatts V8                     | Solar production          | `PVWATTS_API_KEY`                       | 1,000 an hour per key       |
-| Meta Model API                 | Reading bill photos       | `META_API_KEY`, `META_MODEL`            | 300 a day                   |
-| Resend                         | Sign-in email             | `RESEND_API_KEY`, `MAIL_FROM`           | 100 a day on the free plan  |
-| MongoDB                        | Accounts, homes, limits   | `MONGODB_URI`, `MONGODB_DB`             | None                        |
-| Better Auth                    | Sessions                  | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | None                        |
-
-## Google keys
-
-Use two keys in separate projects. Restrict the browser key to Maps JavaScript and Places, and to this site's addresses. Restrict the server key to Geocoding and Solar, and to the server's IP address. Set daily quotas in Google Cloud as well, because budget alerts don't stop spending.
-
-Google Solar returns the outline of existing panel areas, not a count. The app divides the area by 1.96 m², a typical 400 W panel, and asks the user to confirm. Outlines are never stored. Don't show Google data beside another provider's map.
-
-## PVWatts
-
-Requests use the confirmed roof location, panel count × 400 W, 20° tilt, 180° direction, and 14% losses. The user can change them. Results describe a typical weather year, not this month's weather. Production requires a registered key.
-
-## Bill photos
-
-Photos and scanned PDFs go to Meta with response storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. Meta doesn't train on [API content](https://dev.meta.ai/docs/pricing-rate-limits#standard-mode). Check the [model list](https://dev.meta.ai/docs/models) each quarter.
-
-## Errors
-
-Every failure returns `ApiError` from `shared/contracts/error.ts`. Provider messages, keys, and bill contents never reach the browser.
-
-## SCE prices
-
-`shared/rates/sce.ts` holds tariff prices with their effective date. SCE changed prices three times in 2026, so check for updates every quarter. Use the tariff, not the sce.com page, which leaves out the Fixed Recovery Charge.
-```
-
-### 10.7 `docs/architecture/contracts.md`
-
-Keep the file and make these changes.
-
-````diff
--| PVWatts → server | Validate with a server-only provider schema. Map validated fields into the public response. See the [integration plan](api-integration.md).                        |
-+| Provider → server | Validate Google, PVWatts, and Meta responses with server-only schemas. Map validated fields into the public response. See [API setup](api-integration.md). |
-+| Bill → app        | Validate parsed bills with `BillReading`, whether they come from the browser's PDF reader or the photo reader. A missing value stays missing. Never guess it. |
-+| Browser storage → app | Validate the saved draft and its version. Discard it if it doesn't match. |
-@@
--For example, a client can consume the health response with the shared module.
-+The browser uses one client for every request. It checks the status, parses
-+the body with the shared schema, and turns failures into `ApiError`.
-
- ```ts
--const response = await fetch(healthPath)
--if (!response.ok) throw new Error('Health check failed')
--const health = healthResponseSchema.parse(await response.json())
-+const health = await api.request(healthPath, healthResponseSchema)
- ```
-@@
--Use a [codec](https://zod.dev/codecs) only for reversible conversions. The
--[PVWatts example](api-integration.md#example-mapping) deliberately drops fields.
-+Use a [codec](https://zod.dev/codecs) only for reversible conversions.
-+
-+## One error contract
-+
-+Every endpoint fails with `ApiError`: a stable `code`, a plain-English
-+`message`, and `retryable`. Throw `AppError` in a route and let the error
-+middleware respond. Don't add failure schemas per feature.
-````
-
-### 10.8 `docs/design/user-flows.md`
-
-Replace the whole file with this opening, followed by the diagram, the numbered steps, the returning guest paragraph and the "Going back without losing data" list from section 4, unchanged.
-
-```markdown
-# User flow
-
-Everyone follows one path. Screens that don't apply to a home are skipped.
-
-Each screen must tell the user something the bill doesn't. Progress never moves backward unless the user chooses to edit an answer.
-```
+The [documentation index](README.md) replaces the draft copies previously embedded here.
 
 ## 11. Sources and unverified items
 
@@ -881,13 +633,6 @@ Checked on December 16, 2026.
 | Google prices, terms and keys                            | [Pricing](https://developers.google.com/maps/billing-and-pricing/pricing), [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms), [key security](https://developers.google.com/maps/api-security-best-practices)                                                                                                                                                                                                                                                                                                                                                             |
 | PVWatts                                                  | [V8 documentation](https://developer.nlr.gov/docs/solar/pvwatts/v8/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Sign-in                                                  | [Auth.js joins Better Auth](https://better-auth.com/blog/authjs-joins-better-auth)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Meta (bill photos)                                       | [Models](https://dev.meta.ai/docs/models), [prices](https://dev.meta.ai/docs/pricing-rate-limits), [data commitments](https://dev.meta.ai/legal/commitments), [terms](https://dev.meta.ai/legal/terms-of-service).                                                                                                                                                                                                                                                                                                                                                                                      |
-
-### Quotes checked before T01
-
-Read on December 16, 2026.
-
-- The app switched to Meta Model API on December 16, 2026: [models](https://dev.meta.ai/docs/choose-a-model), [structured output](https://dev.meta.ai/docs/structured-output), [images](https://dev.meta.ai/docs/media-understanding#images), [prices and data use](https://dev.meta.ai/docs/pricing-rate-limits), [zero data retention](https://dev.meta.ai/help/policies-and-privacy/zero-data-retention).
 
 ### Google Solar spike (S01)
 

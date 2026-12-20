@@ -1,10 +1,14 @@
 """Verify existing project limits without changing Google's quota overrides."""
 
 import json
+import os
+import re
 import subprocess
 import urllib.request
 
-project = "wtwr-project-15"
+project = os.environ.get("TF_VAR_project_id", "")
+if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
+    raise SystemExit("Set TF_VAR_project_id to the Google Cloud project ID.")
 # Exact Service Usage metrics. Building Insights offers no daily override.
 limits = [
     ("maps-backend", "billable_default", "d", 300),

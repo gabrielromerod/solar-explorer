@@ -9,7 +9,7 @@
 - Certbot uses the separate `solarexplorer.top` certificate with `www.solarexplorer.top` and webroot `/var/www/solar-acme`. The host already has a renewal timer and an nginx reload hook. Test only this lineage with `sudo certbot renew --cert-name solarexplorer.top --dry-run`.
 - Keep the enabled link named `zz-solar-explorer` so WTWR stays first. Test with `sudo nginx -t` before every graceful reload. Check both WTWR sites and their API paths before and after changes. For application rollback, restore the HTTPS maintenance block while DNS points here. Removing the block too early can send visitors to WTWR.
 
-The active Terraform configuration reads the existing host and disk. It never installs this service. Do not apply the dedicated-host configuration or enable the project-wide billing cutoff.
+The active Terraform configuration reads the existing host and disk. It never installs this service. Keep project-wide billing changes outside this procedure.
 
 ## Release verification
 

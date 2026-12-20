@@ -1,3 +1,9 @@
+variables {
+  project_id    = "solar-example"
+  instance_name = "example-host"
+  zone          = "us-central1-c"
+}
+
 mock_provider "google" {
   mock_data "google_compute_instance" {
     defaults = {

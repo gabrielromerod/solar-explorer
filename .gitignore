@@ -25,8 +25,8 @@ dist-e2e
 *.sw?
 
 # Local environment
-.env
-.env.*
+*.env
+*.env.*
 !.env.example
 coverage/
 
@@ -50,3 +50,30 @@ dist-server/
 
 /solar.tar.gz
 /solar.sha256
+
+# Local guidance, editor settings and credentials
+/.agents/skills/modern-web-guidance/
+/.agents/skills/*/agents/
+*.pem
+*.p12
+*.pfx
+*.key
+*.tfstate*
+*.tfvars*
+/credentials*.json
+**/service-account*.json
+**/application_default_credentials.json
+**/id_ed25519
+**/id_rsa
+
+# Private bills, screenshots, test traces and database exports
+*.pdf
+!/samples/sce-sample-bill.pdf
+*.bson
+*.archive
+*.gz
+*.zip
+*.har
+/dump/
+/output/
+/uploads/

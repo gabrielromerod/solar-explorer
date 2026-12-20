@@ -1,15 +1,26 @@
 # This project already serves another app. Inspect only, never import the VM.
-locals {
-  project = "wtwr-project-15"
+variable "project_id" {
+  type        = string
+  description = "Google Cloud project to inspect."
+}
+
+variable "instance_name" {
+  type        = string
+  description = "Existing VM to inspect."
+}
+
+variable "zone" {
+  type        = string
+  description = "Zone of the existing VM."
 }
 
 provider "google" {
-  project = local.project
+  project = var.project_id
 }
 
 data "google_compute_instance" "existing" {
-  name = "wtwr"
-  zone = "us-central1-c"
+  name = var.instance_name
+  zone = var.zone
 
   lifecycle {
     postcondition {
