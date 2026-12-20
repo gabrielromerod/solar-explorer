@@ -19,7 +19,7 @@ For an approved release, run `APPROVED_SHA=<reviewed-full-hash> bash scripts/ver
 1. After repository review, publish the approved branch to GitHub. No cloud keys or GitHub secrets are needed for checks or packaging.
 2. For a private repository, verify the account's [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and a spending limit that blocks paid usage before setting the Actions repository variable `FREE_ACTIONS_CONFIRMED=true`. Leave it unset if paid usage cannot be blocked. Skipped jobs give no test assurance. Standard public runners run automatically.
 3. Run **CI** manually on main. Confirm the **verify** job actually ran and passed before requiring it in branch protection where available. Pull requests and main run Chromium. Manual and nightly runs at 09:17 UTC add Firefox and WebKit. Dependabot checks npm and Actions weekly.
-4. For delivery, manually run CI on main with the exact reviewed 40-character commit in `approved_sha`. Only a matching successful build publishes the one-day archive. Verify its checksum and the run commit before staging it with temporary SSH access. Blank input runs tests only. Build locally with `VITE_DIGITAL_ONLY=true VITE_GOOGLE_MAPS_KEY='' npm run build` for the current free configuration. Set `VITE_GOOGLE_MAPS_KEY` only for a restricted public browser key on main. Without it the build supports the sample and manual fallback. Keep all server settings on the host.
+4. For delivery, manually run CI on main with the exact reviewed 40-character commit in `approved_sha`. Only a matching successful build publishes the one-day archive. Verify its checksum and the run commit before staging it with temporary SSH access. Blank input runs tests only. Approved local releases read the restricted website key from the private repository via the authenticated GitHub CLI. Ordinary checks omit it. Keep `VITE_GOOGLE_MAPS_KEY` restricted to the production website and the Maps JavaScript and Places APIs. Without it the build supports the sample and manual fallback. Keep all server settings on the host.
 5. To rehearse locally, run `npm ci`, `npm run check`, `npm test`, `node --test infra/shutdown.test.mjs`, `npm run build`, `npm run test:e2e` and `bash scripts/package-release.sh` in a clean checkout. Verify with `shasum -a 256 -c solar.sha256`. Unpack into an empty directory and run `npm ci --omit=dev`. Never serve the archive itself.
 6. Infrastructure pull requests run formatting, validation and [mock plans](https://developer.hashicorp.com/terraform/cli/commands/test). These check expected VM attributes and a changed disk. Only a separate authorized [live review](../infra/README.md) can confirm actual resources.
 
@@ -55,11 +55,11 @@ Use new keys and a new secret for production. Don't reuse the ones from developm
 
 ## 2. Google keys and quotas
 
-This proposal uses one Google Cloud project. Keep [separate restricted keys](https://developers.google.com/maps/api-security-best-practices) for browser and server traffic. Both share billing-account allowances.
+Production uses separate browser and server keys in one Google Cloud project. Keep [separate restricted keys](https://developers.google.com/maps/api-security-best-practices) for browser and server traffic. Both share billing-account allowances.
 
 | Key     | Allow only these APIs                    | Allow only these callers                        |
 | ------- | ---------------------------------------- | ----------------------------------------------- |
-| Browser | Maps JavaScript API and Places API (New) | Websites: `https://example.com/*`               |
+| Browser | Maps JavaScript API and Places API (New) | Websites: `https://solarexplorer.top/*`         |
 | Server  | Geocoding API and Solar API              | IP addresses: the server's public IPv4 and IPv6 |
 
 Repeat the [live quota checks](../infra/README.md#verified-project-limits) before deployment.

@@ -32,7 +32,7 @@ Reuse would require a separate Node 24 runtime, restricted service user, loopbac
 | Geocoding v4                |            10,000 |            100 |         3,100 |
 | Solar API Building Insights |            10,000 | 300 (app only) | 9,300 via app |
 
-The read-only check verifies [Service Usage metrics](https://cloud.google.com/service-usage/docs/reference/rest/v1beta1/services.consumerQuotaMetrics/list). Building Insights has only a five-per-minute project limit. The server reserves each attempt in MongoDB, including retries. Other callers could bypass this daily cap. Keep deployment blocked until this risk is resolved.
+The read-only check verifies [Service Usage metrics](https://cloud.google.com/service-usage/docs/reference/rest/v1beta1/services.consumerQuotaMetrics/list). Building Insights has only a five-per-minute project limit. The server reserves each attempt in MongoDB, including retries. Other callers could bypass this daily cap. The production server key is restricted to the VM IP and the Geocoding and Solar APIs. Review total monthly usage including development and any other projects on the billing account.
 
 ## Other spending
 

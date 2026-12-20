@@ -14,7 +14,13 @@ npm audit --audit-level=high
 npm run check
 npm test
 node --test infra/shutdown.test.mjs
-VITE_DIGITAL_ONLY=true VITE_GOOGLE_MAPS_KEY='' npm run build
+# Ordinary verification needs no credentials. Approved packages must include Maps.
+browser_key=''
+if [[ ${APPROVED_SHA:-} == "$sha" ]]; then
+  browser_key=$(gh variable get VITE_GOOGLE_MAPS_KEY --repo gabrielromerod/solar-explorer)
+  test -n "$browser_key"
+fi
+VITE_DIGITAL_ONLY=true VITE_GOOGLE_MAPS_KEY="$browser_key" npm run build
 npm run test:e2e -- --project=chromium
 bash scripts/package-release.sh
 if [[ ${APPROVED_SHA:-} == "$sha" ]]; then
