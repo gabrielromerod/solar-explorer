@@ -11,6 +11,10 @@
 
 The active Terraform configuration reads the existing host and disk. It never installs this service. Do not apply the dedicated-host configuration or enable the project-wide billing cutoff.
 
+## Release verification
+
+[Delivery and recovery](../../docs/launch.md#3-https-proxy) cover the live hostname. On December 20, the deployed Maps build passed [production QA](../../docs/showcase/README.md#release-evidence). Both Solar services were active with zero automatic restarts at the final check. A Solar restart can briefly return HTTP 502. Check readiness before routing testers to the site.
+
 ## Resource isolation
 
 The [Solar service](solar-explorer.service) starts its own Node 24 binary as a temporary unprivileged user. It binds to loopback port 3000. Keep WTWR on 3001 and retain its PM2 runtime. Do not install a global Node version, run the old startup script or change WTWR's scheduling policy.
@@ -62,7 +66,7 @@ fi
   sudo ln -s "$PREVIOUS_RELEASE" "rollback-$$"
   sudo mv -Tf "rollback-$$" current
   sudo systemctl start solar-explorer.service
-  curl --retry 10 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:3000/api/health || {
+  curl --retry 30 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:3000/api/health || {
     sudo systemctl stop solar-explorer.service
     exit 1
   }

@@ -1,6 +1,6 @@
 # Solar Explorer host review
 
-**Wait for the domain before deployment.** See the [shared service and rollback procedure](shared/README.md). The active [Terraform data sources](https://developer.hashicorp.com/terraform/language/data-sources) inspect the existing VM and six services. No managed resources, startup script, billing cutoff or deployment identity are active. The plan adds $0 in infrastructure. Existing [IPv4](https://cloud.google.com/vpc/network-pricing#ipaddress) and traffic charges continue independently.
+**[Solar Explorer](https://solarexplorer.top) is live on the shared VM.** See the [shared service and rollback procedure](shared/README.md). The active [Terraform data sources](https://developer.hashicorp.com/terraform/language/data-sources) inspect the existing VM and six services. No managed resources, startup script, billing cutoff or deployment identity are active. The plan adds $0 in infrastructure. Existing [IPv4](https://cloud.google.com/vpc/network-pricing#ipaddress) and traffic charges continue independently.
 
 From this folder with Google Cloud CLI and [Terraform credentials](https://cloud.google.com/docs/terraform/authentication), run:
 
@@ -19,7 +19,7 @@ On December 17, 2026 the existing Iowa e2-micro ran Ubuntu 24.04, Nginx on 80 an
 
 Do not run the dedicated-host bootstrap on this VM. It would compete with Nginx and rewrite the database configuration. The old files in `dedicated/` are inactive design references. The project-wide shutdown function would also stop the existing site. [Google budgets cannot guarantee a hard spending limit](https://cloud.google.com/billing/docs/how-to/disable-billing-with-notifications).
 
-Reuse would require a separate Node 24 runtime, restricted service user, loopback port 3000 and an independent Nginx hostname. Verify MongoDB authentication and an isolated database user without reconfiguring the current service. Test peak memory, backup growth, rollback and both sites on a local replica before considering a release. A second always-on VM would exceed the [shared free compute allowance](https://cloud.google.com/free/docs/free-cloud-features).
+Solar uses its own Node 24 runtime, restricted service user, loopback port 3000 and nginx hostname. A separate authenticated MongoDB service uses a private network namespace and Unix socket. WTWR retains its existing services. Test peak memory, backup growth, rollback and both sites on a local replica before increasing traffic. A second always-on VM would exceed the [shared free compute allowance](https://cloud.google.com/free/docs/free-cloud-features).
 
 ## Verified project limits
 

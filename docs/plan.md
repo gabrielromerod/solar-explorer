@@ -1,8 +1,6 @@
-# Solar Explorer: audit and definitive plan
+# Original product plan and decisions
 
-**Status, December 16, 2026:** approved with changes. The changes are included below. Product answers are recorded in section 3.
-
-Section 2 records the original audit. Today Meta’s `muse-ember-1.1` reads photos and scans. See [input retention and training](architecture/api-integration.md).
+> **Historical record, December 2026.** The audit, backlog and draft documentation below describe different stages of development. Use the [documentation index](README.md) for current behavior, the [live walkthrough](showcase/README.md) for verified results and the [launch guide](launch.md) for operations. The production site accepts digital SCE PDFs only. The shared guest limit is five new starts per minute.
 
 ## 1. Executive summary
 

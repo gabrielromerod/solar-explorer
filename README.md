@@ -1,8 +1,10 @@
 # Solar Explorer
 
-Why is the electric bill still high when the roof has solar panels? Solar Explorer helps Southern California Edison (SCE) customers see **when they buy power**, what their exports earn and which changes might lower next month's bill.
+[**Open Solar Explorer**](https://solarexplorer.top) · [30-second demo](docs/showcase/solar-explorer.mp4) · [Sample PDF](samples/sce-sample-bill.pdf) · [Documentation](docs/README.md)
 
-[Watch the 30-second walkthrough](docs/showcase/solar-explorer.mp4) · [Read the sample bill](samples/sce-sample-bill.pdf) · [Run locally](#run-it-locally)
+**Why am I still paying for electricity when I have solar panels?** Your Southern California Edison (SCE) bill shows what crossed the meter. It leaves out the solar electricity you used at home. Solar Explorer combines the bill with a roof model and your evening routine to explain the difference.
+
+Start with **Try a sample bill** for a walkthrough without an account. For your own report, choose one digital SCE PDF under 1 MB with up to 10 pages. Photos and scanned bills are unavailable on the live site.
 
 ![The sample report estimates $5–$7 in monthly savings from shifting four weekly dryer loads outside 4–9 pm.](docs/showcase/today.png)
 
@@ -19,7 +21,24 @@ Choose **Try a sample bill**, accept the [illustrated roof](docs/showcase/roof.p
 
 The example uses one household's anonymized bill and a modeled roof. The timing and savings estimates depend on the answers, rate plan and season.
 
-[User flow](docs/design/user-flows.md) · [Design](DESIGN.md) · [API setup](docs/architecture/api-integration.md) · [Contracts](docs/architecture/contracts.md)
+## From a bill to a decision
+
+```mermaid
+flowchart TD
+  A["1 · Digital SCE bill"] --> B["2 · Confirm your home"]
+  B -->|Solar| C["Check the roof and panel estimate"]
+  B -->|No panels| D["Describe evening use"]
+  C --> D
+  D --> E["3 · Compare costs and options"]
+  F["Riverside sample"] -->|Illustrated roof| D
+  E -->|Personal reports only| H["Save monthly history"]
+```
+
+- **Bill.** Review grid purchases, export credits and time-of-use prices. Rejected digital files use no analysis allowance.
+- **Roof.** Move the satellite map to the right building. Google outlines panel arrays. The app estimates a count from area and lets you correct it before modeling upgrades.
+- **Report.** Compare moving laundry or EV charging with adding panels or a battery. The [calculation sequence](docs/architecture/system.md#how-the-roof-estimate-works) explains where the estimates come from.
+
+Guests can revisit one bill. Use a passwordless email link to keep multiple homes and compare months. [See all paths and recovery options](docs/design/user-flows.md).
 
 ## Run it locally
 
@@ -33,36 +52,15 @@ npm run dev:api
 
 In a second terminal, run `npm run dev` and open the address Vite prints. `/api/health` should return `{"status":"ok"}`.
 
-PDF bills work without any keys. The map, address search, roof detection, photo reading, and email need the keys in [API setup](docs/architecture/api-integration.md). Without email keys, development uses a test account.
+The illustrated sample needs no external keys. For a production-style upload screen set `VITE_DIGITAL_ONLY=true` in `.env.local`. Development can optionally use a separate photo reader. Follow [API setup](docs/architecture/api-integration.md) for restricted Google keys, PVWatts and email. Localhost offers a test account when email is unconfigured.
 
 ## Architecture
 
-React and TypeScript run in the browser. Express on Node.js 24 uses the same Zod contracts as the client. Better Auth manages sessions. MongoDB stores saved homes and monthly reports.
+React and TypeScript read the PDF in the browser with PDF.js. Express receives structured bill fields. Both sides validate shared Zod contracts. Better Auth handles sign-in, Resend delivers links and a separate authenticated MongoDB instance stores homes and history.
 
-[The live site](https://solarexplorer.top) supports digital SCE PDFs, sample reports, manual panel counts and email sign-in. Production uses Google Maps and Solar for roof checks. Meta scan reading stays disabled.
+[System diagrams](docs/architecture/system.md) · [Contracts](docs/architecture/contracts.md) · [Design](DESIGN.md) · [Release checks and live QA](docs/showcase/README.md)
 
-```mermaid
-flowchart LR
-  B["React · PDF.js"] -->|HTTPS| N
-  B -->|Address search and map| G["Google Maps and Places"]
-  subgraph VM["Shared VM"]
-    N["nginx · Solar hostname"] --> A["Express · Better Auth"]
-    A --> M[(MongoDB)]
-  end
-  A --> S["Google Geocoding and Solar"]
-  A --> P["PVWatts"]
-  A -->|Photos and scans| T["Meta"]
-  A -->|Sign-in links| R["Resend"]
-```
-
-## How it works
-
-1. The browser reads a PDF bill. The server sends photos and scanned PDFs to Meta’s [`muse-ember-1.1`](https://dev.meta.ai/docs/models). Solar Explorer does not store bill files. Meta [excludes Standard inputs from training](https://dev.meta.ai/legal/commitments) and [retains them as needed](https://dev.meta.ai/legal/terms-of-service) for operations, legal obligations and safety reviews. Section 4.4 gives no fixed number of days.
-2. Google finds the home and outlines its panels. The user confirms the count.
-3. PVWatts estimates solar production.
-4. Fixed rules in `shared/insights/` turn those values into advice, using the prices in `shared/rates/`. Each number shows its source.
-
-Guests can analyze one bill. An account keeps several homes and their bill history.
+Advice comes from [deterministic rules](shared/insights/) using [SCE tariff data](shared/rates/). PVWatts models typical weather. The app does not measure actual generation, read live meter data or save the uploaded file.
 
 ## Commands
 
@@ -82,11 +80,9 @@ Tests create and remove their own MongoDB database. Set `TEST_MONGODB_URI` to us
 
 ## Release checks
 
-[CI](.github/workflows/ci.yml) tests changes against MongoDB 8 and Chromium. Scheduled runs add Firefox and WebKit. Passing main builds produce a checksummed archive for review. [Infrastructure checks](.github/workflows/infra.yml) use a mock Google provider. Hosted jobs are gated while the repository is private. See [Actions setup](docs/launch.md#github-actions) for activation and storage controls.
+The [local gate](scripts/verify-main.sh) checks the proposed main commit in a clean archive. [GitHub Actions](.github/workflows/ci.yml) runs when the private repository has included compute available. A skipped or blocked job gives no test result. Only a reviewed commit can produce a retained delivery archive. Activation is manual.
 
-## Deployment
-
-Follow the [launch guide](docs/launch.md) for settings, Google quotas, HTTPS, backups, price checks, and rollback.
+[Deployment and quotas](docs/launch.md) · [Shared host and rollback](infra/shared/README.md) · [Read-only Terraform checks](infra/README.md)
 
 ## Sample home
 

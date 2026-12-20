@@ -56,8 +56,14 @@ Infer the public DTO from the shared schema. Use `z.input<typeof mapper>` and
 `z.output<typeof mapper>` for the mapper's input and output types when needed.
 Use a [codec](https://zod.dev/codecs) only for reversible conversions.
 
+## Bill and roof boundaries
+
+The [analysis endpoint](../../server/analysis.ts) validates the issuer and bill shape before claiming a guest analysis. The [digital reader](../../src/bill/read.ts) rejects non-SCE PDFs before sending a request. Keep both checks. The [retry regression](../../e2e/pdf-history.spec.mjs) covers three rejected PDFs followed by a valid one.
+
+[Roof results](../../shared/contracts/roof.ts) distinguish detected arrays, no arrays, a mismatched building and missing coverage. The server maps geometry to an estimate. The client asks for confirmation before saving a count. Never put polygons in the [saved home](../../shared/contracts/home.ts).
+
 ## One error contract
 
 Every endpoint fails with `ApiError`: a stable `code`, a plain-English
 `message`, and `retryable`. Throw `AppError` in a route and let the error
-middleware respond. Don't add failure schemas per feature.
+middleware respond. When supplied, `retryAfter` is a duration in seconds. A guest who needs an account and a busy network need different recovery actions. Don't add failure schemas per feature.
