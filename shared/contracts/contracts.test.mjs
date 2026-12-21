@@ -163,3 +163,13 @@ test('An analysis works with only a bill, and insights show their sources', () =
     { text: 'Advice' },
   ])
 })
+
+test('Billing periods include both endpoints and last at most 100 days', () => {
+  const period = { ...bill, startsOn: '2026-01-01', endsOn: '2026-04-10' }
+  for (const endsOn of ['2026-01-01', '2026-01-02', '2026-04-10'])
+    billReading.parse({ ...period, endsOn })
+  refuses(billReading, period, [
+    { endsOn: '2025-12-31' },
+    { endsOn: '2026-04-11' },
+  ])
+})

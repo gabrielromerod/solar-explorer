@@ -57,6 +57,15 @@ export const otherAmount = z.strictObject({
   amount: dollars.optional(),
 })
 
+/** ISO dates are UTC midnights. SCE includes both days on the bill. */
+export const daysIn = ({
+  startsOn,
+  endsOn,
+}: {
+  startsOn: string
+  endsOn: string
+}) => (Date.parse(endsOn) - Date.parse(startsOn)) / 86_400_000 + 1
+
 /**
  * What one SCE bill says. Only the issuer and the dates are always there. A
  * value that can't be read, or doesn't add up, is left out and never guessed.
@@ -103,8 +112,8 @@ export const billReading = z
     history: z.array(z.strictObject({ month, net: netKwh })).max(36),
   })
   .refine(
-    ({ startsOn, endsOn }) => {
-      const days = (Date.parse(endsOn) - Date.parse(startsOn)) / 86400000
+    (bill) => {
+      const days = daysIn(bill)
       return days > 0 && days <= 100
     },
     { path: ['endsOn'], message: 'A billing period lasts 1 to 100 days.' },

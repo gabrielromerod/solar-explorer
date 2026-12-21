@@ -12,7 +12,7 @@ import {
   timePrices,
   type TimePlan,
 } from '../rates/sce.ts'
-import type { SolarVersion } from '../contracts/bill.ts'
+import { daysIn, type SolarVersion } from '../contracts/bill.ts'
 import { dayKind, seasonOf, type DayKind } from './prices.ts'
 
 const dayLength = 24 * 60 * 60 * 1000
@@ -20,9 +20,7 @@ const dayLength = 24 * 60 * 60 * 1000
 export const monthDays = 365 / 12
 export const seasons = ['summer', 'winter'] as const
 
-/** SCE counts the first and the last day of a billing period. */
-export const daysIn = ({ startsOn, endsOn }: BillReading) =>
-  Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / dayLength) + 1
+export { daysIn }
 
 export function daysByKind(bill: BillReading): Record<DayKind, number> {
   const days = { weekday: 0, weekend: 0, winter: 0 }

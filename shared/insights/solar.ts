@@ -1,8 +1,7 @@
-import type { BillReading } from '../contracts/bill.ts'
+import { daysIn, type BillReading } from '../contracts/bill.ts'
 import type { Note } from '../contracts/analysis.ts'
 import type { Production, RoofPlane } from '../contracts/production.ts'
 import { panel, planning } from '../rates/assumptions.ts'
-import { daysIn } from './home.ts'
 
 /** The roof to estimate for when Google has no model of it. */
 export const assumedPlanes: RoofPlane[] = [{ ...planning.usualRoof, share: 1 }]
@@ -69,11 +68,18 @@ export function billOutput(
   panels: number,
   { monthly }: Production,
 ) {
-  const start = Date.parse(bill.startsOn)
+  const cursor = new Date(bill.startsOn)
+  let remaining = daysIn(bill)
   let total = 0
-  for (let day = 0; day < daysIn(bill); day++) {
-    const month = new Date(start + day * 24 * 60 * 60 * 1000).getUTCMonth()
-    total += monthly[month]! / daysOfMonth[month]!
+  while (remaining > 0) {
+    const month = cursor.getUTCMonth()
+    const first = cursor.getUTCDate()
+    cursor.setUTCMonth(month + 1, 0)
+    const length = cursor.getUTCDate()
+    const covered = Math.min(remaining, length - first + 1)
+    total += monthly[month]! * (covered / length)
+    remaining -= covered
+    cursor.setUTCDate(length + 1)
   }
   return total * kilowattsOf(panels)
 }
