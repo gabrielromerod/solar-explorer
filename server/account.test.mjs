@@ -33,7 +33,25 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
     assert.equal(options.headers.Authorization, 'Bearer mock')
     assert.equal(email.from, 'test@example.com')
     assert.deepEqual(email.to, ['reader@example.com'])
-    link = new URL(email.text.split(' ').at(-1))
+    link = new URL(
+      email.text.split('\n').find((line) => line.startsWith(origin + '/')),
+    )
+    for (const body of [email.text, email.html]) {
+      assert.match(body, /Sent by the Solar Explorer app/)
+      assert.ok(body.includes(origin))
+    }
+    assert.ok(email.text.endsWith(origin))
+    assert.ok(email.html.includes(`href="${origin}"`))
+    assert.ok(email.html.includes(`>${new URL(origin).host}</a>`))
+    assert.equal(email.attachments.length, 2)
+    for (const image of email.attachments) {
+      assert.ok(email.html.includes(`src="cid:${image.content_id}"`))
+      assert.equal(image.content_type, 'image/png')
+      assert.equal(
+        Buffer.from(image.content, 'base64').subarray(1, 4).toString(),
+        'PNG',
+      )
+    }
     assert.equal(email.subject, 'Sign in to Solar Explorer')
     assert.equal(link.origin, origin)
     assert.ok(
