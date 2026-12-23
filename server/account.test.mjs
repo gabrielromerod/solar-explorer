@@ -41,6 +41,10 @@ test('Email sign-in verifies a single-use link and creates a private profile wit
       assert.ok(body.includes(origin))
     }
     assert.ok(email.text.endsWith(origin))
+    assert.doesNotMatch(
+      email.text.replace(/\s+/g, ' ').slice(0, 200),
+      /https?:/,
+    )
     assert.ok(email.html.includes(`href="${origin}"`))
     assert.ok(email.html.includes(`>${new URL(origin).host}</a>`))
     assert.equal(email.attachments.length, 2)

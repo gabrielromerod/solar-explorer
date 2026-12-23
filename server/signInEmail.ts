@@ -32,7 +32,7 @@ export function signInEmail(url: string) {
   return {
     subject,
     attachments,
-    text: `${subject}\n\n${instructions} ${expiry}\n\n${url}\n\n${safety}\n\n${signature}\n${appOrigin}`,
+    text: `${subject}\n\n${instructions} ${expiry}\n\n${safety}\n\n${url}\n\n${signature}\n${appOrigin}`,
     html: `<!doctype html>
 <html lang="en">
 <head>
