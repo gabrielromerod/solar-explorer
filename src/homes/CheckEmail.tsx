@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import type { Account } from '../../shared/contracts/account'
 import { signInMinutes } from '../../shared/routes'
+import { userMessage } from '../api'
 import Icon from '../ui/Icon'
 import Screen from '../ui/Screen'
 import { session } from './session'
@@ -81,7 +82,7 @@ export default function CheckEmail({
       await task()
       done?.()
     } catch (error) {
-      setProblem((error as Error).message)
+      setProblem(userMessage(error))
     } finally {
       setBusy(false)
     }

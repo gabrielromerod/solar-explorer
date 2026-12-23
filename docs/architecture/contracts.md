@@ -29,7 +29,7 @@ business types separate from transport data.
 | Express → React       | Validate the mapped response before sending it. In the client, check the HTTP status and parse the JSON with the matching shared schema before rendering.          |
 
 The browser uses one client for every request. It checks the status, parses
-the body with the shared schema, and turns failures into `ApiFailure`, which
+the body with the shared schema, and turns failures into `AppError`, which
 carries the fields of `ApiError`.
 
 ```ts
@@ -64,6 +64,23 @@ The [analysis endpoint](../../server/analysis.ts) validates the issuer and bill 
 
 ## One error contract
 
-Every endpoint fails with `ApiError`: a stable `code`, a plain-English
+Application endpoints return `ApiError`: a stable `code`, a plain-English
 `message`, and `retryable`. Throw `AppError` in a route and let the error
 middleware respond. When supplied, `retryAfter` is a duration in seconds. A guest who needs an account and a busy network need different recovery actions. Don't add failure schemas per feature.
+
+The [shared error class](../../shared/contracts/error.ts) reads its retry policy
+from the failure code. Use `parseRequest` for ordinary input on both sides of
+HTTP. Keep specific handling for an unsupported utility or a missing home.
+Use `.parse()` for internal results so an invalid server response cannot be
+reported as bad user input. Map provider data inside the provider client's
+error handler.
+
+The [Express handler](../../server/errors.ts) sends only the validated public
+fields. Logs include the method, route template, status, code and a validation
+flag. Keep raw URLs, error stacks, request bodies and provider responses out
+of these logs. Only pass user-facing text as a message.
+
+Better Auth and reverse proxies can return other formats. The [browser client](../../src/api.ts)
+checks the HTTP status against the error code before displaying a message.
+Cancellation preserves the caller's abort reason. Queries with a rate limit or
+an explicit retry delay do not retry automatically.

@@ -228,3 +228,13 @@ test('No imagery is an answer, and provider errors stay on the server', async (t
     return true
   })
 })
+
+test('A malformed mapped address is a provider failure', async (t) => {
+  const { client } = clientFor(
+    t,
+    Response.json({ results: [{ ...place, placeId: '' }] }),
+  )
+  await assert.rejects(client.locate(place.formattedAddress), {
+    code: 'service_unavailable',
+  })
+})

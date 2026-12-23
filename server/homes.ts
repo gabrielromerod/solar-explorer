@@ -22,7 +22,7 @@ import {
   type SavedHome,
 } from '../shared/contracts/home.ts'
 import type { RequestHandler } from 'express'
-import { AppError } from './errors.ts'
+import { AppError, parseRequest } from '../shared/contracts/error.ts'
 
 export type HomeRow = Omit<SavedHome, 'id'> & {
   _id: string
@@ -203,9 +203,8 @@ export function homesRouter(homes: Homes, requireAccount: RequestHandler) {
     })
     .put(async (req, res) => {
       const id = idOf(req.params)
-      const input = homeUpdate.safeParse(req.body)
-      if (!input.success) throw new AppError('invalid_request')
-      res.json(await homes.save(res.locals.owner, id, input.data))
+      const input = parseRequest(homeUpdate, req.body)
+      res.json(await homes.save(res.locals.owner, id, input))
     })
     .delete(async (req, res) => {
       await homes.remove(res.locals.owner, idOf(req.params))
@@ -215,10 +214,9 @@ export function homesRouter(homes: Homes, requireAccount: RequestHandler) {
     .route(homeBillPath)
     .put(async (req, res) => {
       const { id, month } = billOf(req.params)
-      const bill = billReading.safeParse(req.body)
-      if (!bill.success || billMonth(bill.data) !== month)
-        throw new AppError('invalid_request')
-      res.json(await homes.saveBill(res.locals.owner, id, bill.data))
+      const bill = parseRequest(billReading, req.body)
+      if (billMonth(bill) !== month) throw new AppError('invalid_request')
+      res.json(await homes.saveBill(res.locals.owner, id, bill))
     })
     .delete(async (req, res) => {
       const { id, month } = billOf(req.params)

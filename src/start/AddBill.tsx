@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { sampleHome, samplePath } from '../../shared/contracts/sample'
-import { analysis, analysisPath } from '../../shared/contracts/analysis'
-import { failures } from '../../shared/contracts/error'
+import {
+  analysis,
+  analysisPath,
+  analysisRequest,
+} from '../../shared/contracts/analysis'
+import { parseRequest } from '../../shared/contracts/error'
 import { timePrices } from '../../shared/rates/sce'
 import { routes } from '../../shared/routes'
-import { api, ApiFailure } from '../api'
+import { api, AppError, userMessage } from '../api'
 import { billDates } from '../bill/describe'
-import { BillProblem } from '../bill/problem'
 import { digitalOnly, readBill } from '../bill/read'
 import { reduceDraft } from '../draft/draft'
 import { nextStep } from '../draft/steps'
@@ -64,7 +67,7 @@ function BillPicker() {
       const bill = await readBill(files, controller.signal)
       // The server decides whether this visitor can analyze another bill.
       await api.request(analysisPath, analysis, {
-        body: { bill, earlierBills: [] },
+        body: parseRequest(analysisRequest, { bill, earlierBills: [] }),
         signal: controller.signal,
       })
       const home = account && (await addToSavedHome(bill, controller.signal))
@@ -76,14 +79,8 @@ function BillPicker() {
       void navigate(stepRoute[nextStep(reduceDraft(draft, action))])
     } catch (error) {
       if (controller.signal.aborted) return
-      setProblem(
-        error instanceof BillProblem || error instanceof ApiFailure
-          ? error.message
-          : failures.unexpected.message,
-      )
-      setNeedsAccount(
-        error instanceof ApiFailure && error.code === 'guest_limit',
-      )
+      setProblem(userMessage(error))
+      setNeedsAccount(error instanceof AppError && error.code === 'guest_limit')
       setBusy(false)
     }
   }

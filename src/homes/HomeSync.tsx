@@ -6,7 +6,7 @@ import {
   useEffectEvent,
   type ReactNode,
 } from 'react'
-import { ApiFailure } from '../api'
+import { AppError, userMessage } from '../api'
 import { nextStep } from '../draft/steps'
 import { useDraft } from '../draft/useDraft'
 import { homesKey, readHome, saveDraftHome } from './savedHomes'
@@ -38,7 +38,7 @@ export function HomeSync({ children }: { children: ReactNode }) {
       void refresh()
     },
     onError: (error, sent) => {
-      if (!(error instanceof ApiFailure)) return
+      if (!(error instanceof AppError)) return
       if (error.code === 'signed_out') setAccount(null)
       // The home was deleted, or it belongs to another account.
       if (error.code === 'not_found' && sent.saved) {
@@ -69,7 +69,7 @@ export function HomeSync({ children }: { children: ReactNode }) {
 
   const conflict =
     failed &&
-    save.error instanceof ApiFailure &&
+    save.error instanceof AppError &&
     save.error.code === 'changed_elsewhere'
   const sync: Sync | null = !finished
     ? null
@@ -81,7 +81,7 @@ export function HomeSync({ children }: { children: ReactNode }) {
             : failed
               ? 'failed'
               : 'saving',
-        problem: failed ? save.error.message : undefined,
+        problem: failed ? userMessage(save.error) : undefined,
         fix: () => {
           if (conflict) reload.mutate(draft.homeId)
           else save.reset()

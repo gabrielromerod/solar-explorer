@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Suspense, useEffect, useRef } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { routes } from '../shared/routes'
-import { ApiFailure } from './api'
+import { retryQuery } from './api'
 import { DraftProvider } from './draft/DraftProvider'
 import { canOpen, nextStep, type Step } from './draft/steps'
 import { useDraft } from './draft/useDraft'
@@ -128,8 +128,7 @@ function Pages() {
 const queries = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (count, error) =>
-        count < 2 && error instanceof ApiFailure && error.retryable,
+      retry: retryQuery,
     },
   },
 })

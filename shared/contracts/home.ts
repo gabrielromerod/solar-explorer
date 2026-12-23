@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { billReading, month, solarVersion } from './bill.ts'
+import { billMonth, billReading, month, solarVersion } from './bill.ts'
 
 export const addressPath = '/api/address'
 export const homesPath = '/api/homes'
@@ -115,8 +115,10 @@ export const savedHome = homeUpdate.extend({
     .max(maxBills)
     .refine(
       (bills) =>
-        bills.every((bill, i) => !i || bill.endsOn > bills[i - 1]!.endsOn),
-      'Bills go from oldest to newest.',
+        bills.every(
+          (bill, i) => !i || billMonth(bill) > billMonth(bills[i - 1]!),
+        ),
+      'Keep one bill per month, oldest first.',
     ),
 })
 export type SavedHome = z.infer<typeof savedHome>

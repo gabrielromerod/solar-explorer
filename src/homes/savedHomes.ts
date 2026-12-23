@@ -1,18 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { generatePath } from 'react-router'
-import { billMonth, type BillReading } from '../../shared/contracts/bill'
-import { failures } from '../../shared/contracts/error'
+import {
+  billMonth,
+  billReading,
+  type BillReading,
+} from '../../shared/contracts/bill'
+import { parseRequest } from '../../shared/contracts/error'
 import {
   homeBillPath,
   homeList,
   isGoogleEstimate,
   homePath,
+  homeUpdate,
   homesPath,
   savedHome,
   type HomeUpdate,
   type SavedHome,
 } from '../../shared/contracts/home'
-import { api, ApiFailure } from '../api'
+import { api, AppError } from '../api'
 import type { Draft } from '../draft/draft'
 import { samePlace } from './samePlace'
 import { useSession } from './useSession'
@@ -32,14 +37,14 @@ export function useHomes(enabled = true) {
 const putHome = (id: string, body: HomeUpdate) =>
   api.request(generatePath(homePath, { id }), savedHome, {
     method: 'PUT',
-    body,
+    body: parseRequest(homeUpdate, body),
   })
 
 const putBill = (id: string, bill: BillReading) =>
   api.request(
     generatePath(homeBillPath, { id, month: billMonth(bill) }),
     savedHome,
-    { method: 'PUT', body: bill },
+    { method: 'PUT', body: parseRequest(billReading, bill) },
   )
 
 /** Adds a bill to the saved home it belongs to, if there is one. */
@@ -92,14 +97,14 @@ async function saveOnce(draft: Draft, bill: BillReading, address: string) {
 /** Saves a finished draft and its bill to the signed-in account. */
 export async function saveDraftHome(draft: Draft): Promise<SavedHome> {
   const { bill, address } = draft
-  if (!bill || !address) throw Error(failures.unexpected.message)
+  if (!bill || !address) throw new AppError('unexpected')
   for (let attempt = 1; ; attempt++)
     try {
       return await saveOnce(draft, bill, address)
     } catch (error) {
       // Two tabs can sign in together. The second one finds the first's home.
       const raced =
-        error instanceof ApiFailure && error.code === 'changed_elsewhere'
+        error instanceof AppError && error.code === 'changed_elsewhere'
       if (!raced || draft.saved || attempt === 3) throw error
     }
 }

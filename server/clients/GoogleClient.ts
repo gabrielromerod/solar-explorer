@@ -214,7 +214,23 @@ export class GoogleClient {
         encodeURIComponent(address),
     )
     url.searchParams.set('regionCode', 'US')
-    const { results } = await this.#get('address', url, geocodeAnswer, [
+    const location = geocodeAnswer
+      .transform(({ results }) => {
+        const home = results.find(
+          (place) =>
+            place.postalAddress?.regionCode === 'US' &&
+            place.postalAddress.administrativeArea === 'CA' &&
+            isHome(place, address),
+        )
+        if (!home) return undefined
+        return {
+          address: home.formattedAddress.replace(/, USA$/, ''),
+          placeId: home.placeId,
+          center: home.location,
+        }
+      })
+      .pipe(homeLocation.optional())
+    const home = await this.#get('address', url, location, [
       'results.placeId',
       'results.location',
       'results.granularity',
@@ -222,22 +238,12 @@ export class GoogleClient {
       'results.types',
       'results.postalAddress',
     ])
-    const home = results.find(
-      (place) =>
-        place.postalAddress?.regionCode === 'US' &&
-        place.postalAddress.administrativeArea === 'CA' &&
-        isHome(place, address),
-    )
     if (!home)
       throw new AppError('not_found', {
         message:
           'We couldn’t find that home. Check the street number and the city.',
       })
-    return homeLocation.parse({
-      address: home.formattedAddress.replace(/, USA$/, ''),
-      placeId: home.placeId,
-      center: home.location,
-    })
+    return home
   }
 
   /** Looks for installed panels, and the shape of the roof, at a point. */

@@ -8,7 +8,7 @@ import {
   testPath,
 } from '../../shared/contracts/account'
 import { authPaths, routes, signInMinutes } from '../../shared/routes'
-import { api, ApiFailure } from '../api'
+import { api, AppError, userMessage } from '../api'
 import { billDates } from '../bill/describe'
 import { nextStep } from '../draft/steps'
 import { stepRoute } from '../start/useStep'
@@ -36,15 +36,17 @@ async function sendLink(email: string) {
       body: { email, callbackURL: routes.signedIn },
     })
   } catch (error) {
-    const code = error instanceof ApiFailure && error.code
-    throw Error(
-      code === 'too_many_requests'
-        ? 'That’s a lot of links. Wait a minute and try again.'
-        : code === 'service_unavailable'
-          ? 'We couldn’t send the link. Check your connection and try again.'
-          : 'We couldn’t send the link. Try again in a few minutes.',
-      { cause: error },
-    )
+    const code = error instanceof AppError ? error.code : 'unexpected'
+    throw new AppError(code, {
+      message:
+        code === 'too_many_requests'
+          ? 'That’s a lot of links. Wait a minute and try again.'
+          : code === 'service_unavailable'
+            ? 'We couldn’t send the link. Check your connection and try again.'
+            : 'We couldn’t send the link. Try again in a few minutes.',
+      cause: error,
+      retryAfter: error instanceof AppError ? error.retryAfter : undefined,
+    })
   }
 }
 
@@ -80,7 +82,10 @@ export default function SignIn() {
           local
             ? async () => {
                 const active = await signInLocally().catch(() => null)
-                if (!active) throw Error('The test account didn’t open.')
+                if (!active)
+                  throw new AppError('unexpected', {
+                    message: 'The test account didn’t open.',
+                  })
                 setAccount(active)
               }
             : undefined
@@ -99,7 +104,7 @@ export default function SignIn() {
       if (!local) await sendLink(email)
       setSent(true)
     } catch (error) {
-      setProblem((error as Error).message)
+      setProblem(userMessage(error))
     } finally {
       setBusy(false)
     }

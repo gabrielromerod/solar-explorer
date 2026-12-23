@@ -2,16 +2,19 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import {
   addressPath,
+  addressRequest,
   addressResult,
   type Position,
 } from '../../shared/contracts/home'
 import {
   production,
   productionPath,
+  productionRequest,
   type RoofPlane,
 } from '../../shared/contracts/production'
-import { roofPath, roofResult } from '../../shared/contracts/roof'
+import { roofPath, roofRequest, roofResult } from '../../shared/contracts/roof'
 import { assumedPlanes } from '../../shared/insights/solar'
+import { parseRequest } from '../../shared/contracts/error'
 import { api } from '../api'
 import type { Draft } from '../draft/draft'
 import { useDraft } from '../draft/useDraft'
@@ -28,7 +31,10 @@ export function useHomeCenter({ address, placeId, center }: Draft) {
     ...kept,
     queryKey: ['address', address],
     queryFn: ({ signal }) =>
-      api.request(addressPath, addressResult, { body: { address }, signal }),
+      api.request(addressPath, addressResult, {
+        body: parseRequest(addressRequest, { address }),
+        signal,
+      }),
     enabled: center === null && placeId !== null,
   })
   return {
@@ -47,7 +53,10 @@ export function useRoof(center: Position | null, enabled = true) {
     ...kept,
     queryKey: ['roof', center],
     queryFn: ({ signal }) =>
-      api.request(roofPath, roofResult, { body: { center }, signal }),
+      api.request(roofPath, roofResult, {
+        body: parseRequest(roofRequest, { center }),
+        signal,
+      }),
     enabled: enabled && center !== null,
   })
   const { data } = check
@@ -73,7 +82,11 @@ export const useProduction = (
     queryKey: ['production', center, planes],
     queryFn: ({ signal }) =>
       api.request(productionPath, production, {
-        body: { center, kilowatts: 1, planes: planes ?? assumedPlanes },
+        body: parseRequest(productionRequest, {
+          center,
+          kilowatts: 1,
+          planes: planes ?? assumedPlanes,
+        }),
         signal,
       }),
     enabled: enabled && center !== null,

@@ -1,3 +1,4 @@
+import { userMessage } from '../api'
 import {
   lazy,
   Suspense,
@@ -177,7 +178,10 @@ export default function Roof() {
       </Screen>
     )
 
-  const { title, intro } = explain(roof, check.error?.message)
+  const { title, intro } = explain(
+    roof,
+    check.error ? userMessage(check.error) : undefined,
+  )
   const estimate = roof?.status === 'found' ? roof.estimatedCount : null
   const { panelEstimate } = draft
   const count = panelEstimate?.count || estimate

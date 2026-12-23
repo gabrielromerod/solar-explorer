@@ -70,14 +70,53 @@ export const failures = {
 
 export type ErrorCode = keyof typeof failures
 
-export const apiError = z.strictObject({
-  code: z.enum(Object.keys(failures) as [ErrorCode, ...ErrorCode[]]),
-  message: z.string().min(1),
-  retryable: z.boolean(),
-  /** Seconds until a limit resets. */
-  retryAfter: z.int().positive().optional(),
-})
+export const apiError = z
+  .strictObject({
+    code: z.enum(Object.keys(failures) as [ErrorCode, ...ErrorCode[]]),
+    message: z.string().trim().min(1),
+    retryable: z.boolean(),
+    /** Seconds until a limit resets. */
+    retryAfter: z.int().positive().optional(),
+  })
+  .refine(({ code, retryable }) => retryable === failures[code].retryable, {
+    path: ['retryable'],
+  })
 export type ApiError = z.infer<typeof apiError>
+
+type ErrorDetails = ErrorOptions & {
+  /** Only user-facing text belongs here. Keep technical details in cause. */
+  message?: string
+  retryAfter?: ApiError['retryAfter']
+}
+
+/** Shared by Express and the browser. Only the public fields cross HTTP. */
+export class AppError extends Error implements ApiError {
+  readonly code: ErrorCode
+  readonly retryAfter?: number
+
+  constructor(code: ErrorCode, options: ErrorDetails = {}) {
+    super(options.message ?? failures[code].message, options)
+    this.name = 'AppError'
+    this.code = code
+    this.retryAfter = options.retryAfter
+  }
+
+  get retryable() {
+    return failures[this.code].retryable
+  }
+
+  toResponse(): ApiError {
+    const { code, message, retryable, retryAfter } = this
+    return apiError.parse({ code, message, retryable, retryAfter })
+  }
+}
+
+/** Only request validation failures are client errors. */
+export function parseRequest<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value)
+  if (!result.success) throw new AppError('invalid_request')
+  return result.data
+}
 
 /** Says when a limit resets, such as "Try again in 3 hours." */
 export function limitMessage(seconds: number) {

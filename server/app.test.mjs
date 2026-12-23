@@ -72,6 +72,21 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
     [422, 'not_sce_bill'],
   )
 
+  assert.deepEqual(
+    await failure(
+      '/api/analysis',
+      post({ origin }, JSON.stringify({ bill: {} })),
+    ),
+    [400, 'invalid_request'],
+  )
+  assert.deepEqual(
+    await failure(
+      '/api/address',
+      post({ origin }, JSON.stringify({ address: 'a'.repeat(5000) })),
+    ),
+    [400, 'invalid_request'],
+  )
+
   const logged = t.mock.method(console, 'error', () => {})
   const sent = {}
   const response = {
@@ -88,5 +103,16 @@ test('Every API failure has one shape and never shows its cause', async (t) => {
   assert.equal(sent.code, 'unexpected')
   assert.doesNotMatch(JSON.stringify(sent), /sk-123/)
   assert.equal(logged.mock.callCount(), 1)
+  assert.doesNotMatch(JSON.stringify(logged.mock.calls[0].arguments), /sk-123/)
+  sendError(
+    { status: 403, detail: 'provider-only' },
+    { method: 'POST', path: '/private-value' },
+    response,
+  )
+  assert.equal(response.code, 500)
+  assert.doesNotMatch(
+    JSON.stringify(logged.mock.calls[1].arguments),
+    /private-value|provider-only/,
+  )
   assert.equal(new AppError('guest_limit').code, 'guest_limit')
 })

@@ -3,12 +3,13 @@ import { parseBill } from '../../shared/bill/parseBill.ts'
 import {
   billPhotoPath,
   photoReadResponse,
+  photoReadRequest,
   type BillReading,
 } from '../../shared/contracts/bill.ts'
 import { api } from '../api'
 import { inspectBill } from './billFiles'
 import { pageImages, photoImage } from './photos'
-import { BillProblem } from './problem'
+import { AppError, parseRequest } from '../../shared/contracts/error.ts'
 
 export const digitalOnly = import.meta.env?.VITE_DIGITAL_ONLY === 'true'
 const digitalHelp =
@@ -16,7 +17,10 @@ const digitalHelp =
 
 /** Sends photos or scanned pages to our server to be read. */
 const readImages = (images: string[], signal: AbortSignal) =>
-  api.request(billPhotoPath, photoReadResponse, { body: { images }, signal })
+  api.request(billPhotoPath, photoReadResponse, {
+    body: parseRequest(photoReadRequest, { images }),
+    signal,
+  })
 
 /** Reads a PDF on this device. Only a scan, which has no text, is sent. */
 async function readPdf(file: File, signal: AbortSignal) {
@@ -35,12 +39,13 @@ async function readPdf(file: File, signal: AbortSignal) {
     const text = pages.join(' ')
     const check = identifyBill(text)
     if (check === 'unreadable' && digitalOnly)
-      throw new BillProblem(digitalHelp)
+      throw new AppError('unreadable_bill', { message: digitalHelp })
     if (check === 'unreadable')
       return await readImages(await pageImages(pdf, signal), signal)
-    if (check !== 'sce') throw new BillProblem(billProblems[check])
+    if (check !== 'sce')
+      throw new AppError('not_sce_bill', { message: billProblems[check] })
     const bill = parseBill(text)
-    if (!bill) throw new BillProblem(billProblems.unreadable)
+    if (!bill) throw new AppError('unreadable_bill')
     return bill
   } finally {
     signal.removeEventListener('abort', stop)
@@ -54,23 +59,31 @@ export async function readBill(
   signal: AbortSignal,
 ): Promise<BillReading> {
   if (digitalOnly && files.length > 1)
-    throw new BillProblem('Choose one PDF at a time.')
+    throw new AppError('invalid_request', {
+      message: 'Choose one PDF at a time.',
+    })
   if (digitalOnly && files[0]?.type !== 'application/pdf')
-    throw new BillProblem(digitalHelp)
+    throw new AppError('unreadable_bill', { message: digitalHelp })
   const checked = []
   for (const file of files.slice(0, 11)) {
     const result = await inspectBill(file)
-    if (typeof result === 'string') throw new BillProblem(result)
+    if (typeof result === 'string')
+      throw new AppError('invalid_request', { message: result })
     checked.push(result)
   }
   signal.throwIfAborted()
   const [first] = checked
-  if (!first) throw new BillProblem('Choose your bill to continue.')
+  if (!first)
+    throw new AppError('invalid_request', {
+      message: 'Choose your bill to continue.',
+    })
   if (
     checked.length > 10 ||
     (checked.length > 1 && checked.some((f) => f.pages))
   )
-    throw new BillProblem('Choose one PDF, or up to 10 photos of one bill.')
+    throw new AppError('invalid_request', {
+      message: 'Choose one PDF, or up to 10 photos of one bill.',
+    })
   if (first.pages) return readPdf(first.file, signal)
   const images: string[] = []
   for (const { file } of checked) {

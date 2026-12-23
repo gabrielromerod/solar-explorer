@@ -1,39 +1,26 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
-import {
-  apiError,
-  failures,
-  type ErrorCode,
-} from '../shared/contracts/error.ts'
+import { z } from 'zod'
+import { AppError, failures } from '../shared/contracts/error.ts'
 
-type Details = {
-  message?: string
-  /** Seconds until a limit resets. */
-  retryAfter?: number
-  /** What really went wrong. It goes to the log and never to the browser. */
-  cause?: unknown
-}
+export { AppError }
 
-/** A failure the person can be told about. */
-export class AppError extends Error {
-  code: ErrorCode
-  retryAfter?: number
+// Body-parser errors include a type. An upstream HTTP status alone is ambiguous.
+const requestError = z.object({
+  type: z.enum([
+    'entity.parse.failed',
+    'entity.too.large',
+    'charset.unsupported',
+    'encoding.unsupported',
+    'request.aborted',
+    'request.size.invalid',
+  ]),
+  status: z.int().min(400).max(499),
+})
 
-  constructor(code: ErrorCode, { message, retryAfter, cause }: Details = {}) {
-    super(message ?? failures[code].message, { cause })
-    this.code = code
-    this.retryAfter = retryAfter
-  }
-}
-
-/** Turns anything thrown into an AppError without keeping its message. */
 function asAppError(error: unknown) {
   if (error instanceof AppError) return error
-  // Express gives unreadable, oversized and malformed requests a 4xx status.
-  const status = (error as { status?: unknown } | null)?.status
   return new AppError(
-    typeof status === 'number' && status >= 400 && status < 500
-      ? 'invalid_request'
-      : 'unexpected',
+    requestError.safeParse(error).success ? 'invalid_request' : 'unexpected',
     { cause: error },
   )
 }
@@ -43,27 +30,20 @@ export const unknownPath: RequestHandler = () => {
 }
 
 export const sendError: ErrorRequestHandler = (error, req, res, next) => {
-  const failure = asAppError(error)
-  const { status, retryable } = failures[failure.code]
-  if (status >= 500) {
-    // Request bodies hold bills, so only the cause is logged.
-    const { cause } = failure
-    console.error(
-      `${req.method} ${req.path}: ${failure.code}`,
-      cause instanceof Error ? cause.stack : (cause ?? failure.message),
-    )
-  }
   if (res.headersSent) return next(error)
+  const failure = asAppError(error)
+  const { status } = failures[failure.code]
+  if (status >= 500) {
+    // Paths, provider messages, stacks and Zod issues can contain private data.
+    const route = req.route?.path
+    console.error({
+      method: req.method,
+      route: typeof route === 'string' ? route : 'unmatched',
+      code: failure.code,
+      status,
+      validation: failure.cause instanceof z.ZodError,
+    })
+  }
   if (failure.retryAfter) res.set('Retry-After', String(failure.retryAfter))
-  res
-    .status(status)
-    .set('Cache-Control', 'no-store')
-    .json(
-      apiError.parse({
-        code: failure.code,
-        message: failure.message,
-        retryable,
-        retryAfter: failure.retryAfter,
-      }),
-    )
+  res.status(status).set('Cache-Control', 'no-store').json(failure.toResponse())
 }

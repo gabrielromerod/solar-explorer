@@ -1,3 +1,4 @@
+import { userMessage } from '../api'
 import { generatePath, Link, useNavigate, useParams } from 'react-router'
 import type { SavedHome } from '../../shared/contracts/home'
 import { eveningShare } from '../../shared/insights/bill'
@@ -58,7 +59,10 @@ export function Homes() {
   const { data: homes, error, refetch } = useHomes()
   if (!homes)
     return (
-      <LoadingHomes problem={error?.message} retry={() => void refetch()} />
+      <LoadingHomes
+        problem={error ? userMessage(error) : undefined}
+        retry={() => void refetch()}
+      />
     )
   // A home that isn't finished exists only in this browser.
   const unsaved =
@@ -127,7 +131,10 @@ export function HomeDetail() {
   const { data: homes, error, refetch } = useHomes()
   if (!homes)
     return (
-      <LoadingHomes problem={error?.message} retry={() => void refetch()} />
+      <LoadingHomes
+        problem={error ? userMessage(error) : undefined}
+        retry={() => void refetch()}
+      />
     )
   const home = homes.find((each) => each.id === id)
   if (!home)

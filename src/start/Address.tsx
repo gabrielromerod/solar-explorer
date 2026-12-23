@@ -1,7 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { addressPath, addressResult } from '../../shared/contracts/home'
-import { api } from '../api'
+import {
+  addressPath,
+  addressRequest,
+  addressResult,
+} from '../../shared/contracts/home'
+import { parseRequest } from '../../shared/contracts/error'
+import { api, userMessage } from '../api'
 import { samePlace } from '../homes/samePlace'
 import { mapsKey } from '../maps/key'
 import AddressField from '../maps/AddressField'
@@ -31,7 +36,9 @@ export default function Address() {
 
   const lookup = useMutation({
     mutationFn: (text: string) =>
-      api.request(addressPath, addressResult, { body: { address: text } }),
+      api.request(addressPath, addressResult, {
+        body: parseRequest(addressRequest, { address: text }),
+      }),
   })
   const { data: found, error } = lookup
   // A bill from SCE is better proof than the map, so only a typed one is checked.
@@ -106,7 +113,7 @@ export default function Address() {
               : ''}
         </p>
         <p role="alert" className="problem">
-          {error?.message}
+          {error && userMessage(error)}
           {outside &&
             (onBill
               ? 'SCE may not serve this address. Check it, or use the one on your bill.'

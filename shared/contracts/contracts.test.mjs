@@ -108,6 +108,7 @@ test('Homes keep one bill for each month, oldest first', () => {
     { revision: 0 },
     { bills: [later, bill] },
     { bills: [bill, bill] },
+    { bills: [{ ...bill, endsOn: '2026-07-14' }, bill] },
   ])
 })
 

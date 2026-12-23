@@ -1,6 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { failures } from '../../shared/contracts/error.ts'
-import { BillProblem } from './problem'
+import { AppError } from '../../shared/contracts/error.ts'
 
 const longestSide = 2000
 const maxBytes = 2000000
@@ -28,8 +27,7 @@ async function toJpeg(
     const photo = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', 0.78),
     )
-    if (!photo || photo.size > maxBytes)
-      throw new BillProblem(failures.unreadable_bill.message)
+    if (!photo || photo.size > maxBytes) throw new AppError('unreadable_bill')
     return await encode(photo)
   } finally {
     // Safari keeps the memory of a canvas until it is resized.
@@ -42,7 +40,7 @@ const scaleFor = (width: number, height: number) =>
 
 export async function photoImage(file: File) {
   const image = await createImageBitmap(file).catch(() => {
-    throw new BillProblem(failures.unreadable_bill.message)
+    throw new AppError('unreadable_bill')
   })
   try {
     const scale = Math.min(1, scaleFor(image.width, image.height))

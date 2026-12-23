@@ -1,3 +1,4 @@
+import { userMessage } from '../api'
 import { useMemo } from 'react'
 import type { BillReading } from '../../shared/contracts/bill'
 import { analyze } from '../../shared/insights/analyze'
@@ -59,7 +60,7 @@ export function useReport() {
     insights,
     /** Why there is no solar estimate, if there isn't one. */
     waiting: finding || check.isFetching || solar.isFetching,
-    problem: solar.error?.message,
+    problem: solar.error ? userMessage(solar.error) : undefined,
     retry: () => void solar.refetch(),
     find: (id: (typeof insights)[number]['id']) =>
       insights.find((each) => each.id === id),
