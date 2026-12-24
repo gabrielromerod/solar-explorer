@@ -1,0 +1,40 @@
+[Unit]
+Description=Solar Explorer private MongoDB
+StartLimitIntervalSec=300
+StartLimitBurst=2
+
+[Service]
+Type=exec
+User=solar-db
+Group=solar-db
+PrivateNetwork=yes
+RuntimeDirectory=solar-db
+RuntimeDirectoryMode=0750
+StateDirectory=solar-db
+StateDirectoryMode=0700
+ExecStart=/usr/bin/mongod --auth --dbpath /var/lib/solar-db --bind_ip 127.0.0.1 --port 27018 --unixSocketPrefix /run/solar-db --filePermissions 0770 --wiredTigerCacheSizeGB 0.25 --setParameter diagnosticDataCollectionEnabled=false
+CPUWeight=10
+CPUQuota=10%
+Nice=15
+IOWeight=10
+MemoryHigh=164M
+MemoryMax=192M
+MemorySwapMax=0
+OOMScoreAdjust=600
+Restart=on-failure
+RestartSec=30
+TasksMax=128
+TimeoutStopSec=60
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0007
+
+[Install]
+WantedBy=multi-user.target

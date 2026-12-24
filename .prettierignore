@@ -1,0 +1,7 @@
+package-lock.json
+server/serviceArea.json
+.agents/skills/modern-web-guidance/
+
+test-results/
+playwright-report/
+dist-server/

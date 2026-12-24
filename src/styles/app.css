@@ -1,0 +1,1711 @@
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+html {
+  accent-color: var(--orange);
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 var(--font);
+}
+body,
+h1,
+h2,
+p,
+ul,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+h1:focus {
+  outline: none;
+}
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Frame */
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+/* The header and the house stay put. Only what is inside the frame scrolls. */
+.frame {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+.studio,
+.plain {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 1.5rem 7rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio {
+    scroll-behavior: smooth;
+  }
+}
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.5rem;
+  border-radius: var(--corner);
+  background: var(--orange);
+  padding: 0.375rem 0.75rem;
+  color: var(--stage);
+  font-size: var(--note);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.price strong {
+  font-weight: 800;
+}
+.site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: var(--stage);
+  color: var(--on-stage);
+  padding: 0.25rem var(--gutter);
+}
+.site a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  font-weight: 500;
+  text-decoration: none;
+}
+.site a:hover {
+  text-decoration: underline;
+}
+.site :focus-visible,
+.stage :focus-visible {
+  outline-color: var(--on-stage);
+}
+.site .brand {
+  gap: 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand svg {
+  width: 2rem;
+  height: 2rem;
+}
+.brand rect {
+  fill: var(--orange);
+}
+.brand path {
+  fill: none;
+  stroke: var(--on-stage);
+  stroke-width: 2.5;
+}
+.brand path:last-child {
+  fill: var(--on-stage);
+  stroke: none;
+}
+.studio,
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+.panel {
+  flex: 1 0 auto;
+}
+.plain .panel {
+  max-width: 44rem;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+/* The house */
+.stage {
+  overflow: clip;
+  background: var(--stage);
+  color: var(--on-stage);
+}
+.view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.view::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -6rem;
+  background: linear-gradient(
+    112deg,
+    transparent 58%,
+    var(--stage-raised) 58.1%
+  );
+}
+.house {
+  position: relative;
+  width: min(100%, 60rem, 95cqh);
+  margin-inline: auto;
+}
+.house img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.house img + img,
+.house img.arriving {
+  position: relative;
+}
+.house img:has(+ img) {
+  position: absolute;
+  inset: 0;
+}
+
+.waiting {
+  opacity: 0;
+}
+.arriving {
+  animation: arrive 450ms ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arriving {
+    animation-duration: 1ms;
+  }
+}
+.callouts > div {
+  position: absolute;
+  display: flex;
+  flex-direction: column-reverse;
+  border-inline-start: 1.5px solid var(--on-stage-muted);
+  padding-inline-start: 0.5rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.callouts .above {
+  top: 4%;
+  justify-content: flex-end;
+}
+.callouts .below {
+  bottom: 2%;
+  justify-content: flex-start;
+}
+.callouts dd {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.callouts a {
+  display: inline-block;
+  padding-block: 0.125rem;
+  text-decoration-color: var(--on-stage-muted);
+  text-decoration-thickness: 1px;
+}
+.callouts dt {
+  color: var(--on-stage-muted);
+  font-size: 0.8125rem;
+}
+.map {
+  position: relative;
+  height: 100%;
+}
+/* The middle of the map, so the person moves their roof into it. */
+.target {
+  position: absolute;
+  z-index: 1;
+  inset: 50% auto auto 50%;
+  width: min(11rem, 60cqh, 50%);
+  aspect-ratio: 1;
+  border: 3px solid var(--orange);
+  border-radius: var(--corner);
+  box-shadow: 0 0 0 1px var(--stage);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* A store price, for the one number that matters */
+.offer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 1.5rem var(--gutter) 0;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.82;
+}
+.offer .lead {
+  width: min-content;
+  font-size: 1.875rem;
+}
+.offer .number {
+  font-size: 6.5rem;
+  letter-spacing: -0.03em;
+}
+.offer .unit {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 2.75rem;
+}
+.offer .unit span {
+  font-size: 1.875rem;
+}
+.offer .terms {
+  grid-column: 1 / -1;
+  margin-block-start: 0.625rem;
+  font-size: 1rem;
+  font-stretch: 100%;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Panel */
+main {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+  padding: 1.5rem var(--gutter) 1.25rem;
+}
+main.centered {
+  align-content: safe center;
+}
+main form,
+main section {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+main form {
+  gap: 1.25rem;
+}
+main > * {
+  min-width: 0;
+}
+main > [hidden] {
+  display: none;
+}
+h1 {
+  font-size: var(--title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.heading:has(.progress) h1 {
+  font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.75rem);
+}
+.heading:has(.progress) .intro {
+  margin-block-start: 0.375rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+main:has(.progress) {
+  gap: 1.25rem;
+}
+h2,
+legend {
+  font-size: var(--section);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.intro {
+  margin-block-start: 0.625rem;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+.intro strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hint,
+main small {
+  color: var(--muted);
+  font-size: var(--note);
+}
+.problem {
+  border-inline-start: 4px solid var(--error);
+  padding-inline-start: 0.75rem;
+  color: var(--error);
+  font-weight: 600;
+}
+.problem:empty,
+[role='status']:empty {
+  display: none;
+}
+main section ul:not([role]) {
+  padding-inline-start: 1.25rem;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-block-start: 1px solid var(--stage-line);
+  background: var(--stage);
+  padding: 0.5rem var(--gutter) max(0.5rem, env(safe-area-inset-bottom));
+  color: var(--on-stage-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+}
+footer abbr {
+  text-decoration: none;
+}
+footer :focus-visible {
+  outline-color: var(--on-stage);
+}
+
+/* Buttons */
+.actions {
+  display: grid;
+  gap: var(--gap);
+}
+main form .actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: linear-gradient(transparent, var(--page) 0.75rem);
+  margin-block-start: -0.75rem;
+  padding-block: 0.75rem;
+}
+.action,
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: var(--corner);
+  padding: 0.625rem 1.25rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.action {
+  background: var(--orange);
+  color: var(--on-stage);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+.action:is(:hover, :active) {
+  background: var(--orange-pressed);
+}
+.action:disabled {
+  background: var(--orange-pressed);
+  cursor: progress;
+}
+.quiet {
+  background: var(--wash);
+  font-weight: 600;
+}
+.quiet:is(:disabled, [aria-disabled='true']) {
+  color: var(--muted);
+  cursor: default;
+}
+.quiet:hover {
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.link {
+  min-height: 1.5rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.file {
+  position: relative;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Progress */
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  background: var(--line);
+}
+progress::-webkit-progress-bar {
+  background: none;
+}
+progress::-webkit-progress-value {
+  background: var(--orange);
+}
+progress::-moz-progress-bar {
+  background: var(--orange);
+}
+.progress {
+  margin-block-end: 1rem;
+}
+.progress label {
+  display: block;
+  margin-block-end: 0.5rem;
+  color: var(--muted);
+  font-size: var(--note);
+  font-weight: 600;
+}
+.reading {
+  display: grid;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+.reading progress:indeterminate {
+  background: linear-gradient(
+      90deg,
+      var(--line) 30%,
+      var(--orange) 50%,
+      var(--line) 70%
+    )
+    0 / 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading progress:indeterminate {
+    animation: reading 1.4s linear infinite;
+  }
+  @keyframes reading {
+    from {
+      background-position-x: 200%;
+    }
+  }
+}
+
+/* Questions */
+fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+legend {
+  margin-block-end: 0.625rem;
+  padding: 0;
+}
+legend + .hint {
+  margin-block: -0.5rem 0.625rem;
+}
+.choices + .hint {
+  margin-block-start: 0.5rem;
+}
+main fieldset legend {
+  font-size: 1.0625rem;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.choice {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: var(--target);
+  border-radius: var(--corner);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  padding: 0.5rem 0.75rem;
+}
+.choice:hover {
+  background: var(--wash);
+}
+.choice:has(:checked) {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice label {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.choice .icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0 var(--corner);
+  background: var(--orange);
+  padding: 2px;
+  color: var(--stage);
+  stroke-width: 3.5;
+  visibility: hidden;
+}
+.choice:has(:checked) .icon {
+  visibility: visible;
+}
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+.field label {
+  font-weight: 600;
+}
+.amount {
+  width: 6rem;
+  text-align: center;
+}
+.field input,
+.amount {
+  min-height: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--wash);
+  padding: 0.5rem 1rem;
+  font-size: max(1rem, 1em);
+}
+.field input {
+  width: 100%;
+  min-height: 3.25rem;
+}
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.field input:user-invalid {
+  border: 2px solid var(--error);
+}
+
+.suggesting {
+  position: relative;
+}
+.suggestions {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.25rem);
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--page);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow);
+}
+.suggestions ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+.suggestions li {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0.5rem 1rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.suggestions li:is(:hover, [aria-selected='true']) {
+  background: var(--wash);
+}
+.suggestions li[aria-selected='true'] {
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+/* Google asks for its name wherever its addresses appear without a map. */
+.suggestions p {
+  border-block-start: 1px solid var(--line);
+  padding: 0.375rem 1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+fieldset.inline {
+  display: flow-root;
+}
+.inline legend {
+  float: left;
+  width: 55%;
+  margin: 0;
+  padding: 0.625rem 0.5rem 0.625rem 0;
+}
+.inline .choices {
+  margin-inline-start: 55%;
+}
+
+/* Settings: an icon, a name and a control */
+.setting {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3.5rem;
+  border-block-end: 1px solid var(--line);
+}
+.setting label {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.switch {
+  appearance: none;
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  margin: 0;
+  border: 2px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--page);
+  cursor: pointer;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: 1.375rem;
+  border-radius: 50%;
+  background: var(--edge);
+  transition: translate 150ms;
+}
+.switch:checked {
+  border-color: var(--orange);
+  background: var(--orange);
+}
+.switch:checked::before {
+  background: var(--stage);
+  translate: 1.25rem;
+}
+.stepper {
+  display: flex;
+  border-radius: var(--corner);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.stepper button {
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.stepper button:hover {
+  background: var(--wash);
+}
+.stepper button[aria-disabled='true'] {
+  color: var(--edge);
+  cursor: default;
+}
+.stepper input {
+  appearance: textfield;
+  width: 3rem;
+  border: 0;
+  background: none;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* Menu rows */
+.menu,
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu li > * {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.25rem;
+  padding-block: 0.625rem;
+  text-decoration: none;
+}
+.menu li > * > span:not(.hidden) {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.menu strong {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.menu small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.menu a:hover strong {
+  text-decoration: underline;
+}
+.menu .icon:last-child {
+  width: 1.125rem;
+  color: var(--muted);
+}
+.rows li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-block-end: 1px solid var(--line);
+  padding-block: 0.875rem;
+}
+.rows b {
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Answers around the house */
+.beside {
+  position: relative;
+  display: block;
+  padding-inline: 1.5rem;
+}
+.beside li > * {
+  min-height: 3.5rem;
+  padding-block: 0.375rem;
+}
+.beside :is(small, .icon:last-child) {
+  color: var(--on-stage-muted);
+  font-size: var(--note);
+}
+
+/* Report charts */
+.bars {
+  display: grid;
+  gap: 1rem;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.375rem 1rem;
+  font-weight: 600;
+}
+.bars svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--gap);
+  background: var(--line);
+  border-radius: var(--corner);
+}
+/* Charts scale with the page, and so does their text */
+.plot {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+:is(.plot, .day) text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+:is(.plot, .day) .strong {
+  font-weight: 700;
+}
+:is(.plot, .day) .quietly {
+  fill: var(--muted);
+}
+.plot .line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.plot .axis {
+  stroke: var(--edge);
+}
+.bars .zero {
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+main section:has(> .small) {
+  gap: 0.5rem;
+}
+.small {
+  max-width: 30rem;
+}
+.small figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: 1.3;
+}
+.split svg {
+  display: block;
+  width: 100%;
+  height: 2rem;
+}
+.split dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 0.5rem;
+}
+.split dl > div {
+  border-inline-start: 4px solid var(--steel);
+  padding-inline-start: 0.5rem;
+  line-height: 1.3;
+}
+.split dl > .sun {
+  border-color: var(--solar);
+}
+.split dd {
+  font-weight: 700;
+}
+
+/* A day at home. The slider covers the chart, so any part of it can be dragged. */
+.moment {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  line-height: 1.35;
+}
+.moment output {
+  min-width: 4.75rem;
+  font-size: 1.5rem;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.day {
+  position: relative;
+  max-width: 30rem;
+}
+.day svg {
+  display: block;
+  width: 100%;
+}
+:is(.plot, .day) .guide {
+  fill: none;
+  stroke: var(--edge);
+  stroke-dasharray: 2 3;
+}
+.day input {
+  appearance: none;
+  position: absolute;
+  inset: 0 -0.75rem;
+  width: calc(100% + 1.5rem);
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.day input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.day input::-moz-range-track {
+  height: 100%;
+  background: none;
+}
+.day input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 100%;
+  border: 0;
+  background:
+    radial-gradient(
+        circle,
+        var(--page) 0 0.25rem,
+        var(--ink) 0.3125rem 0.625rem,
+        transparent 0.6875rem
+      )
+      50% 0 / 1.5rem 1.5rem no-repeat,
+    linear-gradient(var(--ink) 0 0) 50% 1rem / 2px 100% no-repeat;
+}
+.day input::-moz-range-thumb {
+  width: 1.5rem;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(
+        circle,
+        var(--page) 0 0.25rem,
+        var(--ink) 0.3125rem 0.625rem,
+        transparent 0.6875rem
+      )
+      50% 0 / 1.5rem 1.5rem no-repeat,
+    linear-gradient(var(--ink) 0 0) 50% 1rem / 2px 100% no-repeat;
+}
+.dates {
+  display: flex;
+  gap: var(--gap);
+}
+.dates .switcher {
+  flex: 1;
+}
+.dates > input {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--wash);
+  padding: 0.25rem 0.5rem;
+}
+dialog table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  font-size: var(--note);
+}
+dialog :is(td, th) {
+  padding-inline-end: 0.25rem;
+}
+dialog th:first-child {
+  width: 34%;
+}
+dialog form {
+  margin-block-start: var(--gap);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+caption {
+  padding-block-end: 0.5rem;
+  color: var(--muted);
+  font-size: var(--note);
+  text-align: start;
+}
+th,
+td {
+  border-block-end: 1px solid var(--line);
+  padding: 0.75rem 0.75rem 0.75rem 0;
+  text-align: start;
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+}
+thead th {
+  border-block-end: 2px solid var(--ink);
+}
+
+/* The parts of a tab that take turns */
+.switcher {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: var(--corner);
+  background: var(--wash);
+  padding: 0.25rem;
+}
+.switcher button {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.switcher button[aria-pressed='true'] {
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* Things to do, with a price tag for what each one saves */
+.savings {
+  padding: 0;
+  list-style: none;
+}
+.savings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-block-end: 1px solid var(--line);
+  padding-block: 0.625rem;
+  line-height: 1.35;
+}
+.savings strong {
+  display: block;
+  font-weight: 600;
+}
+.savings .link {
+  font-size: var(--note);
+  font-weight: 500;
+}
+.tag {
+  border-radius: var(--corner);
+  background: var(--orange);
+  padding: 0.25rem 0.5rem;
+  color: var(--stage);
+  font-size: 1.25rem;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1.1;
+}
+h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+dialog ul {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.25rem;
+}
+dialog li + li {
+  margin-block-start: 0.375rem;
+}
+dialog .hint {
+  margin-block: 0.75rem 0;
+}
+
+/* Upgrades */
+.compare {
+  table-layout: fixed;
+  line-height: 1.3;
+}
+.compare thead th:first-child {
+  width: 4.25rem;
+}
+.compare caption {
+  padding-block-end: 0;
+}
+.compare :is(th, td) {
+  padding-block: 0.5rem;
+}
+.compare td {
+  font-weight: 600;
+}
+.payoff {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-block-end: 0.375rem;
+  background: var(--wash);
+  overflow: visible;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.quote {
+  grid-template-columns: 1fr auto;
+}
+.quote .amount {
+  min-height: var(--target);
+  margin-inline-start: 0.25rem;
+  padding-inline: 0.5rem;
+}
+main section > .link {
+  justify-self: start;
+}
+/* What a result rests on, and the link to its math */
+.basis {
+  color: var(--muted);
+  font-size: var(--note);
+  line-height: 1.4;
+}
+.basis > .link {
+  color: var(--ink);
+}
+.basis > span {
+  margin-inline-end: 0.5rem;
+}
+.quote small {
+  display: block;
+  font-weight: 400;
+}
+
+/* Summary views: a floating bar on phones, tabs beside the house */
+.views {
+  position: sticky;
+  z-index: 2;
+  bottom: 0.5rem;
+  order: 1;
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 0.5rem;
+  border: 1px solid var(--stage-line);
+  border-radius: 1.25rem;
+  background: var(--stage);
+  padding: 0.25rem 0.375rem;
+  color: var(--on-stage);
+}
+.views a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  min-width: min(4.75rem, 18.5vw);
+  min-height: 3rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.views a[aria-current='page'] {
+  background: var(--stage-selected);
+  font-weight: 700;
+}
+.views a[aria-current='page'] .icon {
+  color: var(--orange);
+}
+.views :focus-visible {
+  outline-color: var(--on-stage);
+  outline-offset: -3px;
+}
+
+dialog {
+  width: min(100% - 2.5rem, 26rem);
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--page);
+  padding: 1.5rem;
+  color: var(--ink);
+}
+dialog p {
+  margin-block: 0.75rem 1.25rem;
+}
+dialog::backdrop {
+  background: var(--shade);
+}
+
+@media (width < 60rem) {
+  .roomy {
+    display: none;
+  }
+  /* The house gives up its space to the questions, so both fit */
+  .stage {
+    flex: 1000 1 0;
+    min-height: 0;
+    max-height: 46%;
+    container-type: size;
+  }
+  .panel {
+    flex: 1 0 auto;
+  }
+  .view {
+    height: 100%;
+  }
+  .house {
+    width: min(100cqw, calc(100cqh / 0.7));
+  }
+  .stage:has(.offer) {
+    min-height: 15rem;
+    max-height: 62%;
+  }
+  .view:has(.offer) .house {
+    width: min(100cqw, calc((100cqh - 8rem) / 0.7));
+  }
+  main {
+    gap: 1.25rem;
+    padding-block: 1.125rem 0.75rem;
+  }
+  h1 {
+    font-size: 1.625rem;
+  }
+  .heading .intro {
+    margin-block-start: 0.25rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .heading:has(.progress) h1 {
+    font-size: 1.375rem;
+  }
+
+  /* Reports get the whole screen. The house has its own tab. */
+  .studio:has(.views) .stage {
+    display: none;
+  }
+  .studio:has(.yourHome[aria-current]) .stage {
+    display: block;
+    flex: 1000 0 auto;
+    max-height: none;
+    container-type: normal;
+  }
+  .studio:has(.views) .view {
+    justify-content: space-between;
+    padding-block: 0.5rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 60cqh);
+  }
+  .studio:has(.views) main {
+    gap: 1rem;
+  }
+  .studio:has(.views) section {
+    gap: 0.625rem;
+  }
+  .studio:has(.views) main .actions {
+    display: none;
+  }
+}
+@media (width < 60rem) {
+  .studio:has(.views) .save:not(:has([role='alert'])) {
+    display: none;
+  }
+  .studio:has(.yourHome[aria-current]) .save {
+    display: block;
+  }
+}
+@media (width < 30rem) {
+  main {
+    gap: 0.875rem;
+    padding-block: 0.875rem 0.5rem;
+  }
+  main form,
+  main:has(.progress) {
+    gap: 0.75rem;
+  }
+  h2 {
+    font-size: 1.0625rem;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block-end: 0.5rem;
+    white-space: nowrap;
+  }
+  .progress label {
+    margin: 0;
+  }
+  main form .actions {
+    margin-block-start: -0.5rem;
+    padding-block: 0.5rem 0.25rem;
+  }
+  .choice {
+    padding: 0.25rem 0.625rem;
+  }
+  .choice label {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+  legend {
+    margin-block-end: 0.375rem;
+  }
+  main fieldset legend {
+    font-size: 1rem;
+  }
+  .setting {
+    gap: 0 0.75rem;
+    min-height: 3.25rem;
+  }
+  .stepper input {
+    width: 2.25rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 52cqh);
+  }
+  .rows li {
+    padding-block: 0.375rem;
+    font-size: 0.9375rem;
+  }
+  .rows b {
+    font-size: 1rem;
+  }
+  .studio:has(.yourHome[aria-current]) .intro {
+    display: none;
+  }
+  .bars {
+    gap: 0.5rem;
+  }
+  .bars > div {
+    gap: 0.125rem 1rem;
+  }
+  th,
+  td {
+    padding-block: 0.375rem;
+  }
+}
+/* Short phones: everything a little smaller, still above 44 px to tap */
+@media (width < 30rem) and (height < 46rem) {
+  html {
+    font-size: 93.75%;
+  }
+  .bars:has(> div:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+  .bars:has(> div:nth-child(4)) > div {
+    grid-template-columns: 1fr;
+  }
+  .bars:has(> div:nth-child(4)) dt {
+    font-size: var(--note);
+  }
+  .studio:has(.pair) .intro {
+    display: none;
+  }
+  main {
+    gap: 0.625rem;
+    padding-block: 0.625rem 0.25rem;
+  }
+  main .pair {
+    gap: 0.5rem;
+  }
+  .pair .setting {
+    min-height: 3rem;
+  }
+  .studio:has(.views) main {
+    gap: 0.75rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 42cqh);
+  }
+  .views a {
+    min-height: 2.75rem;
+  }
+}
+
+@media (width < 30rem) {
+  .site nav span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .site .brand {
+    font-size: 1rem;
+  }
+}
+
+@media (width >= 60rem) {
+  :root {
+    --gutter: 2.25rem;
+  }
+  .tight,
+  .yourHome {
+    display: none !important;
+  }
+  .studio {
+    display: grid;
+    grid-template: max-content / 1fr 31rem;
+  }
+  .view {
+    position: sticky;
+    top: 0;
+    height: 100cqh;
+  }
+  .studio .panel {
+    min-height: 100cqh;
+  }
+  main {
+    padding-block-start: 2rem;
+  }
+  .view:has(.offer) {
+    justify-content: flex-end;
+  }
+  .offer {
+    position: absolute;
+    inset: 2.5rem auto auto 0;
+    padding: 0 var(--gutter);
+  }
+  .offer .lead,
+  .offer .unit span {
+    font-size: 2.5rem;
+  }
+  .offer .number {
+    font-size: 9rem;
+  }
+  .offer .unit {
+    font-size: 3.75rem;
+  }
+  .callouts dd {
+    font-size: 1.5rem;
+  }
+  .callouts dt {
+    font-size: 1rem;
+  }
+  .views {
+    position: sticky;
+    inset: 0 auto auto;
+    order: 0;
+    width: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--wash);
+    padding: 0 1.25rem;
+    color: var(--ink);
+  }
+  .views a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    border-radius: 0;
+    font-size: 0.9375rem;
+  }
+  .views a[aria-current='page'] {
+    background: none;
+    box-shadow: inset 0 -4px var(--orange);
+  }
+  .views a[aria-current='page'] .icon {
+    color: inherit;
+  }
+  .views :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  /* Two columns of questions, so the longest step fits on a laptop */
+  .studio:has(.pair) {
+    grid-template-columns: minmax(0, 1fr) clamp(38rem, 55vw, 46rem);
+  }
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 2rem;
+  }
+  .pair > * {
+    grid-column: 2;
+  }
+  .pair > :first-child {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .pair > .actions {
+    grid-column: 1 / -1;
+  }
+
+  /* The report takes the room. The house and the answers keep to the left. */
+  .studio:has(.views) {
+    grid-template-columns: clamp(20rem, 31vw, 27rem) minmax(0, 1fr);
+  }
+  .studio:has(.views) .view {
+    justify-content: space-between;
+    padding-block: 0.75rem;
+  }
+  .studio:has(.views) .house {
+    width: min(100%, 62cqh);
+  }
+  .studio:has(.views) .callouts dd {
+    font-size: 1.25rem;
+  }
+  .studio:has(.views) .callouts dt {
+    font-size: 0.875rem;
+  }
+  .studio:has(.views) main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    max-width: 72rem;
+  }
+  .studio:has(.views) main > :not(section),
+  main > .wide {
+    grid-column: 1 / -1;
+  }
+  /* The first part stays on the left. The switcher changes the right one. */
+  .studio:has(.views) main:has(> .switcher) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .studio:has(.views) main > .switcher {
+    grid-column: 2;
+    margin-block-end: -0.5rem;
+  }
+  .studio:has(.views) main > .switcher ~ section {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .studio:has(.views) main > .switcher + section {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+  .studio:has(.views) main > .actions {
+    justify-self: start;
+    min-width: 20rem;
+  }
+}
+
+/* High contrast modes drop shadows and backgrounds, so choices need a line */
+@media (forced-colors: active) {
+  .choice {
+    border: 1px solid;
+  }
+  .choice:has(:checked),
+  .switcher [aria-pressed='true'] {
+    outline: 3px solid Highlight;
+  }
+  .views a[aria-current='page'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .day,
+  :is(.bars, .split, .payoff, .plot),
+  .switch {
+    forced-color-adjust: none;
+  }
+  .day {
+    background: var(--page);
+  }
+}
+
+/* A house too small to read is better left out */
+@container (height < 5rem) {
+  .stage .house {
+    display: none;
+  }
+}
+
+/* Short laptop windows */
+@media (width >= 60rem) and (height < 52rem) {
+  main {
+    padding-block: 1.25rem 0.75rem;
+  }
+  .studio:has(.views) main {
+    gap: 1.25rem;
+  }
+  .studio:has(.views) h1 {
+    font-size: 1.75rem;
+  }
+  .rows li {
+    padding-block: 0.5rem;
+  }
+  .studio:has(.views) .bars {
+    gap: 0.75rem;
+  }
+  .studio:has(.views) section {
+    gap: 0.75rem;
+  }
+  th,
+  td {
+    padding-block: 0.5rem;
+  }
+}
+@media (60rem <= width < 80rem) {
+  .studio:has(.views) .callouts dd {
+    font-size: 1rem;
+  }
+}
+
+/* Too short to share, such as a phone on its side or 400% zoom: scroll it all */
+@media (height < 30rem), print {
+  #root,
+  .studio,
+  .plain {
+    height: auto;
+  }
+  .frame {
+    container-type: normal;
+  }
+  .studio,
+  .plain {
+    overflow: visible;
+  }
+  .studio .stage,
+  .studio .view,
+  main form .actions {
+    position: static;
+    height: auto;
+  }
+}
+
+.sampleNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  background: var(--solar);
+  color: var(--stage);
+  font-size: var(--note);
+  font-weight: 600;
+  padding-inline: var(--gap);
+}
+.sampleNotice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+.sampleNotice a:focus-visible {
+  outline-color: var(--stage);
+  outline-offset: -3px;
+}
+.stage.sampleRoof {
+  display: grid;
+  place-items: center;
+}
+.sampleRoof svg {
+  width: min(90%, 40rem);
+  max-height: 100cqh;
+  fill: var(--stage-raised);
+  stroke: var(--steel);
+}
+.sampleRoof .roofTiles {
+  fill: var(--stage-selected);
+  stroke: var(--on-stage-muted);
+}
+.sampleRoof .roofRidge {
+  fill: none;
+  stroke: var(--on-stage-muted);
+}
+.sampleRoof rect {
+  stroke: var(--on-stage);
+}
+.sampleRoof g path {
+  stroke-width: 0.5;
+}

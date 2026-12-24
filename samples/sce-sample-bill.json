@@ -1,0 +1,137 @@
+{
+  "issuer": "SCE",
+  "startsOn": "2026-09-09",
+  "endsOn": "2026-10-07",
+  "dueOn": "2026-11-02",
+  "address": "100 Sample Way, Riverside, CA 92501",
+  "zip": "92501",
+  "plan": "TOU-D-4-9PM",
+  "discounted": false,
+  "community": "SAN JACINTO POWER",
+  "imports": 759,
+  "exports": 479,
+  "net": 280,
+  "periods": [
+    {
+      "season": "summer",
+      "period": "on-peak",
+      "imports": 126,
+      "exports": 23,
+      "net": 103,
+      "delivery": 0.32391,
+      "generation": 0.29397
+    },
+    {
+      "season": "summer",
+      "period": "mid-peak",
+      "imports": 39,
+      "exports": 10,
+      "net": 29,
+      "delivery": 0.32391,
+      "generation": 0.18101
+    },
+    {
+      "season": "summer",
+      "period": "off-peak",
+      "imports": 407,
+      "exports": 345,
+      "net": 62,
+      "delivery": 0.26505,
+      "generation": 0.11827
+    },
+    {
+      "season": "winter",
+      "period": "mid-peak",
+      "imports": 57,
+      "exports": 6,
+      "net": 51,
+      "delivery": 0.30754,
+      "generation": 0.22399
+    },
+    {
+      "season": "winter",
+      "period": "off-peak",
+      "imports": 77,
+      "exports": 0,
+      "net": 77,
+      "delivery": 0.25906,
+      "generation": 0.14462
+    },
+    {
+      "season": "winter",
+      "period": "super-off-peak",
+      "imports": 53,
+      "exports": 95,
+      "net": -42,
+      "delivery": 0.2439,
+      "generation": 0.1253,
+      "netCredits": {
+        "delivery": 10.24,
+        "generation": 5.26
+      }
+    }
+  ],
+  "amountDue": 152.95,
+  "monthCost": 112.76,
+  "otherAmounts": [],
+  "dailyCharge": 0.69207,
+  "baselineCredit": 0.09917928270042195,
+  "surcharge": 0.06387,
+  "nonbypassable": 0.008730536912751679,
+  "solar": true,
+  "program": "nem2",
+  "dailyUse": {
+    "thisYear": 9.66,
+    "lastYear": 13.24
+  },
+  "history": [
+    {
+      "month": "2025-11",
+      "net": -135
+    },
+    {
+      "month": "2025-12",
+      "net": -10
+    },
+    {
+      "month": "2026-01",
+      "net": 225
+    },
+    {
+      "month": "2026-02",
+      "net": -27
+    },
+    {
+      "month": "2026-03",
+      "net": -113
+    },
+    {
+      "month": "2026-04",
+      "net": -28
+    },
+    {
+      "month": "2026-05",
+      "net": -228
+    },
+    {
+      "month": "2026-06",
+      "net": -695
+    },
+    {
+      "month": "2026-07",
+      "net": -24
+    },
+    {
+      "month": "2026-08",
+      "net": 1037
+    },
+    {
+      "month": "2026-09",
+      "net": 923
+    },
+    {
+      "month": "2026-10",
+      "net": 280
+    }
+  ]
+}
