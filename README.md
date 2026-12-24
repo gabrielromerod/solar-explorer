@@ -1,6 +1,6 @@
 # Solar Explorer
 
-[**Open Solar Explorer**](https://solarexplorer.top) · [30-second demo](docs/showcase/solar-explorer.mp4) · [Sample PDF](samples/sce-sample-bill.pdf) · [Documentation](docs/README.md)
+[**Open Solar Explorer**](https://solarexplorer.top) · [Watch the project pitch](https://drive.google.com/file/d/1LOp0JXfDqnbUa0gDkFk7Nl5LxNw3zxBS/view?usp=sharing) · [30-second demo](docs/showcase/solar-explorer.mp4) · [Sample PDF](samples/sce-sample-bill.pdf) · [Documentation](docs/README.md)
 
 **Why am I still paying for electricity when I have solar panels?** Your Southern California Edison (SCE) bill shows what crossed the meter. It leaves out the solar electricity you used at home. Solar Explorer combines the bill with a roof model and your evening routine to explain the difference.
 
