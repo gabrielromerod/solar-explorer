@@ -110,7 +110,8 @@ export class PvwattsClient {
     const rounded = roundRequest(request)
     const id = Object.values(rounded).join(',')
     const saved = await this.#saved.findOne({ _id: id })
-    if (saved) return production.parse(saved.production)
+    if (saved && saved.expiresAt.getTime() > Date.now())
+      return production.parse(saved.production)
     const result = await this.#ask(rounded)
     await this.#saved.updateOne(
       { _id: id },

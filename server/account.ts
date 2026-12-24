@@ -33,6 +33,11 @@ const auth = betterAuth({
   basePath: authBase,
   secret,
   database: adapter,
+  session: { expiresIn: 7 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
+  advanced: {
+    useSecureCookies: production,
+    defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
+  },
   plugins: [
     magicLink({
       storeToken: 'hashed',
@@ -43,6 +48,7 @@ const auth = betterAuth({
           return
         }
         if (!mail) throw new Error('Email delivery is not configured')
+        await limits.reserveEmail()
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           signal: AbortSignal.timeout(10000),

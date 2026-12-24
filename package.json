@@ -17,7 +17,7 @@
     "dev:api": "node --env-file-if-exists=server/.env --watch server/index.ts",
     "start": "node --env-file-if-exists=server/.env dist-server/server/index.js",
     "test": "node --test \"src/**/*.test.mjs\" \"server/**/*.test.mjs\" \"shared/**/*.test.mjs\"",
-    "test:e2e": "npm run typecheck && VITE_GOOGLE_MAPS_KEY=test vite build --outDir dist-e2e && playwright test"
+    "test:e2e": "npm run typecheck && VITE_DIGITAL_ONLY=false VITE_GOOGLE_MAPS_KEY=test vite build --mode test --outDir dist-e2e && playwright test"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",

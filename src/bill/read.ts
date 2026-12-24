@@ -11,7 +11,9 @@ import { inspectBill } from './billFiles'
 import { pageImages, photoImage } from './photos'
 import { AppError, parseRequest } from '../../shared/contracts/error.ts'
 
-export const digitalOnly = import.meta.env?.VITE_DIGITAL_ONLY === 'true'
+export const digitalOnly =
+  import.meta.env?.MODE === 'production' ||
+  import.meta.env?.VITE_DIGITAL_ONLY === 'true'
 const digitalHelp =
   'Choose the original PDF downloaded from SCE. Photos and scans aren’t supported here.'
 

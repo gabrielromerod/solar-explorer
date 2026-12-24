@@ -492,6 +492,13 @@ test('Steps and pages without their data open the right one', async ({
   await audit(page)
   await page.goto('/terms')
   await heading(page, 'Terms and privacy')
+  await expect(
+    page.getByRole('heading', { name: 'Cookies and browser storage' }),
+  ).toBeVisible()
+  await expect(page.getByText(/solar_guest cookie/)).toContainText('400 days')
+  await expect(
+    page.getByRole('link', { name: 'privacy@solarexplorer.top' }),
+  ).toHaveAttribute('href', 'mailto:privacy@solarexplorer.top')
   for (const company of [
     'Meta',
     'Google',

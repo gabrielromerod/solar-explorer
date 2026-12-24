@@ -80,7 +80,7 @@ Tests create and remove their own MongoDB database. Set `TEST_MONGODB_URI` to us
 
 ## Release checks
 
-The [local gate](scripts/verify-main.sh) checks the proposed main commit in a clean archive. [GitHub Actions](.github/workflows/ci.yml) runs when the private repository has included compute available. A skipped or blocked job gives no test result. Only a reviewed commit can produce a retained delivery archive. Activation is manual.
+The [local gate](scripts/verify-main.sh) checks the proposed main commit in a clean archive. [GitHub Actions](.github/workflows/ci.yml) runs on the public repository. A skipped or blocked job gives no test result. Only a reviewed commit can produce a retained delivery archive. Activation is manual.
 
 [Deployment and quotas](docs/launch.md) · [Shared host and rollback](infra/shared/README.md) · [Read-only Terraform checks](infra/README.md)
 
@@ -92,4 +92,4 @@ The [Riverside example](samples/riverside-solar.json) uses [PVWatts V8](https://
 
 ## License
 
-The software is available under the [MIT License](LICENSE). Google data, PVWatts data and SCE tariffs are excluded from the software license. Each provider’s own terms apply.
+The software is available under the [MIT License](LICENSE). Google data, PVWatts data and SCE tariffs are excluded from the software license. Each provider’s own terms apply. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [terms and privacy source](src/Terms.tsx).

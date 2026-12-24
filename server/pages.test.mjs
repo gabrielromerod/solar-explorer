@@ -20,13 +20,17 @@ test('Production reuses the HTML template but generates a new nonce on each requ
     RESEND_API_KEY: 'mock',
     MAIL_FROM: 'test@example.com',
   })
-  const { pages } = await import('./pages.ts')
-  const server = express().use(pages).listen(0, '127.0.0.1')
+  const { pages, securityHeaders } = await import('./pages.ts')
+  const server = express()
+    .use(securityHeaders)
+    .use(pages)
+    .listen(0, '127.0.0.1')
   t.after(() => server.close())
   await once(server, 'listening')
   async function readNonce() {
     const response = await fetch('http://127.0.0.1:' + server.address().port)
     assert.equal(response.status, 200)
+    assert.match(response.headers.get('permissions-policy'), /geolocation=\(\)/)
     assert.equal(response.headers.get('cache-control'), 'no-cache')
     const policy = response.headers.get('content-security-policy')
     const nonce = policy.match(/'nonce-([^']+)'/)[1]

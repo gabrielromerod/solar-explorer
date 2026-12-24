@@ -156,7 +156,8 @@ function BillPicker() {
         {digitalOnly
           ? 'Use a digital PDF under 1 MB, up to 10 pages. Your device reads it.'
           : 'Photos and scanned PDFs are read by Meta. Other PDFs are read on your device.'}{' '}
-        We never store the file.
+        We use extracted details for your report and a guest cookie for free
+        limits. <Link to={routes.terms}>Privacy and cookies</Link>
       </p>
     </Screen>
   )

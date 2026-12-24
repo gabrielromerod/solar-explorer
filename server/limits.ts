@@ -21,7 +21,7 @@ type Allowance = {
 const allowances: Record<Service, Allowance> = {
   photo: { guest: 3, account: 20, app: 300, appWindow: 'day' },
   roof: { guest: 3, account: 10, app: 300, appWindow: 'day' },
-  address: { guest: 5, account: 20, app: 300, appWindow: 'day' },
+  address: { guest: 5, account: 20, app: 100, appWindow: 'day' },
   production: {
     guest: 20,
     guestDaily: true,
@@ -144,6 +144,17 @@ export async function createLimits(
         throw new AppError('service_unavailable', {
           message: unavailable[service],
           cause: `The app's ${service} limit is used up for this ${appWindow}.`,
+        })
+    },
+
+    // Reserve before sending, even if delivery later fails. At most 2,790
+    // attempts in any 31 UTC calendar days across all app processes.
+    async reserveEmail(now = new Date()) {
+      const day = now.toISOString().slice(0, 10)
+      const end = Date.parse(day) + 24 * hour
+      if (!(await take(app, 'app:email:' + day, 90, end)))
+        throw new AppError('service_unavailable', {
+          message: 'Sign-in emails are unavailable today. Try again tomorrow.',
         })
     },
 

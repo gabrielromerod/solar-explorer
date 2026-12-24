@@ -68,6 +68,15 @@ test('Close requests share an answer, which survives a restart', async (t) => {
     const [url, { headers }] = mock.calls[0].arguments
     assert.doesNotMatch(url, /mock-key|33\.5539/)
     assert.equal(headers['X-Api-Key'], 'mock-key')
+    // Expiration applies even before MongoDB runs its cleanup task.
+    await store.db.collection('production_estimates').updateMany(
+      {},
+      {
+        $set: { expiresAt: new Date(0) },
+      },
+    )
+    await client.estimate(request)
+    assert.equal(mock.callCount(), 3)
     // A failure isn't remembered.
     mock.mockImplementation(async () => new Response('', { status: 500 }))
     const other = {

@@ -9,6 +9,8 @@ export const securityHeaders: RequestHandler = (_req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
+    'Permissions-Policy':
+      'camera=(), microphone=(), geolocation=(), payment=()',
     // Google checks the site's address before it accepts the map's key.
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   })

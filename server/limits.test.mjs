@@ -3,7 +3,7 @@ import test from 'node:test'
 import { parseBill } from '../shared/bill/parseBill.ts'
 import { textOf } from '../shared/bill/samples.mjs'
 import { openDatabase } from './database.ts'
-import { createGuests, readGuest } from './guest.ts'
+import { createGuests, guestOf, readGuest } from './guest.ts'
 import { createLimits, windowAt } from './limits.ts'
 import { isolateMongo } from './testDatabase.mjs'
 
@@ -134,6 +134,19 @@ test('Visitors and the whole app have their own limits', async (t) => {
     ])
     assert.deepEqual(last.sort(), ['ok', 'service_unavailable'])
 
+    for (const [key, used, reserve] of [
+      ['address', 99, () => limits.reserve('address', noon)],
+      ['email', 89, () => limits.reserveEmail(noon)],
+    ]) {
+      await store.shared.collection('limits').insertOne({
+        _id: 'app:' + key + ':' + day,
+        used,
+        expiresAt: nextDay,
+      })
+      const attempts = await Promise.all([codeOf(reserve()), codeOf(reserve())])
+      assert.deepEqual(attempts.sort(), ['ok', 'service_unavailable'])
+    }
+    await limits.reserveEmail(nextDay)
     await limits.forget('a1')
     assert.equal(
       await store.db.collection('limits').countDocuments({ _id: /^account/ }),
@@ -142,6 +155,26 @@ test('Visitors and the whole app have their own limits', async (t) => {
   } finally {
     await store.close()
   }
+})
+
+test('The production guest cookie is signed and scoped to API requests', () => {
+  let issued
+  const response = {
+    cookie: (...args) => {
+      issued = args
+    },
+  }
+  const visitor = guestOf({ headers: {} }, response, { secret, secure: true })
+  const [name, value, options] = issued
+  assert.equal(name, 'solar_guest')
+  assert.equal(readGuest(name + '=' + value, secret), visitor.id)
+  assert.deepEqual(options, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/api',
+    maxAge: 400 * 86400000,
+  })
 })
 
 test('A changed guest cookie is ignored', () => {

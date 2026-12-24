@@ -5,6 +5,7 @@ import { noncePlaceholder } from './shared/csp.ts'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   plugins: [react()],
+  build: { license: { fileName: 'assets/dependency-licenses.txt' } },
   // Only our server replaces it, so the development server goes without.
   html: command === 'build' ? { cspNonce: noncePlaceholder } : undefined,
   server: {

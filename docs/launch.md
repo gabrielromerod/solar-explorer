@@ -54,7 +54,7 @@ systemd loads root-only `/etc/solar-explorer/server.env` for providers and the s
 | `MAIL_FROM`          | Yes, or it won't start  | A sender on a [verified domain](https://resend.com/docs/dashboard/domains/introduction)        |
 | `PVWATTS_API_KEY`    | Yes, or it won't start  | From [NLR](https://developer.nlr.gov/signup/)                                                  |
 | `GOOGLE_SERVER_KEY`  | For addresses and roofs | Geocoding and Solar. The older name `GOOGLE_SOLAR_API_KEY` still works                         |
-| `META_API_KEY`       | For photos              | Reads photos and scans. PDF bills work without it                                              |
+| `META_API_KEY`       | Development only        | Ignored in production. Keep unset on the host                                                  |
 | `META_MODEL`         | No                      | Replaces the default, `muse-ember-1.1`, without a new release                                  |
 | `PORT`               | No                      | `3000` if empty                                                                                |
 | `PAGES_FOLDER`       | No                      | Folder of the built website. `dist` if empty                                                   |
@@ -64,7 +64,7 @@ These settings are public and fixed at build time:
 | Variable               | What it is                                                                                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VITE_GOOGLE_MAPS_KEY` | The browser key for the map and address suggestions. Anyone can see it, so restrict it. Set it in `.env.local` or the shell, then build again after any change |
-| `VITE_DIGITAL_ONLY`    | Set to `true` for production. Accept one text PDF and keep scans and photos out of the reader.                                                                 |
+| `VITE_DIGITAL_ONLY`    | Production builds always accept one digital PDF. Set to `true` to preview that behavior during development.                                                    |
 
 Use new keys and a new secret for production. Don't reuse the ones from development.
 
@@ -87,7 +87,7 @@ Repeat the [live quota checks](../infra/README.md#verified-project-limits) befor
 | Places (New), Autocomplete requests | 300                              | 10,000                       |
 
 - 300 a day is at most 9,300 a month, which stays inside the [free amounts](https://developers.google.com/maps/billing-and-pricing/pricing).
-- The app reserves up to 300 calls per day for each server service (`server/limits.ts`). The stricter Google Geocoding quota of 100 takes precedence. Nothing in the app limits the browser key, so its quota matters most.
+- The app reserves up to 100 address calls and 300 roof calls per Pacific day in `server/limits.ts`. Nothing in the app limits the browser key, so its quota matters most.
 - Typing one address uses several Autocomplete requests. The number of completed addresses varies. After that, people can still type the whole address.
 - Verify the application reservation on every Solar attempt including retries. Google limits this endpoint per minute. The daily app counter cannot cover other clients. Check usage across the billing account before increasing traffic.
 - Keep the project-wide billing cutoff disabled on the shared VM. It would interrupt the existing site. See the [host review](../infra/README.md).
@@ -101,6 +101,14 @@ Check the restrictions: the browser key must fail from another website, and the 
 - Building Insights data is kept for at most 30 days (the browser draft drops it after 30 days) and panel outlines are never stored. The count the person confirms is their own data and may be saved with the home.
 
 The page numbers these sections 21.1 and 21.2 as of its December 16, 2026 version.
+
+### Privacy and spending checks
+
+- Confirm delivery to the privacy address in the terms before activating this release. Check the effective date, enabled providers and actual backup retention whenever the policy changes.
+- The server reserves at most 90 Resend attempts per UTC day across processes sharing its database. Failed sends count. Check [Resend usage](https://resend.com/pricing) across the account before launch.
+- Revoke any exposed temporary key at its issuer after identifying the exact key. Never disable a shared project or a key based on its display name alone.
+- The production server refuses paid photo reads before JSON parsing. Keep the Solar-only proxy request limit at 1 MiB. Digital PDFs are parsed locally.
+- Check [Google quotas](https://developers.google.com/maps/billing-and-pricing/pricing) across the billing account. Project limits alone cannot guarantee a zero balance.
 
 ## 3. HTTPS proxy
 

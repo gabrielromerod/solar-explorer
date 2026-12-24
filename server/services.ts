@@ -24,12 +24,19 @@ import { visitorOf } from './account.ts'
 import { google, photoReader, pvwatts } from './providers.ts'
 import { inSceArea } from './serviceArea.ts'
 import { limits } from './store.ts'
+import { production as isProduction } from './settings.ts'
 
 /** Endpoints that call a provider. Each uses one of the visitor's tries. */
 export const services = express.Router()
 
 services.post(
   billPhotoPath,
+  // Refuse paid image processing before allocating a large JSON body.
+  (_req, _res, next) => {
+    if (isProduction)
+      throw new AppError('service_unavailable', { message: unavailable.photo })
+    next()
+  },
   // Ten images of 2 MB each, as base64.
   express.json({ limit: '27mb' }),
   async (req, res) => {

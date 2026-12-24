@@ -37,7 +37,7 @@ The browser keeps the roof's shape for 30 days, the longest Google's [terms](htt
 
 ## Bill photos
 
-The public picker rejects these files. In a separately configured development build, photos and scanned PDFs go to Meta with response storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. Meta doesn't train on [API content](https://dev.meta.ai/docs/pricing-rate-limits#standard-mode). Check the [model list](https://dev.meta.ai/docs/models) each quarter.
+Production builds accept only digital PDFs. The production API refuses photo reads before it parses the body, even if a key is set. In a separately configured development build, photos and scanned PDFs go to Meta with response storage turned off and a strict output schema. The reader first decides whether the document is an SCE bill. Values that don't add up are dropped. Meta doesn't train on [API content](https://dev.meta.ai/docs/pricing-rate-limits#standard-mode). Check the [model list](https://dev.meta.ai/docs/models) each quarter.
 
 What Meta does with them, read on December 17, 2026:
 
