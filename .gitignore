@@ -1,0 +1,79 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+dist-e2e
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local environment
+*.env
+*.env.*
+!.env.example
+coverage/
+
+test-results/
+playwright-report/
+
+# Local data and TypeScript build cache
+*.sqlite
+*.sqlite-*
+*.tsbuildinfo
+
+# Private copies made when old data is moved
+backups/
+
+# Screenshots taken for reviews
+screenshots/
+review*/
+output/playwright/
+.playwright-cli/
+dist-server/
+
+/solar.tar.gz
+/solar.sha256
+
+# Local guidance, editor settings and credentials
+/.agents/skills/modern-web-guidance/
+/.agents/skills/*/agents/
+*.pem
+*.p12
+*.pfx
+*.key
+*.tfstate*
+*.tfvars*
+/credentials*.json
+**/service-account*.json
+**/application_default_credentials.json
+**/id_ed25519
+**/id_rsa
+
+# Private bills, screenshots, test traces and database exports
+*.pdf
+!/samples/sce-sample-bill.pdf
+*.bson
+*.archive
+*.gz
+*.zip
+*.har
+/dump/
+/output/
+/uploads/

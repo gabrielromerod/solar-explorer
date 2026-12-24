@@ -1,0 +1,42 @@
+[Unit]
+Description=Solar Explorer
+After=network-online.target solar-mongo.service
+Wants=solar-mongo.service
+StartLimitIntervalSec=300
+StartLimitBurst=2
+
+[Service]
+Type=exec
+DynamicUser=yes
+SupplementaryGroups=solar-db
+WorkingDirectory=/srv/solar-explorer/current
+EnvironmentFile=/etc/solar-explorer/server.env
+EnvironmentFile=/etc/solar-explorer/database.env
+ExecStart=/opt/solar-explorer/node24/bin/node --max-old-space-size=80 dist-server/server/index.js
+CPUWeight=10
+CPUQuota=10%
+CPUQuotaPeriodSec=20ms
+Nice=10
+IOWeight=10
+MemoryHigh=128M
+MemoryMax=160M
+MemorySwapMax=0
+OOMScoreAdjust=500
+OOMPolicy=stop
+TasksMax=64
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=20
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
